@@ -250,7 +250,18 @@ public:
         if (n < 0 || n > 127 || keyOut_[n] < 0) return;
         if (keyDirect_[n]) voiceOff(keyOut_[n]);
         keyOut_[n] = -1; keyDirect_[n] = false;
-        meters_.keys[n >> 5] &= ~(1u << (n & 31));
+        if (midiHeld_[n] == 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
+    }
+    // MIDI-toner som går direkt till motorn (MPE: värdprogrammet, t.ex. Ableton Live 12/13, skickar MPE till pluggen,
+    // och BRIS MPE tar alltid emot så) hålls också: tangenterna på skärmen lyser för dem som för de andra.
+    // Räknas per tonnummer (MPE kan ha samma ton på två kanaler).
+    void heldOn(int n) {
+        n &= 127; if (midiHeld_[n] < 255) ++midiHeld_[n];
+        meters_.keys[n >> 5] |= 1u << (n & 31);
+    }
+    void heldOff(int n) {
+        n &= 127; if (midiHeld_[n] == 0) return;
+        if (--midiHeld_[n] == 0 && keyOut_[n] < 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
     }
     // Ackordpads: padNote lägger till en ton i padens ackord (spelas direkt, eller av arpen), padClear släpper det.
     void padNote(int n, int v) {
@@ -315,7 +326,7 @@ public:
 #endif
     void allNotesOff() {
         synth_.allNotesOff(); og_.allNotesOff(); sj_.allNotesOff(); sv_.allNotesOff(); on_.allNotesOff(); kr_.allNotesOff(); pu_.allNotesOff(); sp_.allNotesOff(); clearSeqNotes(); clearExpr();
-        for (int n = 0; n < 128; ++n) { keyOut_[n] = -1; keyDirect_[n] = false; pad_[n] = false; voiceRef_[n] = 0; }
+        for (int n = 0; n < 128; ++n) { keyOut_[n] = -1; keyDirect_[n] = false; pad_[n] = false; voiceRef_[n] = 0; midiHeld_[n] = 0; }
         nPad_ = 0; arpNote_ = -1; arpPos_ = 0.0; arpOff_ = 0.0; arpIdx_ = -1; arpDir_ = 1;
         for (auto& k : meters_.keys) k = 0;
 #if BRIS_MPE
@@ -331,7 +342,9 @@ public:
         const int ch = s & 15, ty = s & 0xF0;
 #if BRIS_MPE
         // BRIS MPE tolkar MPE själv, per ton (brismpe.h)
-        if (ty == 0x90 && d2 > 0) ++meters_.noteCount;
+        if (ty == 0x90 && d2 > 0) { ++meters_.noteCount; heldOn(d1); }
+        else if (ty == 0x80 || ty == 0x90) heldOff(d1);
+        else if (ty == 0xB0 && (d1 == 120 || d1 == 123)) for (int n = 0; n < 128; ++n) if (midiHeld_[n]) { midiHeld_[n] = 1; heldOff(n); }
         (void)ch;
         syn().midi(s, d1, d2);
         return;
@@ -340,11 +353,12 @@ public:
             ++chNotes_[ch]; lastCh_ = ch;
             if (ch != 0) { mpe_ = true; applyBend(ch); }   // MPE skickar tonens böj före tonen: använd den
             if (!mpe_) { noteOn(d1, d2); return; }          // vanlig klaviatur: som tangenterna (FOLLOW, ARP)
-            ++meters_.noteCount;
+            ++meters_.noteCount; heldOn(d1);
         } else if (ty == 0x80 || ty == 0x90) {
             if (chNotes_[ch] > 0 && --chNotes_[ch] == 0) { slide_[ch] = 0; press_[ch] = 0; }
             updExpr();
             if (keyOut_[d1 & 127] >= 0) { noteOff(d1); return; }
+            heldOff(d1);
         } else if (ty == 0xB0 && d1 == 74) {          // MPE slide (eller ljushet på vanliga klaviaturer)
             slide_[ch] = d2 / 127.0; updExpr(); return;
         } else if (ty == 0xB0 && (d1 == 101 || d1 == 100)) {
@@ -799,6 +813,7 @@ private:
     double val_[kMaxParams]{};
     // tangenter, pads, arp, FOLLOW
     int keyOut_[128]{}, keyVel_[128]{}, padVel_[128]{}, voiceRef_[128]{}, nPad_ = 0;
+    uint8_t midiHeld_[128]{};   // MIDI-toner som gick direkt till motorn (MPE) och hålls
     bool keyDirect_[128]{}, pad_[128]{}, follow_ = false;
     int fRoot_ = -1, fMask_ = 0;
     int iArp_ = -1, iArpM_ = -1, iArpR_ = -1, iArpO_ = -1, iArpG_ = -1, arpNote_ = -1, arpIdx_ = -1, arpDir_ = 1;

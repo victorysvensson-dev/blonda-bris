@@ -21,6 +21,12 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.23.1
+
+- **Tangenterna lyser när man spelar från en klaviatur i Ableton Live 12/13** (och i BRIS MPE). Live skickar
+  MPE-inställningar till pluggar som kan MPE, och då gick klaviaturens toner direkt till motorn utan att räknas som
+  hållna tangenter: det lät, men tangenterna på skärmen lyste bara för musen. Nu räknas alla MIDI-toner.
+
 ## 1.23.0
 
 - **SPEKTRUM** (SECRET 10): ny hemlig patch med wavetable-synten SPEKTRUM (blonda-motor 0.12.0, MPE som de andra).

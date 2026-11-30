@@ -525,6 +525,23 @@ int main() {
         for (int b = 0; b < (int)(2.0 * sr / B); ++b) c.process(L.data(), R.data(), B);
         KRAV(c.meters().noteCount == n1, "KNAPPSATSEN: det kommer slag efter stopp");
     }
+    // tangenterna lyser för MIDI-toner även när de går direkt till motorn: MPE (Ableton Live 12/13 skickar MPE-inställningar
+    // till pluggen, BRIS MPE tar alltid emot så), en vanlig klaviatur på kanal 1 efter det, och samma ton på två kanaler
+    {
+        auto haller = [](Core& c, int n) { return ((c.meters().keys[n >> 5] >> (n & 31)) & 1u) != 0; };
+        Core c; c.prepare(sr); c.loadPreset(5);
+        c.midi(0xB1, 101, 0); c.midi(0xB1, 100, 0); c.midi(0xB1, 6, 48);   // MPE: böjomfång på kanal 2 (som Live skickar)
+        c.midi(0x90, 60, 100); c.process(L.data(), R.data(), B);
+        const bool k1 = haller(c, 60);
+        c.midi(0x91, 64, 100); c.midi(0x92, 64, 90); c.process(L.data(), R.data(), B);
+        const bool k2 = haller(c, 64);
+        c.midi(0x81, 64, 0); const bool k3 = haller(c, 64);
+        c.midi(0x82, 64, 0); c.midi(0x80, 60, 0); c.process(L.data(), R.data(), B);
+        const bool k4 = haller(c, 64) || haller(c, 60);
+        c.midi(0x91, 67, 100); c.midi(0xB0, 123, 0); const bool k5 = haller(c, 67);
+        std::printf("MIDI-tangenter: kanal 1 efter MPE %d, MPE %d, en av två kvar %d, släppta %d, all notes off %d\n", k1, k2, k3, k4, k5);
+        KRAV(k1 && k2 && k3 && !k4 && !k5, "tangenterna lyser inte för MIDI-toner som går direkt till motorn (%d %d %d %d %d)", k1, k2, k3, k4, k5);
+    }
     // SPEKTRUM: läget i tabellen kommer fram till scenen (mätaren wpos), och höljet flyttar det medan tonen klingar
     {
         const CoreParams& cp = coreParams();
