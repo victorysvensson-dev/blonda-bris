@@ -18,7 +18,7 @@ struct KorMpeTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class KorMpe : public bris::MpeMotor<KorMpeDsp, KorMpeTabell, 6> {
+class KorMpe : public bris::MpeMotor<KorMpeDsp, KorMpeTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA KÖR MPE"; }
 };

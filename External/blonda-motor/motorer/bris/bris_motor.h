@@ -13,11 +13,15 @@
 
 namespace blonda::bris {
 
-// NV = antal röster (BRIS, BRIS MPE och ONE har 6; ORGEL har 8). DSP-klassen har Param n0.., g0.., t0.. för varje röst.
-template <class Dsp, class T, int NV = 6>
+// NV = antal röster som standard (BRIS, BRIS MPE och ONE har 6; ORGEL har 8), MAXV = rösterna i DSP:n (12 för
+// synthmotorerna, som kan få fler röster med setVoices). DSP-klassen har Param n0.., g0.., t0.. för varje röst.
+// Med standardantalet låter motorn exakt som med bara NV röster (de andra är tysta och räknas inte).
+template <class Dsp, class T, int NV = 6, int MAXV = NV>
 class BrisMotor : public Motor {
 public:
-    static constexpr int kVoices = NV;
+    static constexpr int kVoices = MAXV;      // röster i DSP:n
+    static constexpr int kDefaultVoices = NV;  // röster som standard
+    static_assert(NV >= 1 && NV <= MAXV, "standardantalet röster ryms inte i DSP:n");
 
     BrisMotor() {
         for (int i = 0; i < T::kNumParams; ++i) {
@@ -55,10 +59,10 @@ public:
             return;
         }
         int k = -1;
-        for (int i = 0; i < kVoices; ++i) if (vo_[i].note == n && (vo_[i].on || vo_[i].sus)) { k = i; break; }
-        if (k < 0) for (int i = 0; i < kVoices; ++i)
+        for (int i = 0; i < nv_; ++i) if (vo_[i].note == n && (vo_[i].on || vo_[i].sus)) { k = i; break; }
+        if (k < 0) for (int i = 0; i < nv_; ++i)
             if (!vo_[i].on && !vo_[i].sus && (k < 0 || vo_[i].age < vo_[k].age)) k = i;
-        if (k < 0) { k = 0; for (int i = 1; i < kVoices; ++i) if (vo_[i].age < vo_[k].age) k = i; }
+        if (k < 0) { k = 0; for (int i = 1; i < nv_; ++i) if (vo_[i].age < vo_[k].age) k = i; }
         trig(k, n, v, true);
     }
 
@@ -80,6 +84,16 @@ public:
         stack_.clear(); monoOn_ = false;
         for (int i = 0; i < kVoices; ++i) { vo_[i].on = false; vo_[i].sus = false; *g_[i] = 0; }
     }
+    // antalet röster (1..kVoices; standard kDefaultVoices). Färre: röster utöver det nya antalet släpps.
+    void setVoices(int n) {
+        n = std::max(1, std::min(kVoices, n));
+        if (n == nv_) return;
+        for (int i = n; i < kVoices; ++i) { vo_[i].on = false; vo_[i].sus = false; *g_[i] = 0; }
+        nv_ = n;
+        if (mode_ == 3 && monoOn_) playStack(false);
+    }
+    int numVoices() const { return nv_; }
+
     void pitchBend(double v) override { *bend_ = v; }
     void modWheel(double v) override { *mw_ = v; }
     void aftertouch(double v) override { *at_ = v; }
@@ -155,7 +169,7 @@ protected:
         if (stack_.empty()) return;
         int n = stack_.back();
         if (mode_ == 2) { trig(0, n, monoVel_, retrig); return; }
-        for (int i = 0; i < kVoices; ++i) trig(i, n + (i >= kVoices / 2 ? uni_ : 0), monoVel_, retrig);
+        for (int i = 0; i < nv_; ++i) trig(i, n + (i >= nv_ / 2 ? uni_ : 0), monoVel_, retrig);
     }
     void removeFromStack(int n) { stack_.erase(std::remove(stack_.begin(), stack_.end(), n), stack_.end()); }
 
@@ -166,7 +180,7 @@ protected:
     double *n_[kVoices], *g_[kVoices], *t_[kVoices], *bend_, *mw_, *at_;
     Voice vo_[kVoices];
     std::vector<int> stack_;
-    int mode_ = 0, uni_ = 0;
+    int mode_ = 0, uni_ = 0, nv_ = NV;
     bool monoOn_ = false, sustain_ = false;
     double monoVel_ = 0.8;
     long clock_ = 0, tc_ = 0;

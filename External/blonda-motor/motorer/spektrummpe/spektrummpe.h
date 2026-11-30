@@ -18,7 +18,7 @@ struct SpektrumMpeTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class SpektrumMpe : public bris::MpeMotor<SpektrumMpeDsp, SpektrumMpeTabell, 6> {
+class SpektrumMpe : public bris::MpeMotor<SpektrumMpeDsp, SpektrumMpeTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA SPEKTRUM MPE"; }
 };

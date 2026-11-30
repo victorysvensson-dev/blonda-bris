@@ -17,7 +17,7 @@ struct StavTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class Stav : public bris::BrisMotor<StavDsp, StavTabell, 6> {
+class Stav : public bris::BrisMotor<StavDsp, StavTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA STAV"; }
 };

@@ -18,7 +18,7 @@ struct OrgelMpeTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class OrgelMpe : public bris::MpeMotor<OrgelMpeDsp, OrgelMpeTabell, 8> {
+class OrgelMpe : public bris::MpeMotor<OrgelMpeDsp, OrgelMpeTabell, 8, 12> {
 public:
     const char* name() const override { return "BLONDA ORGEL MPE"; }
 };

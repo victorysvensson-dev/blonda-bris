@@ -17,7 +17,7 @@ struct KorTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class Kor : public bris::BrisMotor<KorDsp, KorTabell, 6> {
+class Kor : public bris::BrisMotor<KorDsp, KorTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA KÖR"; }
 };

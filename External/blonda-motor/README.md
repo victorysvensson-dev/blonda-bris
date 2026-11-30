@@ -156,6 +156,12 @@ CI kör allt på Linux, macOS och Windows vid varje push.
 
 ## Version
 
+0.13.0 – fler röster: synthmotorerna (BRIS, BRIS MPE, ONE, ORGEL, SLÖJA, STAV, KÖR, SPEKTRUM och MPE-varianterna) har
+12 röster i DSP:n, och C++-motorn kan använda upp till 12 med `setVoices(n)` (`numVoices()`; röstlägena och unison
+följer antalet). Standard som förut: 6 (ORGEL 8), och då låter allt exakt som förut (facit oförändrat). Max-pluggens
+röstfördelning (6) fungerar som förut. Röst 7-12 ligger i stereobilden mellan de sex första. MPE-motorerna har
+`globalSlide(v)`: slide för alla toner (högsta av tonens egen och denna). Paritet för röst 7-12 mot GenExpr-referensen.
+
 0.12.0 – två nya motorer: RYTM, trummaskin med sex maskiner (808, 909, LinnDrum, 707, CR-78, SP-1200) och nio
 trumset, och SPEKTRUM (+ SPEKTRUM MPE), wavetable-synth med åtta tabeller. Tabellernas formler finns i
 `spektrum.json` så att ett gränssnitt kan rita ramarna; motorns sjunde utgång (`extra()` i BRIS röstfördelning) är

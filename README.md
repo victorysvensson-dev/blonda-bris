@@ -21,6 +21,16 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.24.0
+
+- **VOICES:** BRIS och de hemliga synthmotorerna kan spela 8 eller 12 röster (blonda-motor 0.13.0). Standard som förut
+  (6, ORGELN 8), och då låter allt exakt som förut. Väljs på PLAY (6 VOICES · 8 · 12) och i menyn (VOICES). Fler röster
+  kostar mer, särskilt i KÖREN, SPEKTRUM och NORRSKEN på iPhone och webben.
+- **Modhjulet följer SLIDE UP:** hjulet gör samma sak som när man glider uppåt på tangenterna (FILTER, VIBRATO, TREMOLO,
+  PWM, WAH, och i de hemliga patcharna deras egna mål). SLIDE UP OFF: hjulet gör det det gjorde förut (ljudets WHEEL-rattar).
+  WHEEL HOLD: hjulet stannar där man lämnar det. RETURN: tillbaka till noll när alla tangenter släppts, med en snabb,
+  mjuk kurva.
+
 ## 1.23.1
 
 - **Tangenterna lyser när man spelar från en klaviatur i Ableton Live 12/13** (och i BRIS MPE). Live skickar

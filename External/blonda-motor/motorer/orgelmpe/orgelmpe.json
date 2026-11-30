@@ -234,6 +234,7 @@
  "uiOnly": [],
  "factoryBank": 6,
  "voices": 8,
+ "maxVoices": 12,
  "slideTargets": [
   "OFF",
   "FILTER",

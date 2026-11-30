@@ -218,6 +218,7 @@
  "uiOnly": [],
  "factoryBank": 8,
  "voices": 6,
+ "maxVoices": 12,
  "tables": [
   "GLAS",
   "SÅG",

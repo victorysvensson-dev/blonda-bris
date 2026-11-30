@@ -86,7 +86,8 @@ inline const MotorTabell& motorTabell(int m) {
 constexpr int kMaxMotorParams = 64;
 
 // BRIS-parametrarna (utom UI_ONLY "hyll") i blonda-motors ordning, sedan kExtra (där motorernas rattar ligger sist).
-constexpr int kMaxParams = 256;
+constexpr int kMaxParams = 320;
+static_assert(syn::kNumParams + kNumExtra <= kMaxParams, "kMaxParams räcker inte till alla parametrar");
 struct CoreParams {
     static constexpr int kNumBris = syn::kNumParams;
     int count = 0;
@@ -197,7 +198,7 @@ public:
         iRate_ = cp.find("lrate"); iBendr_ = cp.find("bendr"); iSlm_ = cp.find("slm");
         iArp_ = cp.find("arp"); iArpM_ = cp.find("arpm"); iArpR_ = cp.find("arpr"); iArpO_ = cp.find("arpo"); iArpG_ = cp.find("arpg");
         for (int n = 0; n < 128; ++n) keyOut_[n] = -1;
-        iTape_ = cp.find("tape"); iRec_ = cp.find("tarec");
+        iTape_ = cp.find("tape"); iRec_ = cp.find("tarec"); iVoices_ = cp.find("voices"); iWhold_ = cp.find("whold");
         for (int i = 0; i < cp.count; ++i) if (cp.moodIdx[i] >= 0) mood_.setParam(cp.moodIdx[i], val_[i]);
         for (int i = 0; i < cp.count; ++i) if (cp.tapeIdx[i] >= 0) tape_.setParam(cp.tapeIdx[i], val_[i]);
         applyExtra();
@@ -251,7 +252,16 @@ public:
         if (keyDirect_[n]) voiceOff(keyOut_[n]);
         keyOut_[n] = -1; keyDirect_[n] = false;
         if (midiHeld_[n] == 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
+        hjulKoll();
     }
+    // håller något tangenter (skärmen, MIDI, padsen)?
+    bool nagonHalls() const {
+        if (nPad_ > 0) return true;
+        for (int n = 0; n < 128; ++n) if (keyOut_[n] >= 0 || midiHeld_[n] > 0) return true;
+        return false;
+    }
+    // modhjulet i läget RETURN: tillbaka till noll när alla tangenter släppts (utjämningen ger en snabb, mjuk kurva)
+    void hjulKoll() { if (wheelReturn_ && wheel_ > 0.0 && !nagonHalls()) wheel_ = 0.0; }
     // MIDI-toner som går direkt till motorn (MPE: värdprogrammet, t.ex. Ableton Live 12/13, skickar MPE till pluggen,
     // och BRIS MPE tar alltid emot så) hålls också: tangenterna på skärmen lyser för dem som för de andra.
     // Räknas per tonnummer (MPE kan ha samma ton på två kanaler).
@@ -262,6 +272,7 @@ public:
     void heldOff(int n) {
         n &= 127; if (midiHeld_[n] == 0) return;
         if (--midiHeld_[n] == 0 && keyOut_[n] < 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
+        hjulKoll();
     }
     // Ackordpads: padNote lägger till en ton i padens ackord (spelas direkt, eller av arpen), padClear släpper det.
     void padNote(int n, int v) {
@@ -274,6 +285,7 @@ public:
     void padClear() {
         for (int n = 0; n < 128; ++n) if (pad_[n]) { pad_[n] = false; if (!arpOn()) voiceOff(n); }
         nPad_ = 0;
+        hjulKoll();
     }
     // FOLLOW: tangenterna rättas till skalan för det senaste ackordet som spelats på en pad.
     void setFollow(bool on) { follow_ = on; }
@@ -342,6 +354,10 @@ public:
         const int ch = s & 15, ty = s & 0xF0;
 #if BRIS_MPE
         // BRIS MPE tolkar MPE själv, per ton (brismpe.h)
+        if (ty == 0xB0 && d1 == 1) {   // modhjulet: följer SLIDE UP (alla toner), annars till motorn som förut
+            wheel_ = d2 / 127.0;
+            if (glidMode() > 0) return;
+        }
         if (ty == 0x90 && d2 > 0) { ++meters_.noteCount; heldOn(d1); }
         else if (ty == 0x80 || ty == 0x90) heldOff(d1);
         else if (ty == 0xB0 && (d1 == 120 || d1 == 123)) for (int n = 0; n < 128; ++n) if (midiHeld_[n]) { midiHeld_[n] = 1; heldOff(n); }
@@ -349,6 +365,10 @@ public:
         syn().midi(s, d1, d2);
         return;
 #endif
+        if (ty == 0xB0 && d1 == 1) {   // modhjulet: glider som fingret mot målet i SLIDE UP, annars till motorn som förut
+            wheel_ = d2 / 127.0;
+            if (glidMode_ > 0) return;
+        }
         if (ty == 0x90 && d2 > 0) {
             ++chNotes_[ch]; lastCh_ = ch;
             if (ch != 0) { mpe_ = true; applyBend(ch); }   // MPE skickar tonens böj före tonen: använd den
@@ -413,10 +433,13 @@ public:
 #if BRIS_MPE
         // BRIS MPE: läget är motorns slide-mål (parametern slm), mängden kommer per ton (uiSlide / MPE)
         (void)amount;
-        if (iSlm_ >= 0 && (int)val_[iSlm_] != mode) setParam(iSlm_, mode);
+        if (iSlm_ >= 0 && (int)val_[iSlm_] != mode) { setParam(iSlm_, mode); syn().modWheel(mode > 0 ? 0.0 : wheel_); }
         return;
 #endif
-        if (mode != glidMode_) { glidRestore(); glidMode_ = mode; glidApplied_ = 0.0; glidSm_ = 0.0; }
+        if (mode != glidMode_) {
+            glidRestore(); glidMode_ = mode; glidApplied_ = 0.0; glidSm_ = 0.0;
+            syn().modWheel(mode > 0 ? 0.0 : wheel_);   // hjulet går till målet i SLIDE UP, eller till motorn (OFF)
+        }
         glidTarget_ = mode > 0 ? std::min(1.0, std::max(0.0, amount)) : 0.0;
     }
 #if BRIS_MPE
@@ -491,7 +514,7 @@ public:
         while (done < n) {
             int chunk = n - done;
             // glidet utjämnas och läggs på i bitar om 32 sampel (ingen hackig filtersvepning)
-            const double tgt = glidMode_ > 0 ? std::max(glidTarget_, midiSlide_) : 0.0;
+            const double tgt = glidMode_ > 0 ? std::max(std::max(glidTarget_, midiSlide_), wheel_) : 0.0;
             const bool glid = glidMode_ > 0 && (glidSm_ > 1e-5 || tgt > 0.0);
             if (glid) {
                 chunk = std::min(chunk, 32);
@@ -499,6 +522,19 @@ public:
                 if (tgt <= 0.0 && glidSm_ < 1e-4) glidSm_ = 0.0;
                 applyGlid();
             }
+#if BRIS_MPE
+            // modhjulet som slide för alla toner, utjämnat på samma sätt (ingen hackig kurva)
+            {
+                const double wt = glidMode() > 0 ? wheel_ : 0.0;
+                if (wheelSm_ != wt || wheelDirty_) {
+                    chunk = std::min(chunk, 32);
+                    wheelSm_ += (wt - wheelSm_) * (1.0 - std::exp(-chunk / (sr_ * 0.025)));
+                    if (std::fabs(wt - wheelSm_) < 1e-4) wheelSm_ = wt;
+                    medMpe([&](auto& m) { m.globalSlide(wheelSm_); });
+                    wheelDirty_ = false;
+                }
+            }
+#endif
             if (playing_) {
                 const double stepLen = sr_ * 60.0 / bpm_ / pattern_.rate;
                 if (seqPos_ <= 0.0) { advanceStep(); seqPos_ += stepLen; }
@@ -740,6 +776,17 @@ private:
         if (tape && !tapeOn_) tape_.reset();
         tapeOn_ = tape;
         if (iRec_ >= 0) band_.setNiva(val_[iRec_]);
+        // VOICES: BRIS och de hemliga synthmotorerna (inte trummaskinen) får 6/8/12 röster, aldrig färre än sina egna
+        if (iVoices_ >= 0) {
+            static const int kAntal[3] = {0, 8, 12};
+            const int n = kAntal[std::max(0, std::min(2, (int)val_[iVoices_]))];
+            synth_.setVoices(std::max(n, Synth::kDefaultVoices));
+            og_.setVoices(std::max(n, OrgelMotor::kDefaultVoices)); sj_.setVoices(std::max(n, SlojaMotor::kDefaultVoices));
+            sv_.setVoices(std::max(n, StavMotor::kDefaultVoices)); on_.setVoices(std::max(n, OneMotor::kDefaultVoices));
+            kr_.setVoices(std::max(n, KorMotor::kDefaultVoices)); sp_.setVoices(std::max(n, SpektrumMotor::kDefaultVoices));
+        }
+        if (iWhold_ >= 0) wheelReturn_ = val_[iWhold_] > 0.5;
+        if (wheelReturn_ && !nagonHalls()) wheel_ = 0.0;
     }
 
     void advanceStep() {
@@ -774,6 +821,7 @@ private:
         if (forra_ >= 0 && forra_ != m) motorRef(forra_).reset();   // en tredje motor klingade fortfarande: tyst
         forra_ = mot_; forraTyst_ = 0;
         mot_ = m;
+        wheelDirty_ = true;   // BRIS MPE: den nya motorn får hjulets slide
         nActive_ = 0;
         for (int n = 0; n < 128; ++n) voiceRef_[n] = 0;
         glidApplied_ = 0.0;
@@ -805,6 +853,11 @@ private:
     double slide_[16]{}, press_[16]{}, bend_[16]{}, midiSlide_ = 0.0, pressOut_ = 0.0;
     bool mpe_ = false;
     int iSlm_ = -1;   // BRIS MPE: slide-målet
+    int iVoices_ = -1, iWhold_ = -1;
+    // modhjulet (CC 1) när SLIDE UP har ett mål: glider som fingret (wheel_ 0..1). wheelReturn_: tillbaka till noll när
+    // alla tangenter släppts (glidets utjämning gör kurvan mjuk). Utan mål går hjulet till motorn som förut.
+    double wheel_ = 0.0, wheelSm_ = 0.0;
+    bool wheelReturn_ = false, wheelDirty_ = false;
 #if BRIS_MPE
     int uiCh_[128]{}, uiUsed_[16]{}, uiNext_ = 0;   // tangenterna på skärmen: kanal per ton
 #endif

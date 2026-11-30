@@ -141,8 +141,9 @@ int main() {
         std::printf("MPE slide: glid %.2f -> %.2f -> %.2f efter släpp\n", g0, g1, g2);
         KRAV(g0 < 0.01 && g1 > 0.95 && g2 < 0.01, "MPE slide styr inte glidet (%.2f %.2f %.2f)", g0, g1, g2);
         KRAV(std::fabs(a.getParam(cp.find("cut")) - 0.3) < 1e-12, "MPE slide ändrade cutoff-parametern");
-        // vanlig MIDI på kanal 1 ger exakt samma ljud som motorn ensam (rvb/drive av)
-        Core c; c.prepare(sr); c.setParam(cp.find("rvb"), 0); c.setParam(cp.find("drive"), 0);
+        // vanlig MIDI på kanal 1 ger exakt samma ljud som motorn ensam (rvb/drive av). SLIDE UP OFF: då går modhjulet
+        // till motorn som förut (med ett mål följer hjulet SLIDE UP, se modhjulstestet)
+        Core c; c.prepare(sr); c.setParam(cp.find("rvb"), 0); c.setParam(cp.find("drive"), 0); c.setGlid(0, 0.0);
         blonda::bris::Bris b; b.prepare(sr);
         const uint8_t ev[][3] = {{0x90, 60, 100}, {0xE0, 0, 80}, {0xB0, 1, 90}, {0xD0, 70, 0}, {0x80, 60, 0}};
         std::vector<float> L2(B), R2(B); double md = 0;
@@ -541,6 +542,54 @@ int main() {
         c.midi(0x91, 67, 100); c.midi(0xB0, 123, 0); const bool k5 = haller(c, 67);
         std::printf("MIDI-tangenter: kanal 1 efter MPE %d, MPE %d, en av två kvar %d, släppta %d, all notes off %d\n", k1, k2, k3, k4, k5);
         KRAV(k1 && k2 && k3 && !k4 && !k5, "tangenterna lyser inte för MIDI-toner som går direkt till motorn (%d %d %d %d %d)", k1, k2, k3, k4, k5);
+    }
+    // VOICES: 6 som standard (ljuden som förut), 8 och 12 ger fler toner samtidigt i BRIS och de hemliga synthmotorerna
+    {
+        const CoreParams& cp = coreParams();
+        auto bitar = [](int x) { int c = 0; while (x) { c += x & 1; x >>= 1; } return c; };
+        auto antal = [&](int preset, int voices) {
+            Core c; c.prepare(sr); c.loadPreset(preset); c.setParam(cp.find("voices"), voices);
+            for (int n = 0; n < 12; ++n) c.noteOn(48 + n * 2, 100);
+            for (int b = 0; b < 8; ++b) c.process(L.data(), R.data(), B);
+            return bitar(c.meters().voiceMask);
+        };
+        const int b6 = antal(5, 0), b8 = antal(5, 1), b12 = antal(5, 2);
+        const int o6 = antal(kMotorer[0].firstPreset + 1, 0), k12 = antal(kMotorer[4].firstPreset + 1, 2), s12 = antal(kMotorer[6].firstPreset + 1, 2);
+        std::printf("VOICES: BRIS %d/%d/%d, ORGEL standard %d, KÖR 12: %d, SPEKTRUM 12: %d\n", b6, b8, b12, o6, k12, s12);
+        KRAV(b6 == 6 && b8 == 8 && b12 == 12 && o6 == 8 && k12 == 12 && s12 == 12, "VOICES: fel antal röster (%d %d %d, ORGEL %d, KÖR %d, SPEKTRUM %d)", b6, b8, b12, o6, k12, s12);
+    }
+    // modhjulet följer SLIDE UP (FILTER: hörs), och utan mål går det till motorn som förut. HOLD: hjulet stannar,
+    // RETURN: tillbaka till noll när tangenterna släppts (nästa ton börjar utan glid)
+    {
+        const CoreParams& cp = coreParams();
+        auto spela = [&](int cc) {
+            Core c; c.prepare(sr); c.loadPreset(5); c.setParam(cp.find("rvb"), 0); c.setGlid(1, 0.0);
+            c.midi(0x90, 57, 100); c.midi(0x90, 64, 100); if (cc >= 0) c.midi(0xB0, 1, cc);
+            std::vector<float> ut;
+            for (int b = 0; b < 80; ++b) { c.process(L.data(), R.data(), B); if (b >= 30) ut.insert(ut.end(), L.begin(), L.begin() + B); }
+            return ut;
+        };
+        const auto u0 = spela(-1), u1 = spela(127);
+        double d = 0, e = 0; for (size_t i = 0; i < u0.size(); ++i) { d += std::fabs(u1[i] - u0[i]); e += std::fabs(u0[i]); }
+        Core av; av.prepare(sr); av.loadPreset(5); av.setGlid(0, 0.0); av.midi(0x90, 60, 100); av.midi(0xB0, 1, 127);
+        for (int b = 0; b < 20; ++b) av.process(L.data(), R.data(), B);
+        const bool tillMotorn = av.synth().dsp().mw > 0.99 && av.meters().glid == 0.0f;
+        auto efter = [&](int ret) {
+            Core c; c.prepare(sr); c.loadPreset(5); c.setGlid(1, 0.0); c.setParam(cp.find("whold"), ret);
+            c.midi(0x90, 60, 100); c.midi(0xB0, 1, 127);
+            for (int b = 0; b < 30; ++b) c.process(L.data(), R.data(), B);
+            const float under = c.meters().glid;
+            c.midi(0x80, 60, 0);
+            for (int b = 0; b < (int)(0.3 * sr / B); ++b) c.process(L.data(), R.data(), B);
+            c.midi(0x90, 62, 100);
+            for (int b = 0; b < 4; ++b) c.process(L.data(), R.data(), B);
+            return std::make_pair(under, c.meters().glid);
+        };
+        const auto hold = efter(0), ret = efter(1);
+        std::printf("MODHJUL: FILTER ändrar ljudet %.0f %%, OFF till motorn %d, HOLD %.2f -> %.2f, RETURN %.2f -> %.2f\n",
+                    100 * d / std::max(e, 1e-9), tillMotorn, hold.first, hold.second, ret.first, ret.second);
+        KRAV(d > 0.05 * e && tillMotorn && hold.first > 0.9f && hold.second > 0.9f && ret.first > 0.9f && ret.second < 0.05f,
+             "modhjulet följer inte SLIDE UP rätt (%.3f, %d, %.2f %.2f, %.2f %.2f)", d / std::max(e, 1e-9), tillMotorn, hold.first, hold.second, ret.first, ret.second);
     }
     // SPEKTRUM: läget i tabellen kommer fram till scenen (mätaren wpos), och höljet flyttar det medan tonen klingar
     {

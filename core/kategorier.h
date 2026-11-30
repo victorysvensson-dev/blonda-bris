@@ -32,7 +32,7 @@ inline constexpr unsigned char kBrowseOrder[kNumFactory] = {
 };
 
 struct ExtraParam { const char* id; const char* name; double min, max, def; bool integer; };
-constexpr int kNumExtra = 218;
+constexpr int kNumExtra = 220;
 inline constexpr ExtraParam kExtra[kNumExtra] = {
     {"rvb", "Reverb", 0.0, 1.0, 0.2, false},
     {"rsize", "Reverb Size", 0.0, 1.0, 0.55, false},
@@ -252,6 +252,8 @@ inline constexpr ExtraParam kExtra[kNumExtra] = {
     {"spdetune", "SPEKTRUM Detune", 0, 1, 0.15, false},
     {"spmwosc", "SPEKTRUM Wheel > Position", 0, 1, 0.5, false},
     {"spslm", "SPEKTRUM Slide Target", 0, 5, 1, true},
+    {"voices", "Voices", 0.0, 2.0, 0.0, true},
+    {"whold", "Wheel Return", 0.0, 1.0, 0.0, true},
 };
 
 // de hemliga patcharnas motorer (motor = index + 1); fabriksljuden har index efter BRIS

@@ -17,7 +17,7 @@ struct SlojaTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class Sloja : public bris::BrisMotor<SlojaDsp, SlojaTabell, 6> {
+class Sloja : public bris::BrisMotor<SlojaDsp, SlojaTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA SLÖJA"; }
 };

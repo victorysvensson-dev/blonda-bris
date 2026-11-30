@@ -58,6 +58,10 @@ for _m, _namn, _pre in MOTORER:
     for _p in MOTOR_DATA[_m]["params"]:
         if _p["id"] not in DELADE:
             EXTRA.append((_pre + _p["id"], _namn + " " + _p["name"], _p["min"], _p["max"], _p["default"], _p["integer"]))
+# VOICES: rösterna i BRIS och de hemliga synthmotorerna (0 = som motorn har, 6 eller ORGEL 8; 1 = 8; 2 = 12).
+# WHEEL: modhjulet följer SLIDE UP; 0 HOLD (stannar där man lämnar det), 1 RETURN (tillbaka till noll när tangenterna släpps).
+EXTRA.append(("voices", "Voices", 0.0, 2.0, 0.0, True))
+EXTRA.append(("whold", "Wheel Return", 0.0, 1.0, 0.0, True))
 EXTRA = [e if len(e) == 6 else e + (False,) for e in EXTRA]
 
 # Nivåerna (vol i satt) är avstämda så att de hemliga patcharna låter lika starkt som BRIS-ljuden (ca -20 dB för ett

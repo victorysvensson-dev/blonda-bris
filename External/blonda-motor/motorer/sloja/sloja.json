@@ -209,6 +209,7 @@
  "uiOnly": [],
  "factoryBank": 6,
  "voices": 6,
+ "maxVoices": 12,
  "presets": [
   {
    "name": "init",

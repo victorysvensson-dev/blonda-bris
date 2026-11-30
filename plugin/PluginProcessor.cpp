@@ -17,6 +17,8 @@ juce::String valueText(const juce::String& id, float v) {
     if (id == "lwave") return kLwave[juce::jlimit(0, 4, iv)];
     if (id == "uniint") return (iv > 0 ? "+" : "") + juce::String(iv) + " st";
     if (id == "bendr") return juce::String(iv) + " st";
+    if (id == "voices") { static const char* v[] = {"Standard", "8", "12"}; return v[juce::jlimit(0, 2, iv)]; }
+    if (id == "whold") return iv ? "Return" : "Hold";
     if (id == "kbda") return (v > 0 ? "+" : "") + juce::String(juce::roundToInt(v * 100.0f));
     return juce::String(juce::roundToInt(v * 100.0f)) + " %";
 }

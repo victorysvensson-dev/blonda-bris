@@ -161,11 +161,15 @@
   };
   const motorNu = () => { const h = S.secret && hemOf(S.secret); return h && h.motor ? h.motor : null; };
   // flikarna just nu: BRIS sidor, eller motorns
+  // PLAY: rösterna (VOICES) och modhjulet (HOLD: stannar, RETURN: tillbaka till noll när tangenterna släpps), för BRIS
+  // och de hemliga synthmotorerna (inte trummaskinen)
+  const spelaVal = (m) => m === "rytm" ? [] : [["c", "voices", [(m === "orgel" ? 8 : 6) + " VOICES", "8", "12"]], ["c", "whold", ["WHEEL HOLD", "RETURN"]]];
   function sidor() {
-    const m = motorNu(); if (!m) return PAGES;
+    const m = motorNu();
+    if (!m) return PAGES.map((p) => p.id === "play" ? { ...p, right: [...p.right, ...spelaVal(null)] } : p);
     const ms = MOTOR_SIDOR[m];
     return PAGES.filter((p) => (p.id !== "amp" && p.id !== "mod") || ms[p.id]).map((p) => {
-      if (p.id === "play") return { ...p, rt: (MOT.find((x) => x.id === m) || {}).namn || p.rt, right: ms.play };   // rubriken = motorns namn
+      if (p.id === "play") return { ...p, rt: (MOT.find((x) => x.id === m) || {}).namn || p.rt, right: [...ms.play, ...spelaVal(m)] };   // rubriken = motorns namn
       if (ms[p.id]) return { id: p.id, wave: "scope", ...ms[p.id] };
       return p;
     });
@@ -894,6 +898,12 @@
     const mo = el("button", "", S.motion ? "MOTION ON" : "MOTION OFF");
     mo.onclick = () => { setMotion(!S.motion); saveUi(); buildFoot(); };
     f.append(mo);
+    // rösterna och modhjulet (finns också på PLAY där den högra spalten syns)
+    const vo = el("button", "", `VOICES ${["STANDARD", "8", "12"][S.v.voices | 0]}`);
+    vo.onclick = () => { gesture("voices", true); setParam("voices", ((S.v.voices | 0) + 1) % 3, true); gesture("voices", false); buildFoot(); };
+    const wh = el("button", "", S.v.whold > 0.5 ? "WHEEL RETURN" : "WHEEL HOLD");
+    wh.onclick = () => { gesture("whold", true); setParam("whold", S.v.whold > 0.5 ? 0 : 1, true); gesture("whold", false); buildFoot(); };
+    f.append(vo, wh);
     if (S.standalone) { const b = el("button", "", "AUDIO / MIDI SETTINGS"); b.onclick = () => { closeMenu(); oppnaDev(); }; f.append(b); }
     if (S.web) f.append(el("span", "", S.midi.length ? "MIDI IN · " + S.midi.join(", ").toUpperCase() : "MIDI IN · CONNECT A KEYBOARD"));
     const pan = el("button", "", "ALL NOTES OFF"); pan.onclick = () => { Bridge.send({ t: "panic" }); S.pads.active = -1; updPads(); }; f.append(pan);

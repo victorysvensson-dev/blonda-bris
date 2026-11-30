@@ -404,6 +404,8 @@
   "4'",
   "2'"
  ],
+ "voices": 6,
+ "maxVoices": 12,
  "presets": [
   {
    "name": "init",

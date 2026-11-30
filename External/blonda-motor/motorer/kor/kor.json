@@ -225,6 +225,7 @@
  "uiOnly": [],
  "factoryBank": 11,
  "voices": 6,
+ "maxVoices": 12,
  "vowels": [
   "U",
   "O",

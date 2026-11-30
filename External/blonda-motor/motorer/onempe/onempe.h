@@ -18,7 +18,7 @@ struct OneMpeTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class OneMpe : public bris::MpeMotor<OneMpeDsp, OneMpeTabell, 6> {
+class OneMpe : public bris::MpeMotor<OneMpeDsp, OneMpeTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA ONE MPE"; }
 };

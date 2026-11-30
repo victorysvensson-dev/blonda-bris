@@ -307,6 +307,8 @@
   "hyll"
  ],
  "factoryBank": 64,
+ "voices": 6,
+ "maxVoices": 12,
  "presets": [
   {
    "name": "init",

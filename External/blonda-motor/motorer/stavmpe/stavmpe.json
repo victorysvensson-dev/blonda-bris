@@ -194,6 +194,7 @@
  "uiOnly": [],
  "factoryBank": 5,
  "voices": 6,
+ "maxVoices": 12,
  "types": [
   "TINE",
   "REED",

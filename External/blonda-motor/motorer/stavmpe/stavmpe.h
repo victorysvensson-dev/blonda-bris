@@ -18,7 +18,7 @@ struct StavMpeTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class StavMpe : public bris::MpeMotor<StavMpeDsp, StavMpeTabell, 6> {
+class StavMpe : public bris::MpeMotor<StavMpeDsp, StavMpeTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA STAV MPE"; }
 };

@@ -17,7 +17,7 @@ struct OrgelTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class Orgel : public bris::BrisMotor<OrgelDsp, OrgelTabell, 8> {
+class Orgel : public bris::BrisMotor<OrgelDsp, OrgelTabell, 8, 12> {
 public:
     const char* name() const override { return "BLONDA ORGEL"; }
 };

@@ -18,7 +18,7 @@ struct OneTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class One : public bris::BrisMotor<OneDsp, OneTabell> {
+class One : public bris::BrisMotor<OneDsp, OneTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA ONE"; }
 };

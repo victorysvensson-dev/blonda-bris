@@ -26,7 +26,7 @@ struct BrisMpeTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class BrisMpe : public bris::MpeMotor<BrisMpeDsp, BrisMpeTabell> {
+class BrisMpe : public bris::MpeMotor<BrisMpeDsp, BrisMpeTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA BRIS MPE"; }
 };

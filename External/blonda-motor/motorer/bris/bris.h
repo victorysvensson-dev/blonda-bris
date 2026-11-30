@@ -17,7 +17,7 @@ struct BrisTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class Bris : public BrisMotor<BrisDsp, BrisTabell> {
+class Bris : public BrisMotor<BrisDsp, BrisTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA BRIS"; }
 };

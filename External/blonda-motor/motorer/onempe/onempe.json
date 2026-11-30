@@ -402,6 +402,7 @@
  "uiOnly": [],
  "factoryBank": 79,
  "voices": 6,
+ "maxVoices": 12,
  "waves": [
   "TRIANGLE",
   "SAW",

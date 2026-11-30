@@ -15,15 +15,16 @@
 
 namespace blonda::bris {
 
-template <class Dsp, class T, int NV = 6>
-class MpeMotor : public BrisMotor<Dsp, T, NV> {
+template <class Dsp, class T, int NV = 6, int MAXV = NV>
+class MpeMotor : public BrisMotor<Dsp, T, NV, MAXV> {
 protected:
-    using Base = BrisMotor<Dsp, T, NV>;
-    using Base::kVoices; using Base::vo_; using Base::g_; using Base::dsp_; using Base::mode_; using Base::curCh_;
+    using Base = BrisMotor<Dsp, T, NV, MAXV>;
+    using Base::vo_; using Base::g_; using Base::dsp_; using Base::mode_; using Base::curCh_;
     using Base::clock_; using Base::sustain_;
     using Voice = typename Base::Voice;
 
 public:
+    using Base::kVoices;
     static constexpr int kChannels = 16;
 
     MpeMotor() {
@@ -61,11 +62,14 @@ public:
     void channelBend(int ch, double semitones) { chB_[clampCh(ch)] = semitones; applyExpr(); }
     void channelSlide(int ch, double v01) { chS_[clampCh(ch)] = std::min(1.0, std::max(0.0, v01)); applyExpr(); }
     void channelPressure(int ch, double v01) { chP_[clampCh(ch)] = std::min(1.0, std::max(0.0, v01)); applyExpr(); }
+    // slide för alla toner på en gång (t.ex. modhjulet i BLONDA BRIS): varje ton får det högsta av sin egen slide och
+    // denna. 0 = bara tonernas egen slide (standard; utan den låter motorn som förut).
+    void globalSlide(double v01) { gS_ = std::min(1.0, std::max(0.0, v01)); applyExpr(); }
 
     // högsta slide bland tonerna som låter (för gränssnitt som visar moduleringen)
     double slideNow() const {
         double m = 0;
-        for (int i = 0; i < kVoices; ++i) if (vo_[i].on || vo_[i].sus) m = std::max(m, chS_[vo_[i].ch]);
+        for (int i = 0; i < kVoices; ++i) if (vo_[i].on || vo_[i].sus) m = std::max(m, std::max(chS_[vo_[i].ch], gS_));
         return m;
     }
 
@@ -95,7 +99,7 @@ private:
     void applyExpr() {
         for (int i = 0; i < kVoices; ++i) {
             const int c = vo_[i].ch;
-            *eb_[i] = chB_[c]; *es_[i] = chS_[c]; *ep_[i] = chP_[c];
+            *eb_[i] = chB_[c]; *es_[i] = std::max(chS_[c], gS_); *ep_[i] = chP_[c];
         }
     }
     void clearExpr() {
@@ -104,7 +108,7 @@ private:
     }
 
     double *eb_[kVoices], *es_[kVoices], *ep_[kVoices];
-    double chB_[kChannels], chS_[kChannels], chP_[kChannels];
+    double chB_[kChannels], chS_[kChannels], chP_[kChannels], gS_ = 0;
     int range_[kChannels], rpnMsb_[kChannels], rpnLsb_[kChannels];
 };
 

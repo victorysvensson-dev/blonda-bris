@@ -737,6 +737,16 @@ with sync_playwright() as p:
     krav(int(np.abs(b1 - b2).max()) > 3, "blomman lever medan toner klingar")
     pg.evaluate("__bris.off(60); __bris.off(64)")
     pg.click("#menuBtn"); pg.wait_for_timeout(400)
+    # VOICES och modhjulet i menyn: VOICES bläddrar STANDARD, 8, 12; WHEEL växlar HOLD och RETURN
+    v0 = pg.evaluate("[__bris.S.v.voices, __bris.S.v.whold]")
+    pg.click("#mfoot button:has-text('VOICES')"); pg.wait_for_timeout(150)
+    pg.click("#mfoot button:has-text('WHEEL')"); pg.wait_for_timeout(150)
+    v1 = pg.evaluate("[__bris.S.v.voices, __bris.S.v.whold, [...document.querySelectorAll('#mfoot button')].map((b) => b.textContent)]")
+    pg.click("#mfoot button:has-text('VOICES')"); pg.wait_for_timeout(150); pg.click("#mfoot button:has-text('VOICES')"); pg.wait_for_timeout(150)
+    pg.click("#mfoot button:has-text('WHEEL')"); pg.wait_for_timeout(150)
+    v2 = pg.evaluate("[__bris.S.v.voices, __bris.S.v.whold]")
+    krav(v0 == [0, 0] and v1[0] == 1 and v1[1] == 1 and "VOICES 8" in v1[2] and "WHEEL RETURN" in v1[2] and v2 == [0, 0],
+         f"menyn: VOICES (STANDARD, 8, 12) och WHEEL (HOLD, RETURN) ({v0} -> {v1} -> {v2})")
     pg.click("#mfoot button:has-text('MOTION ON')"); pg.wait_for_timeout(200)
     krav(pg.evaluate("document.documentElement.classList.contains('still') && !__bris.S.motion"), "MOTION OFF i menyn")
     pg.click("#menuClose"); pg.wait_for_timeout(500)

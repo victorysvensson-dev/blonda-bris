@@ -18,7 +18,7 @@ struct SlojaMpeTabell {
     static const PresetValue* presetValues() { return kPresetValues; }
 };
 
-class SlojaMpe : public bris::MpeMotor<SlojaMpeDsp, SlojaMpeTabell, 6> {
+class SlojaMpe : public bris::MpeMotor<SlojaMpeDsp, SlojaMpeTabell, 6, 12> {
 public:
     const char* name() const override { return "BLONDA SLÖJA MPE"; }
 };
