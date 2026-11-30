@@ -22,7 +22,9 @@
     ljus: false,              // det varma ljuset ur tangenterna i det vanliga läget (av sedan 1.10; koden finns kvar)
     hemliga: [], secret: null, fore: null, band: null, fxVal: "kor", // hemliga patchar: upplåsta (id), vald (id eller null), värdena innan den valdes
     // ackordpads: fyra ackord (tonnummer), HOLD, FOLLOW, överlägget öppet; rec/armed/active gäller bara nu
-    pads: { list: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 67]], hold: false, follow: false, open: false, rec: false, armed: -1, active: -1 },   // egna ljud { name, base, values } och namnet på det som är laddat   // tangenternas zoom (1 = ca 56 px per vit tangent) och höjd (andel av fönstret, null = standard)
+    pads: { list: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 67]], hold: false, follow: false, open: false, rec: false, armed: -1, active: -1 },
+    // CHORDS (BLONDA CHORDS / CHR.1): panelen öppen, REC (OWN), tangenten som spelas in, och de egna ackorden (24)
+    ch: { open: false, rec: false, armed: -1, fangat: [], halls: false, egna: Array.from({ length: 24 }, () => []), spelar: -1 },   // egna ljud { name, base, values } och namnet på det som är laddat   // tangenternas zoom (1 = ca 56 px per vit tangent) och höjd (andel av fönstret, null = standard)
   };
   D.params.forEach((p) => (S.v[p.id] = p.def));
   // de hemliga patcharnas motorer (ORGEL, SLÖJA, STAV): deras fabriksljud har index efter BRIS (tools/kategorier.py)
@@ -574,6 +576,7 @@
   function setFollow(on) { S.pads.follow = !!on; Bridge.send({ t: "follow", on: S.pads.follow }); updPads(); saveUi(); }
   function oppnaPads(on) {
     S.pads.open = !!on;
+    if (on && S.ch.open) oppnaChords(false);
     if (!on) { padSlapp(); S.pads.rec = false; S.pads.armed = -1; }
     $("#pads").classList.toggle("open", S.pads.open);
     document.getElementById("app").classList.toggle("pads-open", S.pads.open);
@@ -591,6 +594,7 @@
     const ab = el("button", "opt arpb", "<i></i>ARP"); ab.dataset.id = "arp";
     ab.onclick = () => { gesture("arp", true); setParam("arp", S.v.arp > 0.5 ? 0 : 1, true); gesture("arp", false); updPads(); };
     bar.append(ab);
+    const tc = el("button", "opt tillch", "<i></i>CHORDS"); tc.onclick = () => oppnaChords(true); bar.append(tc);   // till CHORDS
     const x = el("button", "stang", '<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'); x.setAttribute("aria-label", "Close");
     x.onclick = () => oppnaPads(false); bar.append(x);
     const grid = el("div", "pgrid");
@@ -612,6 +616,125 @@
     o.classList.toggle("open", S.pads.open);
     document.getElementById("app").classList.toggle("pads-open", S.pads.open);
     updPads();
+  }
+  // ---------------------------------------------------------------- CHORDS (BLONDA CHORDS / CHR.1)
+  // Tangenterna i en zon på 24 tangenter spelar ackord, alltid i zonens oktav; tangenterna utanför zonen spelar som
+  // vanligt. Lägena: NOTE (en ton i skalan), PALETTE (bankens 24 ackord), SPLIT (moll nertill, dur upptill), OWN (egna
+  // ackord: REC, tryck på en ruta och spela ackordet var som helst, släpp). Kärnan gör ljudet (även för en klaviatur).
+  const CH_LAGEN = ["OFF", "NOTE", "PALETTE", "SPLIT", "OWN"];
+  const CH_DIR = ["UP", "DOWN", "ALT", "RND"];
+  const CH_SKALA = ["CHROMATIC", ...NOTNAMN.map((r) => r + " MINOR"), ...NOTNAMN.map((r) => r + " MAJOR")];
+  function chSkalaTon(note, sc) {
+    if (!sc) return note;
+    const root = (sc - 1) % 12, set = sc <= 12 ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+    const i = (x) => set.includes((((x - root) % 12) + 12) % 12);
+    for (let d = 0; d <= 2; d++) { if (i(note - d)) return note - d; if (i(note + d)) return note + d; }
+    return note;
+  }
+  // ackordets namn på tangent k i zonen, som det spelas nu
+  function chNamn(k) {
+    const z = S.v.chzone | 0, n = z + k, m = S.v.chmode | 0;
+    if (m === 1) return tonNamn(chSkalaTon(n, S.v.chscale | 0));
+    if (m === 2) { const b = (D.ackord || [])[S.v.chbank | 0]; return b ? b.ackord[k].namn : ""; }
+    if (m === 3) { const dur = k >= 12, r = NOTNAMN[(n - (dur ? 12 : 0)) % 12]; return r + (dur ? (S.v.ch7 > 0.5 ? "maj7" : "") : (S.v.ch7 > 0.5 ? "m7" : "m")); }
+    if (m === 4) return S.ch.egna[k].length ? ackordNamn(S.ch.egna[k]) : "";
+    return "";
+  }
+  function chSkicka() { Bridge.send({ t: "ackord", lista: S.ch.egna }); }
+  function chRec(on) { S.ch.rec = !!on; if (!on) { S.ch.armed = -1; S.ch.fangat = []; } Bridge.send({ t: "ackrec", on: S.ch.armed >= 0 }); updChords(); }
+  function chArm(k) {   // REC: rutan k spelar in det som spelas härnäst (släpp alla tangenter = klart)
+    if (S.ch.armed === k) { chRec(false); return; }
+    S.ch.armed = k; S.ch.fangat = []; S.ch.halls = false; Bridge.send({ t: "ackrec", on: true }); updChords();
+  }
+  // tangenterna som hålls (även från en klaviatur) medan en ruta spelar in; släpps alla när något fångats: sparas
+  function chFanga(held) {
+    if (S.ch.armed < 0) return;
+    for (const n of held) if (!S.ch.fangat.includes(n) && S.ch.fangat.length < 6) S.ch.fangat.push(n);
+    if (held.size) { S.ch.halls = true; updChords(); return; }
+    if (S.ch.halls && S.ch.fangat.length) {
+      S.ch.egna[S.ch.armed] = S.ch.fangat.slice().sort((a, b) => a - b);
+      chSkicka(); S.ch.halls = false; chRec(false); saveUi();
+    }
+  }
+  function oppnaChords(on) {
+    S.ch.open = !!on;
+    if (on && S.pads.open) oppnaPads(false);
+    if (!on && S.ch.rec) chRec(false);
+    $("#chords").classList.toggle("open", S.ch.open);
+    document.getElementById("app").classList.toggle("pads-open", S.ch.open || S.pads.open);
+    const kb = $("#kbar .chb"); if (kb) kb.classList.toggle("on", S.ch.open);
+    const kp = $("#kbar .padsb"); if (kp) kp.classList.toggle("on", S.pads.open || (S.ch.open && getComputedStyle(kb || kp).display === "none"));
+    updChords(); saveUi();
+  }
+  function chSteg(id, d, min, max) { const v = clamp((S.v[id] | 0) + d, min, max); gesture(id, true); setParam(id, v, true); gesture(id, false); updChords(); }
+  function buildChords() {
+    let o = $("#chords"); if (o) o.remove();
+    o = el("div", ""); o.id = "chords";
+    const top = el("div", "pbar choice cmode");
+    CH_LAGEN.forEach((lab, i) => {
+      const b = el("button", "opt", `<i></i>${lab}`); b.dataset.m = i;
+      b.onclick = () => { gesture("chmode", true); setParam("chmode", i, true); gesture("chmode", false); if (S.ch.rec) chRec(false); updChords(); };
+      top.append(b);
+    });
+    const tp = el("button", "opt tillpads", "<i></i>PADS"); tp.onclick = () => oppnaPads(true); top.append(tp);   // till PADS
+    const x = el("button", "stang", '<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'); x.setAttribute("aria-label", "Close");
+    x.onclick = () => oppnaChords(false); top.append(x);
+    // inställningarna: en rad med stegare (‹ värde ›) och val
+    const rad = el("div", "pbar choice csett");
+    const steg = (cls, lab, id, min, max, steg_ = 1) => {
+      const w = el("div", "cst " + cls, `<span class="lab">${lab}</span>`);
+      const a = el("button", "pil", "‹"), v = el("span", "val"), b = el("button", "pil", "›");
+      a.onclick = () => chSteg(id, -steg_, min, max); b.onclick = () => chSteg(id, steg_, min, max);
+      w.append(a, v, b); rad.append(w); return w;
+    };
+    steg("bank", "BANK", "chbank", 0, 7); steg("skala", "SCALE", "chscale", 0, 24);
+    const sju = el("button", "opt sju", "<i></i>7TH"); sju.onclick = () => { gesture("ch7", true); setParam("ch7", S.v.ch7 > 0.5 ? 0 : 1, true); gesture("ch7", false); updChords(); }; rad.append(sju);
+    const rec = el("button", "opt crec", "<i></i>REC"); rec.onclick = () => chRec(!S.ch.rec); rad.append(rec);
+    steg("strum", "STRUM", "chstrum", 0, 240, 15);
+    const dir = el("button", "opt cdir", "<i></i>"); rad.append(dir);
+    dir.onclick = () => { const v = ((S.v.chdir | 0) + 1) % 4; gesture("chdir", true); setParam("chdir", v, true); gesture("chdir", false); updChords(); };
+    steg("inv", "INV", "chinv", -2, 2); steg("okt", "OCT", "choct", -2, 2); steg("zon", "ZONE", "chzone", 17, 89, 12);
+    const grid = el("div", "cgrid");
+    for (let k = 0; k < 24; k++) {
+      const c = el("button", "cell", '<span class="tn"></span><span class="ak"></span>'); c.dataset.k = k;
+      c.addEventListener("pointerdown", (e) => {
+        e.preventDefault(); ensureAudio();
+        if (S.ch.rec) { chArm(k); return; }
+        if (!(S.v.chmode | 0)) return;
+        c.setPointerCapture(e.pointerId); S.ch.spelar = k; uiNot((S.v.chzone | 0) + k, 100); updChords();
+      });
+      const upp = () => { if (S.ch.spelar === k) { uiOff((S.v.chzone | 0) + k); S.ch.spelar = -1; updChords(); } };
+      c.addEventListener("pointerup", upp); c.addEventListener("pointercancel", upp);
+      grid.append(c);
+    }
+    o.append(top, rad, grid);
+    $("#main").append(o);
+    o.classList.toggle("open", S.ch.open);
+    updChords();
+  }
+  function updChords() {
+    const o = $("#chords"); if (!o) return;
+    const m = S.v.chmode | 0, z = S.v.chzone | 0;
+    o.querySelectorAll(".cmode .opt").forEach((b) => b.classList.toggle("on", +b.dataset.m === m));
+    const syns = (sel, on) => { const e = o.querySelector(sel); if (e) e.style.display = on ? "" : "none"; };
+    syns(".bank", m === 2); syns(".skala", m === 1); syns(".sju", m === 3); syns(".crec", m === 4);
+    const satt = (sel, t) => { const e = o.querySelector(sel + " .val"); if (e) e.textContent = t; };
+    satt(".bank", ((D.ackord || [])[S.v.chbank | 0] || {}).namn || ""); satt(".skala", CH_SKALA[S.v.chscale | 0] || "");
+    satt(".strum", (S.v.chstrum | 0) + " MS"); satt(".inv", ((S.v.chinv | 0) > 0 ? "+" : "") + (S.v.chinv | 0)); satt(".okt", ((S.v.choct | 0) > 0 ? "+" : "") + (S.v.choct | 0));
+    satt(".zon", tonNamn(z) + "–" + tonNamn(z + 23));
+    o.querySelector(".sju").classList.toggle("on", S.v.ch7 > 0.5);
+    o.querySelector(".crec").classList.toggle("on", S.ch.rec);
+    o.querySelector(".cdir").innerHTML = "<i></i>" + CH_DIR[S.v.chdir | 0];
+    o.classList.toggle("av", m === 0); o.classList.toggle("recording", S.ch.rec);
+    o.querySelectorAll(".cell").forEach((c) => {
+      const k = +c.dataset.k, namn = chNamn(k);
+      c.querySelector(".tn").textContent = tonNamn(z + k);
+      c.querySelector(".ak").textContent = S.ch.armed === k ? (S.ch.fangat.length ? ackordNamn(S.ch.fangat) : "PLAY") : (namn || (m === 4 ? "EMPTY" : ""));
+      c.classList.toggle("svart", [1, 3, 6, 8, 10].includes((z + k) % 12));
+      c.classList.toggle("on", S.ch.spelar === k || (S.m.keys && ((S.m.keys[(z + k) >> 5] >>> ((z + k) & 31)) & 1) === 1));
+      c.classList.toggle("armed", S.ch.armed === k);
+      c.classList.toggle("tom", !namn && S.ch.armed !== k);
+    });
   }
   function updPads() {
     const o = $("#pads"); if (!o) return;
@@ -1077,6 +1200,12 @@
     g.restore();
     }
     drawLjus(L, lv);
+    // CHORDS: zonen (24 tangenter som spelar ackord) markeras med en tunn linje i accentfärgen överst
+    if ((S.v.chmode | 0) > 0) {
+      const z = S.v.chzone | 0, iz = L.whites.filter((k) => k.n >= z && k.n < z + 24);
+      if (iz.length) { const x0 = iz[0].x + 3, x1 = iz[iz.length - 1].x + iz[iz.length - 1].w - 3;
+        g.fillStyle = `rgba(${rgb},0.85)`; roundRect(g, x0, 2, Math.max(4, x1 - x0), 3, 1.5); g.fill(); }
+    }
     // glidet: en tunn linje från där fingret tryckte till där det är nu, och en prick som lyser starkare ju högre
     if (S.glid.m > 0) for (const d of gl.values()) {
       if (d.up <= 0.01) continue;
@@ -1298,7 +1427,10 @@
     zo.onclick = () => setZoom(S.kz / 1.2); zi.onclick = () => setZoom(S.kz * 1.2);
     z.append(el("span", "ttl", "KEYS"), zo, zi);
     const pw = el("div", "choice padsw"), pb = el("button", "opt padsb" + (S.pads.open ? " on" : ""), "<i></i>PADS");
-    pb.onclick = () => oppnaPads(!S.pads.open); pw.append(pb);
+    pb.onclick = () => { if (S.ch.open) oppnaChords(false); else oppnaPads(!S.pads.open); };
+    const cb = el("button", "opt chb" + (S.ch.open ? " on" : ""), '<i></i><span class="l">CHORDS</span><span class="s">CHRD</span>');
+    cb.onclick = () => oppnaChords(!S.ch.open);
+    pw.append(cb, pb);
     bar.append(pw, z);
   }
   function setZoom(k) { S.kz = clamp(k, KZ_MIN, KZ_MAX); saveUi(); }
@@ -1396,7 +1528,7 @@
   }
 
   function saveUi() { Bridge.send({ t: "ui", s: JSON.stringify({ tab: S.tab, oct: S.oct, glid: S.glid.m, kz: S.kz, kh: S.kh, motion: S.motion, eget: S.eget, hemliga: S.hemliga, secret: S.secret, fore: S.fore, band: S.band, fxVal: S.fxVal, kits: S.kits, trum: S.trum,
-    pads: { list: S.pads.list, hold: S.pads.hold, follow: S.pads.follow, open: S.pads.open } }) }); }
+    pads: { list: S.pads.list, hold: S.pads.hold, follow: S.pads.follow, open: S.pads.open }, chOpen: S.ch.open }) }); }
 
   // ---------------------------------------------------------------- ljudstart (webben)
   function ensureAudio() { if (Bridge.mode === "web" && !Bridge.running) Bridge.startAudio().then(() => $("#start").classList.remove("show")); }
@@ -1600,6 +1732,7 @@
   buildMenu();
   keys.cv = $("#keys canvas");
   buildPads();
+  buildChords();
   buildKbar();
   gripInput();
   keysInput();
@@ -1655,7 +1788,8 @@
       S.trum = u.trum && typeof u.trum === "object" ? u.trum : {};
       S.band = Number.isInteger(u.band) && D.band && D.band[u.band] ? u.band : null; S.fxVal = typeof u.fxVal === "string" ? u.fxVal : u.fxTape ? "tape" : "kor";
       if (u.pads && Array.isArray(u.pads.list) && u.pads.list.length === 4) S.pads.list = u.pads.list.map((l) => (Array.isArray(l) ? l.filter((n) => n >= 0 && n <= 127).slice(0, 8) : []));
-      if (u.pads) { S.pads.hold = !!u.pads.hold; S.pads.follow = !!u.pads.follow; S.pads.open = !!u.pads.open; } } catch (e) { /* */ } }
+      if (u.pads) { S.pads.hold = !!u.pads.hold; S.pads.follow = !!u.pads.follow; S.pads.open = !!u.pads.open; }
+      S.ch.open = !!u.chOpen && !S.pads.open; } catch (e) { /* */ } }
     if (typeof st.follow === "boolean") S.pads.follow = st.follow;   // pluggens sparade FOLLOW gäller
     S.pads.active = -1; S.pads.armed = -1; S.pads.rec = false;
     if (st.glid >= 0 && st.glid < GLID.length) S.glid.m = st.glid;   // pluggens sparade läge gäller
@@ -1668,6 +1802,10 @@
     onPreset(S.preset);
     buildFoot();
     buildPads(); Bridge.send({ t: "follow", on: S.pads.follow });
+    // CHORDS: de egna ackorden finns i pluggens/webbens tillstånd; panelen öppen som sist
+    if (Array.isArray(st.ackord)) S.ch.egna = Array.from({ length: 24 }, (_, k) => (Array.isArray(st.ackord[k]) ? st.ackord[k].filter((n) => n >= 0 && n <= 127).slice(0, 6) : []));
+    S.ch.rec = false; S.ch.armed = -1; S.ch.spelar = -1;
+    buildChords();
     buildKbar(); S.glid.sent = -1; updGlid(); if (S.mpe) Bridge.send({ t: "glid", m: S.glid.m, v: 0 }); else sendGlid(); applyKeysHeight();
     S.tempo = st.tempo || 120; S.hostTempo = !!st.hostTempo;
     // mönstret spelar bara i KNAPPSATSEN (rullen finns inte längre: i alla andra ljud är den stoppad)
@@ -1692,6 +1830,8 @@
     S.m.bp = m.bp || 0; S.m.bf = m.bf || 0; S.m.bi = m.bi || 0; S.m.bs = m.bs || 0; S.m.bl = m.bl | 0; S.m.bvl = m.bvl || 0; S.m.bvr = m.bvr || 0;
     if (S.pads.armed >= 0 && m.keys) for (let w = 0; w < 4; w++) for (let b = 0; b < 32; b++) if ((m.keys[w] >>> b) & 1) padLagg(w * 32 + b);
     if (m.keys) S.m.keys = m.keys.slice();   // tangenterna som hålls (även från en klaviatur) lyser
+    if (S.ch.armed >= 0 && m.keys) { const h = new Set(); for (let w = 0; w < 4; w++) for (let b = 0; b < 32; b++) if ((m.keys[w] >>> b) & 1) h.add(w * 32 + b); chFanga(h); }
+    if (S.ch.open) updChords();
     flower.signals({ env: m.env, lfo: m.lfo, pk: m.pk, mask: m.mask, nc: m.nc });
   };
   $("#start").addEventListener("click", () => { ensureAudio(); });

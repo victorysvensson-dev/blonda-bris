@@ -591,6 +591,51 @@ int main() {
         KRAV(d > 0.05 * e && tillMotorn && hold.first > 0.9f && hold.second > 0.9f && ret.first > 0.9f && ret.second < 0.05f,
              "modhjulet följer inte SLIDE UP rätt (%.3f, %d, %.2f %.2f, %.2f %.2f)", d / std::max(e, 1e-9), tillMotorn, hold.first, hold.second, ret.first, ret.second);
     }
+    // CHORDS (BLONDA CHORDS / CHR.1): zonens tangenter spelar ackord i zonens oktav, utanför zonen vanliga toner
+    {
+        const CoreParams& cp = coreParams();
+        auto bitar = [](int x) { int c = 0; while (x) { c += x & 1; x >>= 1; } return c; };
+        auto ny = [&](int mode, int zon = 53, int strum = 0) {
+            auto c = std::make_unique<Core>(); c->prepare(sr); c->loadPreset(1); c->setParam(cp.find("rvb"), 0);   // Poly Magic (poly)
+            c->setParam(cp.find("chmode"), mode); c->setParam(cp.find("chzone"), zon); c->setParam(cp.find("chstrum"), strum);
+            return c;
+        };
+        auto toner = [](Core& c, int n) { int nt[8]; const int k = c.ackordToner(n, nt); return std::vector<int>(nt, nt + k); };
+        auto kor = [&](Core& c, double sek) { for (int b = 0; b < (int)(sek * sr / B); ++b) c.process(L.data(), R.data(), B); };
+        // PALETTE, bank FIRST PRINT: zonens första tangent (F3) = Cmaj9 i zonens oktav
+        auto c = ny(2); c->noteOn(53, 100); kor(*c, 0.05);
+        const auto t1 = toner(*c, 53); const int v1 = bitar(c->meters().voiceMask);
+        c->noteOff(53); kor(*c, 0.05);
+        const bool slappt = toner(*c, 53).empty();
+        // samma tangent från en klaviatur i Live (MPE-inställningar först): samma ackord
+        auto d = ny(2); d->midi(0xB1, 101, 0); d->midi(0xB1, 100, 0); d->midi(0xB1, 6, 48); d->midi(0x90, 53, 100); kor(*d, 0.05);
+        const auto t2 = toner(*d, 53);
+        d->midi(0x80, 53, 0);
+        // utanför zonen: vanliga toner, också två oktaver upp (inget ackord följer med till andra oktaver)
+        auto e = ny(2); e->noteOn(77, 100); kor(*e, 0.05);
+        const int v77 = bitar(e->meters().voiceMask); const bool inget77 = toner(*e, 77).empty();
+        // zonen en oktav ner: samma ackord en oktav lägre
+        auto f = ny(2, 41); f->noteOn(41, 100); kor(*f, 0.05); const auto t3 = toner(*f, 41);
+        // strum 100 ms: tonerna kommer en i taget
+        auto g = ny(2, 53, 100); g->noteOn(53, 100); kor(*g, 0.05); const int s1 = bitar(g->meters().voiceMask); kor(*g, 0.5); const int s2 = bitar(g->meters().voiceMask);
+        // SPLIT: moll nertill, dur upptill (samma grundton)
+        auto h = ny(3); h->noteOn(53, 100); const auto moll = toner(*h, 53); h->noteOn(65, 100); const auto dur = toner(*h, 65);
+        // OWN: eget ackord på tangent 3; en tom tangent spelar sin egen ton
+        auto o = ny(4); const int eget[3] = {60, 63, 67}; o->setEgetAckord(3, eget, 3); o->noteOn(56, 100); const auto eg = toner(*o, 56);
+        o->noteOn(57, 100); const auto tom = toner(*o, 57);
+        // REC: zonen spelar vanliga toner medan man spelar in
+        auto r = ny(2); r->setAckordRec(true); r->noteOn(53, 100); kor(*r, 0.05); const int vrec = bitar(r->meters().voiceMask); const bool recInget = toner(*r, 53).empty();
+        // ARP: arpen spelar ackordet
+        auto a = ny(2); a->setParam(cp.find("arp"), 1); a->setTempo(120); const uint32_t n0 = a->meters().noteCount; a->noteOn(53, 100); kor(*a, 1.0);
+        const int arpSlag = (int)(a->meters().noteCount - n0);
+        const std::vector<int> cmaj9 = {48, 52, 55, 59, 62}, cmaj9l = {36, 40, 43, 47, 50}, fm = {53, 56, 60}, fdur = {53, 57, 60}, egv = {60, 63, 67}, tomv = {57};
+        std::printf("CHORDS: F3 %zu toner (%d röster), Live %zu, utanför zonen %d röst, zon F2 %d, strum %d -> %d, REC %d, arp %d slag\n",
+                    t1.size(), v1, t2.size(), v77, t3.empty() ? -1 : t3[0], s1, s2, vrec, arpSlag);
+        KRAV(t1 == cmaj9 && v1 == 5 && slappt && t2 == cmaj9 && v77 == 1 && inget77 && t3 == cmaj9l, "CHORDS: PALETTE spelar fel (zon, oktav eller MIDI)");
+        KRAV(s1 == 1 && s2 == 5, "CHORDS: strum (%d -> %d)", s1, s2);
+        KRAV(moll == fm && dur == fdur && eg == egv && tom == tomv, "CHORDS: SPLIT eller OWN spelar fel");
+        KRAV(vrec == 1 && recInget && arpSlag >= 4, "CHORDS: REC eller ARP (%d %d %d)", vrec, recInget, arpSlag);
+    }
     // SPEKTRUM: läget i tabellen kommer fram till scenen (mätaren wpos), och höljet flyttar det medan tonen klingar
     {
         const CoreParams& cp = coreParams();

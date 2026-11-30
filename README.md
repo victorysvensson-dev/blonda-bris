@@ -21,6 +21,17 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.25.0
+
+- **CHORDS** (BLONDA CHORDS / CHR.1 inbyggt): knappen CHORDS bredvid PADS. Tangenterna i en zon på 24 tangenter spelar
+  ackord, alltid i zonens oktav, och tangenterna utanför zonen spelar som vanligt (inga ackord följer med till andra
+  oktaver). ZONE flyttar zonen en oktav i taget, så att den hamnar där det passar på klaviaturen. Lägen: NOTE (en ton i
+  skalan), PALETTE (åtta banker med 24 ackord, samma som i BLONDA CHORDS), SPLIT (moll nertill, dur upptill, 7TH),
+  OWN (egna ackord: REC, tryck på en ruta, spela ackordet var som helst och släpp). STRUM, riktning (UP, DOWN, ALT, RND),
+  omvändning (INV) och oktav (OCT). Med ARP spelar arpen ackordet, och FOLLOW (PADS) gör att melodin följer ackordet.
+  Fungerar med klaviaturer i Live, Logic och appen (också när värdprogrammet skickar MPE), och de egna ackorden sparas
+  med projektet. Zonen syns som en linje ovanför tangenterna.
+
 ## 1.24.0
 
 - **VOICES:** BRIS och de hemliga synthmotorerna kan spela 8 eller 12 röster (blonda-motor 0.13.0). Standard som förut

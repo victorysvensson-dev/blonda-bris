@@ -100,6 +100,27 @@ int main() {
         p.setCurrentProgram(3);
         KRAV((int)p.paramValue(iMotor) == 0, "ett BRIS-program tar tillbaka BRIS (motor %d)", (int)p.paramValue(iMotor));
     }
+    // CHORDS: de egna ackorden sparas i tillståndet och läses tillbaka
+    {
+        juce::Array<juce::var> lista;
+        for (int k = 0; k < 24; ++k) { juce::Array<juce::var> t; if (k == 3) { t.add(60); t.add(63); t.add(67); } lista.add(t); }
+        p.setEgnaAckord(lista);
+        juce::MemoryBlock mb; p.getStateInformation(mb);
+        std::unique_ptr<juce::AudioProcessor> b4(createPluginFilter());
+        auto& q4 = *dynamic_cast<BrisProcessor*>(b4.get());
+        q4.setStateInformation(mb.getData(), (int)mb.getSize());
+        const auto ut = q4.getEgnaAckord();
+        KRAV(ut.size() == 24 && ut[3].size() == 3 && (int)ut[3][1] == 63 && ut[0].size() == 0, "CHORDS: egna ackord sparas i tillståndet (%d, %d)", ut.size(), ut[3].size());
+        // och de spelas: CHORDS OWN, tangent 3 i zonen (G#3)
+        q4.prepareToPlay(48000, 512);
+        q4.setParamFromUi(q4.findParam("chmode"), 4);
+        juce::MidiBuffer mm; mm.addEvent(juce::MidiMessage::noteOn(1, 56, (juce::uint8)100), 0);
+        juce::AudioBuffer<float> buf(2, 512); q4.processBlock(buf, mm);
+        juce::MidiBuffer tom; for (int i = 0; i < 8; ++i) q4.processBlock(buf, tom);
+        BrisProcessor::MeterSnap ms; q4.readMeters(ms);
+        int bit = 0; for (int x = ms.m.voiceMask; x; x >>= 1) bit += x & 1;
+        KRAV(bit == 3, "CHORDS: det egna ackordet spelas i pluggen (%d röster)", bit);
+    }
     // egna ljud: sparas i en fil och läses tillbaka (filen återställs efteråt)
     {
         const auto f = BrisProcessor::userPresetFile();

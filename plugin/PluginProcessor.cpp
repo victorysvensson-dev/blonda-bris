@@ -205,6 +205,22 @@ void BrisProcessor::uiSlide(int note, float v) {
     if (w.blockSize1 > 0) noteBuf[(size_t)w.startIndex1] = { (uint8_t)2, (uint8_t)juce::jlimit(0, 127, note), (uint8_t)juce::roundToInt(juce::jlimit(0.0f, 1.0f, v) * 255.0f) };
 }
 
+void BrisProcessor::setEgnaAckord(const juce::var& lista) {
+    const juce::SpinLock::ScopedLockType sl(ackLock);
+    for (int k = 0; k < 24; ++k) {
+        const auto e = lista[k];
+        ackPendingN[k] = 0;
+        if (e.isArray()) for (int i = 0; i < juce::jmin(6, e.size()); ++i) ackPending[k][ackPendingN[k]++] = juce::jlimit(0, 127, (int)e[i]);
+    }
+    ackDirty = true;
+}
+juce::var BrisProcessor::getEgnaAckord() const {
+    juce::Array<juce::var> ut;
+    const juce::SpinLock::ScopedLockType sl(ackLock);
+    for (int k = 0; k < 24; ++k) { juce::Array<juce::var> t; for (int i = 0; i < ackPendingN[k]; ++i) t.add(ackPending[k][i]); ut.add(t); }
+    return ut;
+}
+
 void BrisProcessor::uiPad(const juce::var& notes, int vel) {
     // 4 = släpp padens ackord, 3 = en ton i det nya ackordet (allt läses i samma block i ljudtråden)
     const auto* arr = notes.getArray();
@@ -258,6 +274,11 @@ void BrisProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
     // rullen
     if (const juce::SpinLock::ScopedTryLockType tl(patLock); tl.isLocked() && patDirty) { core.setPattern(patPending); patDirty = false; }
     if (const int pr = playReq.exchange(-1); pr >= 0) core.setPlaying(pr == 1);
+    if (const juce::SpinLock::ScopedTryLockType tl(ackLock); tl.isLocked() && ackDirty) {   // CHORDS: egna ackord
+        for (int k = 0; k < 24; ++k) core.setEgetAckord(k, ackPending[k], ackPendingN[k]);
+        ackDirty = false;
+    }
+    core.setAckordRec(ackRec.load());
     seqPlaying.store(core.playing());
     if (panic.exchange(false)) core.allNotesOff();
     core.setFollow(follow.load());
@@ -329,6 +350,7 @@ void BrisProcessor::getStateInformation(juce::MemoryBlock& destData) {
     xml->setAttribute("glid", glidMode.load());
     xml->setAttribute("follow", follow.load() ? 1 : 0);
     xml->setAttribute("pattern", juce::JSON::toString(patternVar, true));
+    xml->setAttribute("ackord", juce::JSON::toString(getEgnaAckord(), true));   // CHORDS: egna ackord
     copyXmlToBinary(*xml, destData);
 }
 
@@ -342,6 +364,8 @@ void BrisProcessor::setStateInformation(const void* data, int sizeInBytes) {
     follow.store(xml->getIntAttribute("follow", 0) != 0);   // BRIS MPE: parametern slm
     const auto pat = juce::JSON::parse(xml->getStringAttribute("pattern"));
     if (pat.isObject()) setPattern(pat);
+    const auto ack = juce::JSON::parse(xml->getStringAttribute("ackord"));
+    if (ack.isArray()) setEgnaAckord(ack);
     apvts.replaceState(juce::ValueTree::fromXml(*xml));
 }
 

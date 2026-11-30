@@ -199,6 +199,8 @@ public:
         iArp_ = cp.find("arp"); iArpM_ = cp.find("arpm"); iArpR_ = cp.find("arpr"); iArpO_ = cp.find("arpo"); iArpG_ = cp.find("arpg");
         for (int n = 0; n < 128; ++n) keyOut_[n] = -1;
         iTape_ = cp.find("tape"); iRec_ = cp.find("tarec"); iVoices_ = cp.find("voices"); iWhold_ = cp.find("whold");
+        iChMode_ = cp.find("chmode"); iChBank_ = cp.find("chbank"); iChScale_ = cp.find("chscale"); iChStrum_ = cp.find("chstrum");
+        iChDir_ = cp.find("chdir"); iChInv_ = cp.find("chinv"); iChOct_ = cp.find("choct"); iCh7_ = cp.find("ch7"); iChZone_ = cp.find("chzone");
         for (int i = 0; i < cp.count; ++i) if (cp.moodIdx[i] >= 0) mood_.setParam(cp.moodIdx[i], val_[i]);
         for (int i = 0; i < cp.count; ++i) if (cp.tapeIdx[i] >= 0) tape_.setParam(cp.tapeIdx[i], val_[i]);
         applyExtra();
@@ -239,6 +241,7 @@ public:
     // tangenterna arpens toner (om ingen pad hålls – då spelar tangenterna vanligt ovanpå padens arp).
     void noteOn(int n, int v) {
         if (n < 0 || n > 127) return;
+        if (ackordTangent(n)) { ackordPa(n, v); return; }   // CHORDS: zonens tangenter spelar ackord
         if (keyOut_[n] >= 0) noteOff(n);
         const int o = (follow_ && fRoot_ >= 0) ? snap(n) : n;
         keyOut_[n] = o; keyVel_[n] = std::max(1, std::min(127, v));
@@ -248,7 +251,9 @@ public:
         ++meters_.noteCount;
     }
     void noteOff(int n) {
-        if (n < 0 || n > 127 || keyOut_[n] < 0) return;
+        if (n < 0 || n > 127) return;
+        { const int k = n - chZone_; if (k >= 0 && k < kZon && chKey_[k].held) { ackordAv(n); return; } }
+        if (keyOut_[n] < 0) return;
         if (keyDirect_[n]) voiceOff(keyOut_[n]);
         keyOut_[n] = -1; keyDirect_[n] = false;
         if (midiHeld_[n] == 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
@@ -256,7 +261,7 @@ public:
     }
     // håller något tangenter (skärmen, MIDI, padsen)?
     bool nagonHalls() const {
-        if (nPad_ > 0) return true;
+        if (nPad_ > 0 || ackordHalls()) return true;
         for (int n = 0; n < 128; ++n) if (keyOut_[n] >= 0 || midiHeld_[n] > 0) return true;
         return false;
     }
@@ -339,6 +344,8 @@ public:
     void allNotesOff() {
         synth_.allNotesOff(); og_.allNotesOff(); sj_.allNotesOff(); sv_.allNotesOff(); on_.allNotesOff(); kr_.allNotesOff(); pu_.allNotesOff(); sp_.allNotesOff(); clearSeqNotes(); clearExpr();
         for (int n = 0; n < 128; ++n) { keyOut_[n] = -1; keyDirect_[n] = false; pad_[n] = false; voiceRef_[n] = 0; midiHeld_[n] = 0; }
+        for (auto& t : chKey_) t = AckTangent();
+        nStrum_ = 0;
         nPad_ = 0; arpNote_ = -1; arpPos_ = 0.0; arpOff_ = 0.0; arpIdx_ = -1; arpDir_ = 1;
         for (auto& k : meters_.keys) k = 0;
 #if BRIS_MPE
@@ -352,6 +359,9 @@ public:
     // (MPE:s böjomfång, 48 halvtoner om inget annat skickas med RPN 0). Vanliga klaviaturer på kanal 1 som förut.
     void midi(uint8_t s, uint8_t d1, uint8_t d2) {
         const int ch = s & 15, ty = s & 0xF0;
+        // CHORDS: zonens tangenter spelar ackord, på alla kanaler och även när värdprogrammet skickar MPE
+        if (ty == 0x90 && d2 > 0 && ackordTangent(d1)) { ackordPa(d1, d2); return; }
+        if ((ty == 0x80 || (ty == 0x90 && d2 == 0)) && d1 >= chZone_ && d1 < chZone_ + kZon && chKey_[d1 - chZone_].held) { ackordAv(d1); return; }
 #if BRIS_MPE
         // BRIS MPE tolkar MPE själv, per ton (brismpe.h)
         if (ty == 0xB0 && d1 == 1) {   // modhjulet: följer SLIDE UP (alla toner), annars till motorn som förut
@@ -512,7 +522,7 @@ public:
     void process(float* L, float* R, int n) {
         int done = 0;
         while (done < n) {
-            int chunk = n - done;
+            int chunk = strumKor(n - done);   // CHORDS: strummade toner som väntar
             // glidet utjämnas och läggs på i bitar om 32 sampel (ingen hackig filtersvepning)
             const double tgt = glidMode_ > 0 ? std::max(std::max(glidTarget_, midiSlide_), wheel_) : 0.0;
             const bool glid = glidMode_ > 0 && (glidSm_ > 1e-5 || tgt > 0.0);
@@ -611,6 +621,104 @@ private:
         if (--voiceRef_[o] == 0) synthOff(o);
     }
 
+    // ---------------------------------------------------------------- CHORDS (BLONDA CHORDS / CHR.1)
+    // Tangenterna i zonen (24 tangenter från chzone) spelar ackord i zonens oktav, alltid samma oktav för samma tangent,
+    // tangenterna utanför zonen som vanligt. Med ARP spelar arpen ackordet (som en pad), annars slås tonerna an med
+    // strum (ms mellan tonerna, i den riktning chdir väljer). FOLLOW rättar melodin till ackordets skala.
+    static constexpr int kZon = 24, kAckTon = 6, kStrumMax = 64;
+public:
+    bool ackordTangent(int n) const { return chMode_ > 0 && !chRec_ && n >= chZone_ && n < chZone_ + kZon; }
+    // egna ackord (OWN), tangent k i zonen: tonerna (absoluta tonnummer, högst sex); n = 0 tömmer
+    void setEgetAckord(int k, const int* nt, int n) {
+        if (k < 0 || k >= kZon) return;
+        egnaN_[k] = std::max(0, std::min(kAckTon, n));
+        for (int i = 0; i < egnaN_[k]; ++i) egna_[k][i] = std::max(0, std::min(127, nt[i]));
+    }
+    int egetAckord(int k, int* nt) const { if (k < 0 || k >= kZon) return 0; for (int i = 0; i < egnaN_[k]; ++i) nt[i] = egna_[k][i]; return egnaN_[k]; }
+    // REC: medan man spelar in ett eget ackord spelar zonen vanliga toner (så att man kan lägga ackordet var som helst)
+    void setAckordRec(bool on) { if (on && !chRec_) ackordAllaAv(); chRec_ = on; }
+    // tonerna som tangent n spelar just nu (för tester och gränssnittet), antal
+    int ackordToner(int n, int* nt) const { const int k = n - chZone_; if (k < 0 || k >= kZon) return 0; for (int i = 0; i < chKey_[k].c; ++i) nt[i] = chKey_[k].nt[i]; return chKey_[k].c; }
+private:
+    struct AckTangent { bool held = false; int c = 0, nt[kAckTon]{}; bool fired[kAckTon]{}; int vel = 100; bool arp = false; };
+    struct Strum { int k, i, left; };
+    static int skalaTon(int note, int scale) {
+        if (scale <= 0) return note;
+        static const int MIN[7] = {0, 2, 3, 5, 7, 8, 10}, MAJ[7] = {0, 2, 4, 5, 7, 9, 11};
+        const int root = (scale - 1) % 12; const int* set = scale <= 12 ? MIN : MAJ;
+        auto i = [&](int x) { const int pc = ((x - root) % 12 + 12) % 12; for (int j = 0; j < 7; ++j) if (set[j] == pc) return true; return false; };
+        for (int d = 0; d <= 2; ++d) { if (note - d >= 0 && i(note - d)) return note - d; if (note + d <= 127 && i(note + d)) return note + d; }
+        return note;
+    }
+    void ackordPa(int n, int vel) {
+        const int k = n - chZone_;
+        ackordAv(n);
+        int nt[kAckTon], c = 0;
+        const int mode = chMode_;
+        if (mode == 1 || (mode == 4 && egnaN_[k] == 0)) nt[c++] = mode == 1 ? skalaTon(n, chScale_) : n;
+        else if (mode == 4) { for (int i = 0; i < egnaN_[k]; ++i) nt[c++] = egna_[k][i]; }
+        else if (mode == 2) { const AckordInfo& a = kAckord[chBank_][k]; const int anchor = chZone_ - 5; for (int i = 0; i < a.n; ++i) nt[c++] = anchor + a.t[i]; }
+        else {   // SPLIT: moll på de nedre tolv, dur på de övre (samma grundtoner)
+            const bool dur = k >= 12; const int root = n - (dur ? 12 : 0);
+            nt[c++] = root; nt[c++] = root + (dur ? 4 : 3); nt[c++] = root + 7;
+            if (ch7_) nt[c++] = root + (dur ? 11 : 10);
+        }
+        std::sort(nt, nt + c);
+        if (c > 1) {   // omvändning: lägsta upp en oktav (eller högsta ner), en gång per steg
+            for (int s = 0; s < chInv_; ++s) { nt[0] += 12; std::sort(nt, nt + c); }
+            for (int s = 0; s > chInv_; --s) { nt[c - 1] -= 12; std::sort(nt, nt + c); }
+        }
+        int ord[kAckTon]; for (int i = 0; i < c; ++i) ord[i] = i;
+        const bool ner = chDir_ == 1 || (chDir_ == 2 && chAlt_);
+        if (chDir_ == 2) chAlt_ = !chAlt_;
+        if (ner) std::reverse(ord, ord + c);
+        if (chDir_ == 3) for (int i = c - 1; i > 0; --i) { chRng_ ^= chRng_ << 13; chRng_ ^= chRng_ >> 17; chRng_ ^= chRng_ << 5; std::swap(ord[i], ord[chRng_ % (uint32_t)(i + 1)]); }
+        AckTangent& t = chKey_[k];
+        t.held = true; t.c = 0; t.vel = std::max(1, std::min(127, vel)); t.arp = arpOn();
+        const int strum = (int)std::lround(chStrum_ * 0.001 * sr_);
+        int rang = 0;
+        for (int r = 0; r < c; ++r) {
+            const int x = nt[ord[r]] + 12 * chOct_;
+            if (x < 0 || x > 127) continue;
+            const int i = t.c++; t.nt[i] = x; t.fired[i] = false;
+            if (t.arp) { padNote(x, t.vel); t.fired[i] = true; continue; }
+            const int d = rang++ * strum;
+            if (d <= 0) { voiceOn(x, t.vel); t.fired[i] = true; }
+            else if (nStrum_ < kStrumMax) strum_[nStrum_++] = {k, i, d};
+        }
+        if (c > 1 && !t.arp) skala(t.nt, t.c);   // FOLLOW: melodin följer ackordet (med ARP gör padens ackord det)
+        meters_.keys[n >> 5] |= 1u << (n & 31);
+        ++meters_.noteCount;
+    }
+    void ackordAv(int n) {
+        const int k = n - chZone_;
+        if (k < 0 || k >= kZon) return;
+        AckTangent& t = chKey_[k];
+        if (!t.held) return;
+        for (int j = 0; j < nStrum_;) { if (strum_[j].k == k) strum_[j] = strum_[--nStrum_]; else ++j; }
+        if (t.arp) { bool annan = false; for (int j = 0; j < kZon; ++j) if (j != k && chKey_[j].held && chKey_[j].arp) annan = true; if (!annan) padClear(); }
+        else for (int i = 0; i < t.c; ++i) if (t.fired[i]) voiceOff(t.nt[i]);
+        t = AckTangent();
+        if (keyOut_[n] < 0 && midiHeld_[n] == 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
+        hjulKoll();
+    }
+    void ackordAllaAv() { for (int k = 0; k < kZon; ++k) if (chKey_[k].held) ackordAv(chZone_ + k); nStrum_ = 0; }
+    // strummade toner som väntar: räknas ner, och slås an när det är dags (i bitar om högst 32 sampel)
+    int strumKor(int chunk) {
+        if (nStrum_ == 0) return chunk;
+        chunk = std::min(chunk, 32);
+        for (int j = 0; j < nStrum_;) {
+            Strum& st = strum_[j];
+            if ((st.left -= chunk) <= 0) {
+                AckTangent& t = chKey_[st.k];
+                if (t.held && st.i < t.c && !t.fired[st.i]) { voiceOn(t.nt[st.i], t.vel); t.fired[st.i] = true; }
+                strum_[j] = strum_[--nStrum_];
+            } else ++j;
+        }
+        return chunk;
+    }
+    bool ackordHalls() const { for (int k = 0; k < kZon; ++k) if (chKey_[k].held) return true; return false; }
+
     // ---------------------------------------------------------------- ARP
     bool arpOn() const { return iArp_ >= 0 && val_[iArp_] > 0.5; }
     // Arpens toner: padens ackord om en pad hålls, annars tangenterna som inte spelar direkt. Stigande ordning.
@@ -673,10 +781,16 @@ private:
 
     // ---------------------------------------------------------------- FOLLOW: skalan ur padens ackord
     void deriveScale() {
-        int low = -1, rel = 0;
-        for (int n = 0; n < 128; ++n) if (pad_[n]) { if (low < 0) low = n; }
-        if (low < 0) return;
-        for (int n = 0; n < 128; ++n) if (pad_[n]) rel |= 1 << ((n - low) % 12);
+        int nt[128], c = 0;
+        for (int n = 0; n < 128; ++n) if (pad_[n]) nt[c++] = n;
+        skala(nt, c);
+    }
+    // skalan för ett ackord (tonerna i stigande ordning): FOLLOW rättar tangenterna till den
+    void skala(const int* nt, int c) {
+        if (c <= 0) return;
+        int low = nt[0], rel = 0;
+        for (int i = 1; i < c; ++i) low = std::min(low, nt[i]);
+        for (int i = 0; i < c; ++i) rel |= 1 << ((nt[i] - low) % 12);
         auto has = [rel](int i) { return (rel >> i) & 1; };
         // dur, mixolydisk, lydisk, moll (eolisk), dorisk, frygisk, lokrisk – relativt grundtonen
         const int ION = 0xAB5, MIX = 0x6B5, LYD = 0xAD5, AEO = 0x5AD, DOR = 0x6AD, PHR = 0x5AB, LOC = 0x56B;
@@ -786,6 +900,13 @@ private:
             kr_.setVoices(std::max(n, KorMotor::kDefaultVoices)); sp_.setVoices(std::max(n, SpektrumMotor::kDefaultVoices));
         }
         if (iWhold_ >= 0) wheelReturn_ = val_[iWhold_] > 0.5;
+        if (iChMode_ >= 0) {
+            const int mode = (int)val_[iChMode_], zon = (int)val_[iChZone_];
+            if (mode != chMode_ || zon != chZone_ || (int)val_[iChBank_] != chBank_) ackordAllaAv();   // byte: inga hängande toner
+            chMode_ = mode; chZone_ = zon; chBank_ = std::max(0, std::min(kNumBanker - 1, (int)val_[iChBank_]));
+            chScale_ = (int)val_[iChScale_]; chStrum_ = val_[iChStrum_]; chDir_ = (int)val_[iChDir_];
+            chInv_ = (int)val_[iChInv_]; chOct_ = (int)val_[iChOct_]; ch7_ = val_[iCh7_] > 0.5;
+        }
         if (wheelReturn_ && !nagonHalls()) wheel_ = 0.0;
     }
 
@@ -854,6 +975,15 @@ private:
     bool mpe_ = false;
     int iSlm_ = -1;   // BRIS MPE: slide-målet
     int iVoices_ = -1, iWhold_ = -1;
+    // CHORDS
+    int iChMode_ = -1, iChBank_ = -1, iChScale_ = -1, iChStrum_ = -1, iChDir_ = -1, iChInv_ = -1, iChOct_ = -1, iCh7_ = -1, iChZone_ = -1;
+    int chMode_ = 0, chBank_ = 0, chScale_ = 0, chDir_ = 0, chInv_ = 0, chOct_ = 0, chZone_ = 53;
+    double chStrum_ = 35.0;
+    bool ch7_ = false, chRec_ = false, chAlt_ = false;
+    uint32_t chRng_ = 0x92d68ca2u;
+    AckTangent chKey_[kZon];
+    Strum strum_[kStrumMax]{}; int nStrum_ = 0;
+    int egna_[kZon][kAckTon]{}, egnaN_[kZon]{};
     // modhjulet (CC 1) när SLIDE UP har ett mål: glider som fingret (wheel_ 0..1). wheelReturn_: tillbaka till noll när
     // alla tangenter släppts (glidets utjämning gör kurvan mjuk). Utan mål går hjulet till motorn som förut.
     double wheel_ = 0.0, wheelSm_ = 0.0;

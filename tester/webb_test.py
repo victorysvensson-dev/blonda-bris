@@ -647,6 +647,16 @@ with sync_playwright() as p:
                 krav(not ut["bad"], f"{namn} {t}: allt syns ({ut['bad']})")
                 krav(ut["stage"] >= (180 if t == "play" else 60) or namn == "auv3_lag", f"{namn} {t}: blomman får plats ({ut['stage']} px)")
                 if t in ("play", "mod", "mood", "arp"): pg.screenshot(path=f"{UT}/{namn}_{t}.png")
+            # CHORDS: med egen knapp i raden (bred skärm), annars via PADS; alla 24 rutor syns
+            if pg.evaluate("getComputedStyle(document.querySelector('#kbar .chb')).display") != "none": pg.click("#kbar .chb")
+            else: pg.click("#kbar .padsb"); pg.wait_for_timeout(250); pg.click("#pads .tillch")
+            pg.wait_for_timeout(350)
+            cr = pg.evaluate("""(() => { const H = innerHeight, W = innerWidth, o = document.querySelector('#chords');
+                const c = [...o.querySelectorAll('.cell')].map((e) => e.getBoundingClientRect());
+                return { open: o.classList.contains('open'), n: c.length, ut: c.filter((r) => r.right > W + 1 || r.bottom > H + 1 || r.width < 30).length }; })()""")
+            pg.screenshot(path=f"{UT}/{namn}_chords.png")
+            krav(cr["open"] and cr["n"] == 24 and cr["ut"] == 0, f"{namn}: CHORDS öppnas och alla 24 rutor syns ({cr})")
+            pg.click("#chords .stang"); pg.wait_for_timeout(250)
             # padsen över skärmen: alla fyra syns och är stora nog att träffa
             pg.evaluate("__bris.tab('play'); __bris.pads.open(true)"); pg.wait_for_timeout(400)
             pb = pg.evaluate("""[...document.querySelectorAll('#pads .pad, #pads .pbar')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(r.width)]; })""")
@@ -737,6 +747,37 @@ with sync_playwright() as p:
     krav(int(np.abs(b1 - b2).max()) > 3, "blomman lever medan toner klingar")
     pg.evaluate("__bris.off(60); __bris.off(64)")
     pg.click("#menuBtn"); pg.wait_for_timeout(400)
+    # CHORDS: panelen, PALETTE (F3 = Cmaj9, fem röster), OWN (REC, en ruta, spela ett ackord, släpp) och zonen
+    pg.click("#menuClose"); pg.wait_for_timeout(200)
+    if pg.evaluate("getComputedStyle(document.querySelector('#kbar .chb')).display") != "none": pg.click("#kbar .chb")
+    else: pg.click("#kbar .padsb"); pg.wait_for_timeout(250); pg.click("#pads .tillch")   # smalare fönster: via PADS
+    pg.wait_for_timeout(300)
+    pg.click("#chords .cmode .opt[data-m='2']"); pg.wait_for_timeout(200)
+    c0 = pg.locator("#chords .cell").nth(0).bounding_box()
+    pg.mouse.move(c0["x"] + c0["width"] / 2, c0["y"] + c0["height"] / 2); pg.mouse.down(); pg.wait_for_timeout(400)
+    ch1 = pg.evaluate("({ mask: __bris.S.m.mask, namn: document.querySelector('#chords .cell .ak').textContent, on: document.querySelector('#chords .cell').classList.contains('on') })")
+    pg.mouse.up(); pg.wait_for_timeout(300)
+    pg.screenshot(path=f"{UT}/chords.png")
+    krav(bin(ch1["mask"]).count("1") == 5 and ch1["namn"] == "Cmaj9" and ch1["on"], f"CHORDS: PALETTE, F3 spelar Cmaj9 med fem röster ({ch1})")
+    pg.click("#chords .cmode .opt[data-m='4']"); pg.wait_for_timeout(200)
+    pg.click("#chords .crec"); pg.wait_for_timeout(150)
+    pg.locator("#chords .cell").nth(2).click(); pg.wait_for_timeout(200)
+    for n in (60, 64, 67): pg.evaluate(f"__bris.note({n}, 100)"); pg.wait_for_timeout(120)
+    pg.wait_for_timeout(300)
+    for n in (60, 64, 67): pg.evaluate(f"__bris.off({n})")
+    pg.wait_for_timeout(600)
+    eg = pg.evaluate("({ egna: __bris.S.ch.egna[2], rec: __bris.S.ch.rec, namn: document.querySelectorAll('#chords .cell .ak')[2].textContent })")
+    try: pg.wait_for_function("__bris.S.m.mask === 0", timeout=8000)   # inspelningens toner klingar ut först
+    except Exception: pass
+    pg.evaluate("__bris.note(55, 100)"); pg.wait_for_timeout(400)
+    eg2 = pg.evaluate("__bris.S.m.mask"); pg.evaluate("__bris.off(55)"); pg.wait_for_timeout(300)
+    krav(eg["egna"] == [60, 64, 67] and not eg["rec"] and eg["namn"] == "C" and bin(eg2).count("1") == 3, f"CHORDS: OWN spelar in ett eget ackord och G3 spelar det ({eg}, mask {eg2})")
+    pg.locator("#chords .zon .pil").last.click(); pg.wait_for_timeout(200)
+    zz = pg.evaluate("({ z: __bris.S.v.chzone, t: document.querySelector('#chords .zon .val').textContent })")
+    pg.locator("#chords .zon .pil").first.click(); pg.click("#chords .cmode .opt[data-m='0']"); pg.wait_for_timeout(200)
+    krav(zz["z"] == 65 and zz["t"] == "F4–E6" and pg.evaluate("__bris.S.v.chmode") == 0, f"CHORDS: zonen flyttas en oktav, OFF stänger av ({zz})")
+    pg.click("#chords .stang"); pg.wait_for_timeout(200)
+    pg.click("#menuBtn"); pg.wait_for_timeout(300)
     # VOICES och modhjulet i menyn: VOICES bläddrar STANDARD, 8, 12; WHEEL växlar HOLD och RETURN
     v0 = pg.evaluate("[__bris.S.v.voices, __bris.S.v.whold]")
     pg.click("#mfoot button:has-text('VOICES')"); pg.wait_for_timeout(150)

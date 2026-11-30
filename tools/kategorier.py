@@ -12,6 +12,9 @@ och skriver:
 import json
 import math, os, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ackord_banker import BANKER
+
 ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BRIS = json.load(open(os.path.join(ROT, "External/blonda-motor/motorer/bris/bris.json"), encoding="utf-8"))
 
@@ -62,6 +65,18 @@ for _m, _namn, _pre in MOTORER:
 # WHEEL: modhjulet följer SLIDE UP; 0 HOLD (stannar där man lämnar det), 1 RETURN (tillbaka till noll när tangenterna släpps).
 EXTRA.append(("voices", "Voices", 0.0, 2.0, 0.0, True))
 EXTRA.append(("whold", "Wheel Return", 0.0, 1.0, 0.0, True))
+# CHORDS (BLONDA CHORDS / CHR.1): tangenterna i en zon på 24 tangenter spelar ackord, i en fast oktav (zonens), och
+# tangenterna utanför zonen spelar som vanligt. chmode 0 av, 1 NOTE (en ton i skalan), 2 PALETTE (bankens 24 ackord),
+# 3 SPLIT (moll nertill, dur upptill), 4 OWN (egna ackord). chzone = zonens första tangent (53 = F3, som OP-1).
+EXTRA.append(("chmode", "Chords Mode", 0.0, 4.0, 0.0, True))
+EXTRA.append(("chbank", "Chords Bank", 0.0, 7.0, 0.0, True))
+EXTRA.append(("chscale", "Chords Scale", 0.0, 24.0, 0.0, True))
+EXTRA.append(("chstrum", "Chords Strum", 0.0, 240.0, 35.0, True))
+EXTRA.append(("chdir", "Chords Direction", 0.0, 3.0, 0.0, True))
+EXTRA.append(("chinv", "Chords Inversion", -2.0, 2.0, 0.0, True))
+EXTRA.append(("choct", "Chords Octave", -2.0, 2.0, 0.0, True))
+EXTRA.append(("ch7", "Chords Seventh", 0.0, 1.0, 0.0, True))
+EXTRA.append(("chzone", "Chords Zone", 17.0, 89.0, 53.0, True))
 EXTRA = [e if len(e) == 6 else e + (False,) for e in EXTRA]
 
 # Nivåerna (vol i satt) är avstämda så att de hemliga patcharna låter lika starkt som BRIS-ljuden (ca -20 dB för ett
@@ -292,6 +307,14 @@ def main():
           "inline constexpr GlidInfo kGlid[kNumGlid] = {"]
     for g in GLID:
         h.append(f'    {{"{g[0]}", "{g[1]}", "{g[3]}", {g[4]}, {"true" if g[5] else "false"}}},')
+    # CHORDS: ackordbankerna (BLONDA CHORDS / CHR.1), halvtoner över zonens C
+    assert len(BANKER) == 8 and all(len(b_[1]) == 24 and all(1 <= len(t) <= 6 for _, t in b_[1]) for b_ in BANKER)
+    h += ["};", "", "// CHORDS: ackordbankerna (tools/ackord_banker.py, ur BLONDA CHORDS / CHR.1): halvtoner över zonens C",
+          "struct AckordInfo { int n; signed char t[6]; };", "constexpr int kNumBanker = 8;",
+          "inline constexpr const char* kBankNamn[kNumBanker] = {" + ", ".join(f'"{b_[0]}"' for b_ in BANKER) + "};",
+          "inline constexpr AckordInfo kAckord[kNumBanker][24] = {"]
+    for _, ack in BANKER:
+        h.append("    {" + ", ".join(f"{{{len(t)}, {{{', '.join(map(str, t + [0] * (6 - len(t))))}}}}}" for _, t in ack) + "},")
     h += ["};", "", "}  // namespace blonda::app", ""]
     open(os.path.join(ROT, "core/kategorier.h"), "w", encoding="utf-8").write("\n".join(h))
 
@@ -335,6 +358,7 @@ def main():
         n = math.sqrt(sum(v * v for v in a) + 0.015)
         return [round(v / n, 3) for v in a]
     data["spektrum"] = dict(tabeller=sp["tables"], ramar=[[_ram(f, j / 31) for j in range(32)] for f in sp["formulas"]])
+    data["ackord"] = [dict(namn=nm, ackord=[dict(namn=cn, t=t) for cn, t in ack]) for nm, ack in BANKER]
     data["hemliga"] = []
     for i_, h in enumerate(HEMLIGA):
         okand = [k for k in h["satt"] if k not in giltiga]

@@ -28,6 +28,12 @@ class BrisProcessor extends AudioWorkletProcessor {
       case "glid": e.bris_set_glid(m.m | 0, +m.v || 0); break;
       case "pad": e.bris_pad_clear(); for (const n of (m.n || [])) e.bris_pad_note(n | 0, m.v | 0 || 100); break;
       case "follow": e.bris_set_follow(m.on ? 1 : 0); break;
+      case "ackord": {   // CHORDS: egna ackord, 24 tangenter
+        const buf = new Int32Array(e.memory.buffer, e.bris_ack_buf(), 6);
+        for (let k = 0; k < 24; k++) { const t = (m.lista && m.lista[k]) || []; for (let i = 0; i < Math.min(6, t.length); i++) buf[i] = t[i] | 0; e.bris_set_ackord(k, Math.min(6, t.length)); }
+        break;
+      }
+      case "ackrec": e.bris_ackord_rec(m.on ? 1 : 0); break;
       case "band": e.bris_band(m.k | 0, m.tyst ? 1 : 0); break;
       case "sfx": e.bris_sfx(m.i | 0, m.g == null ? 1 : +m.g, +m.r || 1); break;
       case "sfxdata": {   // apparatens ljud, avkodade i webbläsaren

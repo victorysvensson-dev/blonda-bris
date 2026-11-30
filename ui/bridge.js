@@ -120,6 +120,8 @@ const Bridge = (() => {
       case "glid": post({ t: "glid", m: m.m, v: m.v }); break;
       case "pad": post({ t: "pad", n: m.n || [], v: m.v || 100 }); break;
       case "follow": st.follow = !!m.on; post({ t: "follow", on: !!m.on }); save(); break;
+      case "ackord": st.ackord = m.lista || []; post({ t: "ackord", lista: st.ackord }); save(); break;   // CHORDS: egna ackord
+      case "ackrec": post({ t: "ackrec", on: !!m.on }); break;
       case "band": post({ t: "band", k: m.k | 0, tyst: !!m.tyst }); break;
       case "sfx": post({ t: "sfx", i: m.i | 0, g: m.g == null ? 1 : m.g, r: m.r || 1 }); break;
       case "ui": st.ui = m.s; save(); break;
@@ -137,7 +139,8 @@ const Bridge = (() => {
     post({ t: "tempo", bpm: st.tempo || 120 });
     if (st.pattern) post({ t: "pattern", rate: st.pattern.rate, notes: st.pattern.notes });
     post({ t: "follow", on: !!st.follow });
-    on.state && on.state({ t: "state", params: vals(), preset: st.preset, pattern: st.pattern, tempo: st.tempo || 120, hostTempo: false, playing: false, ui: st.ui, standalone: false, web: true, user: egna(), follow: !!st.follow });
+    if (st.ackord) post({ t: "ackord", lista: st.ackord });
+    on.state && on.state({ t: "state", params: vals(), preset: st.preset, pattern: st.pattern, tempo: st.tempo || 120, hostTempo: false, playing: false, ui: st.ui, standalone: false, web: true, user: egna(), follow: !!st.follow, ackord: st.ackord || [] });
   }
 
   return { mode: "web", on, send, start, startAudio, needsGesture: true, get running() { return !!(ctx && ctx.state === "running"); } };
