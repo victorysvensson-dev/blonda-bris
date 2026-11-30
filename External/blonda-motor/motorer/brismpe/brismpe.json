@@ -304,6 +304,246 @@
    "max": 5,
    "default": 1,
    "integer": true
+  },
+  {
+   "id": "l2rate",
+   "name": "LFO 2 Rate",
+   "min": 0,
+   "max": 1,
+   "default": 0.3,
+   "integer": false
+  },
+  {
+   "id": "l2wave",
+   "name": "LFO 2 Wave",
+   "min": 0,
+   "max": 5,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "e3a",
+   "name": "Env 3 Attack",
+   "min": 0,
+   "max": 1,
+   "default": 0.05,
+   "integer": false
+  },
+  {
+   "id": "e3d",
+   "name": "Env 3 Decay",
+   "min": 0,
+   "max": 1,
+   "default": 0.45,
+   "integer": false
+  },
+  {
+   "id": "e3s",
+   "name": "Env 3 Sustain",
+   "min": 0,
+   "max": 1,
+   "default": 0,
+   "integer": false
+  },
+  {
+   "id": "e3r",
+   "name": "Env 3 Release",
+   "min": 0,
+   "max": 1,
+   "default": 0.4,
+   "integer": false
+  },
+  {
+   "id": "m1s",
+   "name": "Mod 1 Source",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m1d",
+   "name": "Mod 1 Target",
+   "min": 0,
+   "max": 2,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m1a",
+   "name": "Mod 1 Amount",
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "integer": false
+  },
+  {
+   "id": "m2s",
+   "name": "Mod 2 Source",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m2d",
+   "name": "Mod 2 Target",
+   "min": 0,
+   "max": 2,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m2a",
+   "name": "Mod 2 Amount",
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "integer": false
+  },
+  {
+   "id": "m3s",
+   "name": "Mod 3 Source",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m3d",
+   "name": "Mod 3 Target",
+   "min": 0,
+   "max": 2,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m3a",
+   "name": "Mod 3 Amount",
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "integer": false
+  },
+  {
+   "id": "m4s",
+   "name": "Mod 4 Source",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m4d",
+   "name": "Mod 4 Target",
+   "min": 0,
+   "max": 2,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m4a",
+   "name": "Mod 4 Amount",
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "integer": false
+  },
+  {
+   "id": "m5s",
+   "name": "Mod 5 Source",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m5d",
+   "name": "Mod 5 Target",
+   "min": 0,
+   "max": 2,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m5a",
+   "name": "Mod 5 Amount",
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "integer": false
+  },
+  {
+   "id": "m6s",
+   "name": "Mod 6 Source",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m6d",
+   "name": "Mod 6 Target",
+   "min": 0,
+   "max": 2,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m6a",
+   "name": "Mod 6 Amount",
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "integer": false
+  },
+  {
+   "id": "m7s",
+   "name": "Mod 7 Source",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m7d",
+   "name": "Mod 7 Target",
+   "min": 0,
+   "max": 2,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m7a",
+   "name": "Mod 7 Amount",
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "integer": false
+  },
+  {
+   "id": "m8s",
+   "name": "Mod 8 Source",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m8d",
+   "name": "Mod 8 Target",
+   "min": 0,
+   "max": 2,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "m8a",
+   "name": "Mod 8 Amount",
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "integer": false
   }
  ],
  "keep": [
@@ -2131,5 +2371,58 @@
   "TREMOLO",
   "PWM",
   "WAH"
- ]
+ ],
+ "modMatrix": {
+  "params": [
+   "l2rate",
+   "l2wave",
+   "e3a",
+   "e3d",
+   "e3s",
+   "e3r",
+   "m1s",
+   "m1d",
+   "m1a",
+   "m2s",
+   "m2d",
+   "m2a",
+   "m3s",
+   "m3d",
+   "m3a",
+   "m4s",
+   "m4d",
+   "m4a",
+   "m5s",
+   "m5d",
+   "m5a",
+   "m6s",
+   "m6d",
+   "m6a",
+   "m7s",
+   "m7d",
+   "m7a",
+   "m8s",
+   "m8d",
+   "m8a"
+  ],
+  "sources": [
+   "OFF",
+   "LFO 1",
+   "LFO 2",
+   "ENV 1",
+   "ENV 2",
+   "ENV 3",
+   "VELOCITY",
+   "WHEEL",
+   "AFTERTOUCH",
+   "KEY",
+   "RANDOM"
+  ],
+  "targets": [
+   "OFF",
+   "CUTOFF",
+   "RESONANCE"
+  ],
+  "slots": 8
+ }
 }

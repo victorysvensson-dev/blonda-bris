@@ -636,6 +636,23 @@ int main() {
         KRAV(moll == fm && dur == fdur && eg == egv && tom == tomv, "CHORDS: SPLIT eller OWN spelar fel");
         KRAV(vrec == 1 && recInget && arpSlag >= 4, "CHORDS: REC eller ARP (%d %d %d)", vrec, recInget, arpSlag);
     }
+    // MOD Advanced: modulationsmatrisen finns i kärnan (BRIS och BRIS MPE), en kabel LFO 2 -> CUTOFF hörs, mängd 0 = som förut
+    {
+        const CoreParams& cp = coreParams();
+        auto spela = [&](double amt) {
+            Core c; c.prepare(sr); c.loadPreset(1); c.setParam(cp.find("rvb"), 0); c.setParam(cp.find("cut"), 0.35);
+            c.setParam(cp.find("m1s"), 2); c.setParam(cp.find("m1d"), 1); c.setParam(cp.find("m1a"), amt); c.setParam(cp.find("l2rate"), 0.6);
+            c.noteOn(48, 100); c.noteOn(55, 100);
+            std::vector<float> ut; for (int b = 0; b < 80; ++b) { c.process(L.data(), R.data(), B); ut.insert(ut.end(), L.begin(), L.begin() + B); }
+            return ut;
+        };
+        Core u; u.prepare(sr); u.loadPreset(1); u.setParam(cp.find("rvb"), 0); u.setParam(cp.find("cut"), 0.35); u.noteOn(48, 100); u.noteOn(55, 100);
+        std::vector<float> ref; for (int b = 0; b < 80; ++b) { u.process(L.data(), R.data(), B); ref.insert(ref.end(), L.begin(), L.begin() + B); }
+        const auto a0 = spela(0), a1 = spela(0.6);
+        double d0 = 0, d1 = 0, e = 0; for (size_t i = 0; i < ref.size(); ++i) { d0 += std::fabs(a0[i] - ref[i]); d1 += std::fabs(a1[i] - ref[i]); e += std::fabs(ref[i]); }
+        std::printf("MOD-matris: utan mängd %.2e, LFO 2 -> CUTOFF ändrar ljudet %.0f %%\n", d0, 100 * d1 / std::max(e, 1e-9));
+        KRAV(cp.find("m8a") >= 0 && cp.find("e3r") >= 0 && cp.find("l2wave") >= 0 && d0 == 0.0 && d1 > 0.05 * e, "MOD-matrisen fungerar inte i kärnan (%.2e, %.3f)", d0, d1 / std::max(e, 1e-9));
+    }
     // SPEKTRUM: läget i tabellen kommer fram till scenen (mätaren wpos), och höljet flyttar det medan tonen klingar
     {
         const CoreParams& cp = coreParams();

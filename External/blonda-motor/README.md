@@ -156,6 +156,13 @@ CI kör allt på Linux, macOS och Windows vid varje push.
 
 ## Version
 
+0.14.0 – BRIS (och BRIS MPE) har en modulationsmatris: LFO 2 (sex former), ett tredje hölje (ENV 3) och åtta kablar
+från en källa (LFO 1, LFO 2, ENV 1, ENV 2, ENV 3, VELOCITY, WHEEL, AFTERTOUCH, KEY, RANDOM) till CUTOFF eller RESONANCE
+med mängd -1..1 (andel av målets hela omfång). Nya parametrar sist (`l2rate`, `l2wave`, `e3a`..`e3r`, `m1s`/`m1d`/`m1a` ..
+`m8a`; i BRIS MPE efter `slm`), listade i `modMatrix` i bris.json. Allt av som standard: alla ljud exakt som förut
+(facit oförändrat). Matrisen har en egen slump, så LFO 1:s sample & hold är orörd. Paritet för matrisen mot GenExpr-
+referensen. Max-pluggen behöver de nya parametrarna; blonda-fm1 hoppar över dem.
+
 0.13.0 – fler röster: synthmotorerna (BRIS, BRIS MPE, ONE, ORGEL, SLÖJA, STAV, KÖR, SPEKTRUM och MPE-varianterna) har
 12 röster i DSP:n, och C++-motorn kan använda upp till 12 med `setVoices(n)` (`numVoices()`; röstlägena och unison
 följer antalet). Standard som förut: 6 (ORGEL 8), och då låter allt exakt som förut (facit oförändrat). Max-pluggens

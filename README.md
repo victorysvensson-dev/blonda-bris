@@ -21,6 +21,16 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.26.0
+
+- **MOD ADVANCED** (BRIS): knappen ADVANCED på MOD byter blomman mot en modulationsmatris med kablar (blonda-motor
+  0.14.0). Källorna till vänster: LFO 1, LFO 2, ENV 1 (filtret), ENV 2 (volymen), ENV 3 (nytt), VELOCITY, WHEEL,
+  AFTERTOUCH, KEY och RANDOM (ett nytt värde för varje ton). Målen till höger: CUTOFF och RESONANCE. Dra från en källa
+  till ett mål för en ny kabel, dra kabelns handtag upp och ner för mängden (-100..+100), dubbeltryck tar bort den.
+  Prickarna längs kablarna följer källan. Till vänster LFO 2 (form och takt) och ENV 3 (ADSR), till höger listan med de
+  åtta kablarna. På iPhone, där blomman inte syns på MOD, ställs kablarna i listan. BACK tar tillbaka blomman.
+  Kablarna hör till ljudet (sparas i egna ljud, nollställs när man väljer ett fabriksljud). Alla ljud som förut.
+
 ## 1.25.0
 
 - **CHORDS** (BLONDA CHORDS / CHR.1 inbyggt): knappen CHORDS bredvid PADS. Tangenterna i en zon på 24 tangenter spelar

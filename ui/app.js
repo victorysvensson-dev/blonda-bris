@@ -19,6 +19,7 @@
     motion: !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),   // MOTION i menyn
     egna: [], eget: null,
     hid: false,               // MOOD: de dolda rattarna (som pedalens hidden options)
+    adv: false,               // MOD: Advanced (modulationsmatrisen som kablar i stället för blomman; bara BRIS)
     ljus: false,              // det varma ljuset ur tangenterna i det vanliga läget (av sedan 1.10; koden finns kvar)
     hemliga: [], secret: null, fore: null, band: null, fxVal: "kor", // hemliga patchar: upplåsta (id), vald (id eller null), värdena innan den valdes
     // ackordpads: fyra ackord (tonnummer), HOLD, FOLLOW, överlägget öppet; rec/armed/active gäller bara nu
@@ -496,6 +497,10 @@
     if (pg.wave) { const ww = el("div", "wave-wrap"); waveCv = el("canvas", "wave"); ww.append(waveCv); L.append(ww); waveType = pg.wave; }
     bandEls.length = 0;
     if (pg.fx) { buildFx(L, Rt); buildFsw(pg); document.querySelectorAll("#tabs button, #tabs2 button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab)); return; }
+    const adv = pg.id === "mod" && !motorNu() && S.adv;   // MOD Advanced: LFO 2 och ENV 3 till vänster, kablarna till höger
+    document.getElementById("app").classList.toggle("adv", adv);
+    if (patch) patch.visa(adv);
+    if (adv) { byggAdvanced(L, Rt, pg); document.querySelectorAll("#tabs button, #tabs2 button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab)); return; }
     let vy = pg.hid && S.hid ? { ...pg, ...pg.hid, pre: pg.hid.pre || [] } : pg;   // MOOD: dolda rattar
     if (pg.id === "play" && S.secret === "kassett")                                 // KASSETTEN: bandet till höger
       vy = { ...pg, rt: "TAPE", right: [["b"], ["s", "taage", "WEAR"], ["s", "tawow", "WOW"], ["s", "tabrus", "NOISE"]] };
@@ -515,12 +520,55 @@
       hb.onclick = () => { S.hid = !S.hid; buildPanels(); };
       rt.append(hb);
     }
+    if (pg.id === "mod" && !motorNu()) {   // BRIS: Advanced (kablarna)
+      const ab = el("button", "hidb advb", "ADVANCED");
+      ab.onclick = () => { S.adv = true; saveUi(); buildPanels(); };
+      rt.append(ab);
+    }
     box.append(rt);
     const sl = el("div", "sliders");
     vy.right.forEach((c) => sl.append(item(c)));
     box.append(sl); Rt.append(box);
     buildFsw(pg);
     document.querySelectorAll("#tabs button, #tabs2 button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
+  }
+
+  // MOD Advanced (BRIS): modulationsmatrisen. Till vänster LFO 2 och ENV 3, till höger de åtta kablarna (källa, mål,
+  // mängd) för att ställa exakt; i mitten (i stället för blomman) kablarna att dra (patch.js).
+  const MM = (D.modMatrix || { sources: ["OFF"], targets: ["OFF"] });
+  const PIL = '<svg class="ic" viewBox="0 0 24 24"><path d="M4 12h15M14 7l5 5-5 5"/></svg>';
+  function byggAdvanced(L, Rt, pg) {
+    const k1 = el("div", "kbox"); k1.append(el("div", "ttl", "LFO 2"));
+    const pr = el("div", "pre"); pr.append(item(["c", "l2wave", ["SINE", "TRI", "UP", "DOWN", "SQR", "S&H"]])); k1.append(pr);
+    const kn1 = el("div", "knobs"); [["l2rate", "RATE"]].forEach(([id, lab]) => { const k = knob(id, lab); kn1.append(k); knobEls.push(k); }); k1.append(kn1);
+    const k2 = el("div", "kbox"); k2.append(el("div", "ttl", "ENV 3"));
+    const kn2 = el("div", "knobs"); [["e3a", "A"], ["e3d", "D"], ["e3s", "S"], ["e3r", "R"]].forEach(([id, lab]) => { const k = knob(id, lab); kn2.append(k); knobEls.push(k); }); k2.append(kn2);
+    L.append(k1, k2);
+    const box = el("div", "rbox matris"); const rt = el("div", "ttl", "MATRIX");
+    const bk = el("button", "hidb on", "BACK"); bk.onclick = () => { S.adv = false; saveUi(); buildPanels(); }; rt.append(bk);
+    box.append(rt);
+    const lista = el("div", "slots");
+    for (let k = 1; k <= 8; k++) {
+      const r = el("div", "slot");
+      const sel = (id, opts) => {
+        const s = el("select", ""); s.setAttribute("aria-label", id);
+        opts.forEach((o, i) => { const op = document.createElement("option"); op.value = i; op.textContent = o; s.append(op); });
+        s.onchange = () => { gesture(id, true); setParam(id, +s.value, true); gesture(id, false);
+          if (+s.value > 0 && !(+S.v[`m${k}a`])) { gesture(`m${k}a`, true); setParam(`m${k}a`, 0.5, true); gesture(`m${k}a`, false); } };
+        bind(id, (v) => { s.value = v | 0; r.classList.toggle("tom", !((S.v[`m${k}s`] | 0) && (S.v[`m${k}d`] | 0))); });
+        return s;
+      };
+      const nr = el("span", "nr", String(k));
+      const src = sel(`m${k}s`, MM.sources), dst = sel(`m${k}d`, MM.targets);
+      const am = el("input", "amt"); am.type = "range"; am.min = -100; am.max = 100; am.step = 1; am.setAttribute("aria-label", `m${k}a`);
+      const av = el("span", "av");
+      am.oninput = () => { setParam(`m${k}a`, +am.value / 100, true); };
+      am.onpointerdown = () => gesture(`m${k}a`, true); am.onpointerup = () => gesture(`m${k}a`, false);
+      bind(`m${k}a`, (v) => { am.value = Math.round(v * 100); av.textContent = (v > 0 ? "+" : "") + Math.round(v * 100); });
+      r.append(nr, src, el("span", "pil", PIL), dst, am, av);
+      lista.append(r);
+    }
+    box.append(lista); Rt.append(box);
   }
 
   // MOOD: fotknapparna över blomman – WET och FREEZE för wet-kanalen, LOOP och DUB för mikrolooper
@@ -1528,7 +1576,7 @@
   }
 
   function saveUi() { Bridge.send({ t: "ui", s: JSON.stringify({ tab: S.tab, oct: S.oct, glid: S.glid.m, kz: S.kz, kh: S.kh, motion: S.motion, eget: S.eget, hemliga: S.hemliga, secret: S.secret, fore: S.fore, band: S.band, fxVal: S.fxVal, kits: S.kits, trum: S.trum,
-    pads: { list: S.pads.list, hold: S.pads.hold, follow: S.pads.follow, open: S.pads.open }, chOpen: S.ch.open }) }); }
+    pads: { list: S.pads.list, hold: S.pads.hold, follow: S.pads.follow, open: S.pads.open }, chOpen: S.ch.open, adv: S.adv }) }); }
 
   // ---------------------------------------------------------------- ljudstart (webben)
   function ensureAudio() { if (Bridge.mode === "web" && !Bridge.running) Bridge.startAudio().then(() => $("#start").classList.remove("show")); }
@@ -1671,6 +1719,12 @@
 
   // ---------------------------------------------------------------- start
   const flower = Blommor.create($("#fBack"), $("#fGl"), $("#fFront"), D.blommor);
+  // MOD Advanced: kablarna i stället för blomman (BRIS)
+  let patch = null;
+  if (typeof Patch !== "undefined" && D.modMatrix) patch = Patch.create($("#stage"), {
+    v: (id) => S.v[id] ?? 0, m: () => S.m, farg: () => hexRgb(cssVar("--a")), kallor: D.modMatrix.sources, mal: D.modMatrix.targets,
+    set: (id, v, fas) => { if (fas === "start" || fas === "en") gesture(id, true); setParam(id, v, true); if (fas === "slut" || fas === "en") gesture(id, false); },
+  });
   flower.preload([...new Set(D.plants.map((p) => p.photo))]);
   // de hemliga patcharnas scener (skapas bara om modulen och datan finns)
   const SCEN = {};
@@ -1789,7 +1843,7 @@
       S.band = Number.isInteger(u.band) && D.band && D.band[u.band] ? u.band : null; S.fxVal = typeof u.fxVal === "string" ? u.fxVal : u.fxTape ? "tape" : "kor";
       if (u.pads && Array.isArray(u.pads.list) && u.pads.list.length === 4) S.pads.list = u.pads.list.map((l) => (Array.isArray(l) ? l.filter((n) => n >= 0 && n <= 127).slice(0, 8) : []));
       if (u.pads) { S.pads.hold = !!u.pads.hold; S.pads.follow = !!u.pads.follow; S.pads.open = !!u.pads.open; }
-      S.ch.open = !!u.chOpen && !S.pads.open; } catch (e) { /* */ } }
+      S.ch.open = !!u.chOpen && !S.pads.open; S.adv = !!u.adv; } catch (e) { /* */ } }
     if (typeof st.follow === "boolean") S.pads.follow = st.follow;   // pluggens sparade FOLLOW gäller
     S.pads.active = -1; S.pads.armed = -1; S.pads.rec = false;
     if (st.glid >= 0 && st.glid < GLID.length) S.glid.m = st.glid;   // pluggens sparade läge gäller
@@ -1842,6 +1896,7 @@
     drawWave(now / 1000);
     drawKeys();
     for (const id in SCEN) SCEN[id].tick(S);
+    if (patch) patch.tick();
     kpTick();
     sendGlid();
     updateMods();
@@ -1854,5 +1909,5 @@
     pads: { open: oppnaPads, spela: padSpela, slapp: padSlapp, follow: setFollow, namn: ackordNamn }, dev: { open: oppnaDev, close: stangDev }, ljus: () => ljus, kristall: () => SCEN.kristall || null, scen: (id) => SCEN[id] || null,
     valjHemlig, valjKristall: () => valjHemlig("kristall"), melodi: () => MEL.buf.map((e) => e.n),
     lyssnar: () => performance.now() < MEL.till, valjBand, kassettKnapp,
-    kp: { oppna: kpOppna, stang: kpStang, ner: kpNer, upp: kpUpp, KP, monster: kpMonster } };   // för tester
+    kp: { oppna: kpOppna, stang: kpStang, ner: kpNer, upp: kpUpp, KP, monster: kpMonster }, get patch() { return patch; } };   // för tester
 })();

@@ -359,6 +359,7 @@ def main():
         return [round(v / n, 3) for v in a]
     data["spektrum"] = dict(tabeller=sp["tables"], ramar=[[_ram(f, j / 31) for j in range(32)] for f in sp["formulas"]])
     data["ackord"] = [dict(namn=nm, ackord=[dict(namn=cn, t=t) for cn, t in ack]) for nm, ack in BANKER]
+    data["modMatrix"] = BRIS.get("modMatrix")   # MOD Advanced: källorna och målen (blonda-motor bris.json)
     data["hemliga"] = []
     for i_, h in enumerate(HEMLIGA):
         okand = [k for k in h["satt"] if k not in giltiga]

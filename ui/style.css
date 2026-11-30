@@ -396,3 +396,19 @@ html.still .logo.lyssnar span { animation: none; color: var(--a); }
 #nedrakning { display: inline-block; min-width: 1.2ch; margin-left: 2px; font: 500 9px/1 "BLONDA Mono", monospace; letter-spacing: 0;
   font-style: normal; color: var(--a); opacity: 0; vertical-align: 2px; transition: opacity .3s; }
 #nedrakning.syns { opacity: .85; }
+
+/* MOD Advanced (BRIS): kablarna i stället för blomman, och listan med de åtta kablarna */
+#patch { position: absolute; inset: 0; width: 100%; height: 100%; display: none; z-index: 2; touch-action: none; }
+.adv #stage .fl, .adv #fsw { display: none; }
+.matris .slots { display: flex; flex-direction: column; gap: 6px; }
+.matris .slot { display: grid; grid-template-columns: 14px minmax(0, 1fr) 14px minmax(0, 1fr) minmax(60px, 1.2fr) 34px; align-items: center; gap: 8px;
+  font-size: 9.5px; letter-spacing: .14em; }
+.matris .slot.tom { opacity: .55; }
+.matris .slot .nr { color: var(--mute); }
+.matris .slot .pil .ic { width: 12px; height: 12px; opacity: .6; }
+.matris .slot select { appearance: none; -webkit-appearance: none; background: none; border: 0; border-bottom: 1px solid var(--line); color: inherit;
+  font: inherit; letter-spacing: inherit; padding: 4px 0; min-width: 0; text-overflow: ellipsis; cursor: pointer; }
+.matris .slot .amt { width: 100%; accent-color: var(--a); }
+.matris .slot .av { text-align: right; font-variant-numeric: tabular-nums; }
+.hidb.advb { margin-left: auto; }
+.adv #left .kbox + .kbox { margin-top: 22px; }
