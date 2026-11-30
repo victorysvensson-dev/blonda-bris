@@ -262,8 +262,10 @@ with sync_playwright() as p:
             krav(d1 >= min(24, d0 + 3), f"SJÖN + ARP: arpens slag blir regn ({d0} -> {d1} droppar)")
             # stjärnfall: syns en kort stund (och kommer av sig självt då och då)
             pg.evaluate("__bris.scen('sjon').stjarnfall()"); pg.wait_for_timeout(250)
-            sf1 = pg.evaluate("__bris.scen('sjon').lage().sf"); pg.screenshot(path=f"{UT}/sjon_stjarnfall.png"); pg.wait_for_timeout(1500)
-            krav(sf1 and not pg.evaluate("__bris.scen('sjon').lage().sf"), "SJÖN: ett stjärnfall syns en kort stund")
+            sl1 = pg.evaluate("__bris.scen('sjon').lage()"); pg.screenshot(path=f"{UT}/sjon_stjarnfall.png"); pg.wait_for_timeout(1500)
+            sl2 = pg.evaluate("__bris.scen('sjon').lage()")
+            # (scenen startar också egna stjärnfall då och då: ett nytt har en annan starttid)
+            krav(sl1["sf"] and (not sl2["sf"] or sl2["sfStart"] != sl1["sfStart"]), f"SJÖN: ett stjärnfall syns en kort stund ({sl1['sf']}, {sl2['sf']})")
             # fem tryck på månen: dag (månen går ner, solen stiger); himlen blir ljus. Fem tryck på solen: natt igen.
             natt = pg.evaluate("__bris.scen('sjon').matt()")
             # trycken skickas som pekarhändelser där månen är (som riktiga tryck, men i en följd: i CI kan bildrutorna
@@ -753,6 +755,8 @@ with sync_playwright() as p:
     else: pg.click("#kbar .padsb"); pg.wait_for_timeout(250); pg.click("#pads .tillch")   # smalare fönster: via PADS
     pg.wait_for_timeout(300)
     pg.click("#chords .cmode .opt[data-m='2']"); pg.wait_for_timeout(200)
+    try: pg.wait_for_function("__bris.S.m.mask === 0", timeout=8000)   # tidigare toner klingar ut först (räknas annars med)
+    except Exception: pass
     c0 = pg.locator("#chords .cell").nth(0).bounding_box()
     pg.mouse.move(c0["x"] + c0["width"] / 2, c0["y"] + c0["height"] / 2); pg.mouse.down(); pg.wait_for_timeout(400)
     ch1 = pg.evaluate("({ mask: __bris.S.m.mask, namn: document.querySelector('#chords .cell .ak').textContent, on: document.querySelector('#chords .cell').classList.contains('on') })")

@@ -327,7 +327,7 @@ const Sjon = (() => {
       stjarnfall,
       // var månen/solen är på skärmen (bildpunkter), för tester
       plats() { const L = lage(), k = p < 0.5 ? [L.mx, L.my] : [L.sx, L.sy]; return [k[0] * innerWidth, k[1] * innerHeight]; },
-      lage() { const L = lage(); return { p, mal, dag: L.dag, my: L.my, sy: L.sy, hy: L.hy, sf: nu() - sf.t0 < sf.liv }; },
+      lage() { const L = lage(); return { p, mal, dag: L.dag, my: L.my, sy: L.sy, hy: L.hy, sf: nu() - sf.t0 < sf.liv, sfStart: sf.t0 }; },
       // en ton: en droppe där tonen ligger (f 0..1 över tangentbordet), en bit ut i sjön, i tonens färg
       anslag(nt, f, farg) {
         const z = 2.6 + Math.random() * 3.6;
