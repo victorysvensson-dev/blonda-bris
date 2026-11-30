@@ -1,0 +1,427 @@
+{
+ "motor": "spektrummpe",
+ "params": [
+  {
+   "id": "tab",
+   "name": "Wavetable",
+   "min": 0,
+   "max": 7,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "pos",
+   "name": "Position",
+   "min": 0,
+   "max": 1,
+   "default": 0.25,
+   "integer": false
+  },
+  {
+   "id": "penv",
+   "name": "Env > Position",
+   "min": 0,
+   "max": 1,
+   "default": 0.3,
+   "integer": false
+  },
+  {
+   "id": "plfo",
+   "name": "LFO > Position",
+   "min": 0,
+   "max": 1,
+   "default": 0.15,
+   "integer": false
+  },
+  {
+   "id": "prate",
+   "name": "LFO Rate",
+   "min": 0,
+   "max": 1,
+   "default": 0.3,
+   "integer": false
+  },
+  {
+   "id": "cut",
+   "name": "Cutoff",
+   "min": 0,
+   "max": 1,
+   "default": 0.75,
+   "integer": false
+  },
+  {
+   "id": "res",
+   "name": "Resonance",
+   "min": 0,
+   "max": 1,
+   "default": 0.15,
+   "integer": false
+  },
+  {
+   "id": "fenv",
+   "name": "Env > Cutoff",
+   "min": 0,
+   "max": 1,
+   "default": 0.25,
+   "integer": false
+  },
+  {
+   "id": "sub",
+   "name": "Sub",
+   "min": 0,
+   "max": 1,
+   "default": 0.1,
+   "integer": false
+  },
+  {
+   "id": "aa",
+   "name": "Attack",
+   "min": 0,
+   "max": 1,
+   "default": 0.05,
+   "integer": false
+  },
+  {
+   "id": "ad",
+   "name": "Decay",
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "integer": false
+  },
+  {
+   "id": "asus",
+   "name": "Sustain",
+   "min": 0,
+   "max": 1,
+   "default": 0.8,
+   "integer": false
+  },
+  {
+   "id": "ar",
+   "name": "Release",
+   "min": 0,
+   "max": 1,
+   "default": 0.45,
+   "integer": false
+  },
+  {
+   "id": "vela",
+   "name": "Velocity > Amp",
+   "min": 0,
+   "max": 1,
+   "default": 0.4,
+   "integer": false
+  },
+  {
+   "id": "lage",
+   "name": "Voice Mode",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "uniint",
+   "name": "Unison Interval",
+   "min": -12,
+   "max": 12,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "porta",
+   "name": "Portamento",
+   "min": 0,
+   "max": 1,
+   "default": 0,
+   "integer": false
+  },
+  {
+   "id": "detune",
+   "name": "Detune",
+   "min": 0,
+   "max": 1,
+   "default": 0.15,
+   "integer": false
+  },
+  {
+   "id": "mwosc",
+   "name": "Wheel > Position",
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "integer": false
+  },
+  {
+   "id": "chorus",
+   "name": "Chorus",
+   "min": 0,
+   "max": 1,
+   "default": 0.3,
+   "integer": false
+  },
+  {
+   "id": "dtime",
+   "name": "Delay Time",
+   "min": 0,
+   "max": 1,
+   "default": 0.4,
+   "integer": false
+  },
+  {
+   "id": "dfb",
+   "name": "Delay Feedback",
+   "min": 0,
+   "max": 1,
+   "default": 0.35,
+   "integer": false
+  },
+  {
+   "id": "dmix",
+   "name": "Delay Mix",
+   "min": 0,
+   "max": 1,
+   "default": 0.15,
+   "integer": false
+  },
+  {
+   "id": "bendr",
+   "name": "Bend Range",
+   "min": 0,
+   "max": 12,
+   "default": 2,
+   "integer": true
+  },
+  {
+   "id": "vol",
+   "name": "Volume",
+   "min": 0,
+   "max": 1,
+   "default": 0.7,
+   "integer": false
+  },
+  {
+   "id": "slm",
+   "name": "Slide Target",
+   "min": 0,
+   "max": 5,
+   "default": 1,
+   "integer": true
+  }
+ ],
+ "keep": [
+  "bendr",
+  "vol",
+  "slm"
+ ],
+ "uiOnly": [],
+ "factoryBank": 8,
+ "voices": 6,
+ "tables": [
+  "GLAS",
+  "SÅG",
+  "PULS",
+  "FORMANT",
+  "KAM",
+  "SYNK",
+  "SPEKTRUM",
+  "DIGITAL"
+ ],
+ "formulas": [
+  "exp(-k * (1.4 - p * 1.15) * 0.35) * (1 + 0.6 * sin(k * 1.3 + p * 6))",
+  "(1 - (1 - (k - 2 * floor(k / 2))) * p) / k",
+  "abs(sin(pi * k * (0.5 - 0.46 * p))) * 1.6 / k",
+  "exp(-(k - (2 + p * 7)) * (k - (2 + p * 7)) / 2.5) + 0.65 * exp(-(k - (5 + p * 13)) * (k - (5 + p * 13)) / 5) + 0.12 / k",
+  "(0.5 + 0.5 * cos(2 * pi * k * (0.07 + p * 0.3))) / pow(k, 0.6)",
+  "abs(sin(pi * (k - 1 - p * 7) + 0.0001) / (pi * (k - 1 - p * 7) + 0.0001)) + 0.08 / k",
+  "exp(-(k - (1 + p * 20)) * (k - (1 + p * 20)) / 6) + 0.2 / k",
+  "abs(sin(k * k * 0.37 + p * 9)) / pow(k, 0.7)"
+ ],
+ "partials": 24,
+ "slideTargets": [
+  "OFF",
+  "FILTER",
+  "VIBRATO",
+  "TREMOLO",
+  "WAVE",
+  "WAH"
+ ],
+ "presets": [
+  {
+   "name": "init",
+   "values": {}
+  },
+  {
+   "name": "spektrum",
+   "values": {
+    "tab": 6,
+    "pos": 0.3,
+    "penv": 0.35,
+    "plfo": 0.45,
+    "prate": 0.22,
+    "cut": 0.8,
+    "fenv": 0.1,
+    "sub": 0.15,
+    "aa": 0.45,
+    "ad": 0.6,
+    "asus": 0.85,
+    "ar": 0.62,
+    "detune": 0.3,
+    "chorus": 0.55,
+    "dmix": 0.25,
+    "dtime": 0.55,
+    "dfb": 0.45
+   }
+  },
+  {
+   "name": "glasvåg",
+   "values": {
+    "tab": 0,
+    "pos": 0.2,
+    "penv": 0.5,
+    "plfo": 0.25,
+    "prate": 0.3,
+    "cut": 0.85,
+    "fenv": 0.15,
+    "aa": 0.02,
+    "ad": 0.55,
+    "asus": 0.45,
+    "ar": 0.6,
+    "chorus": 0.45,
+    "dmix": 0.3,
+    "dtime": 0.45,
+    "dfb": 0.45
+   }
+  },
+  {
+   "name": "formantkör",
+   "values": {
+    "tab": 3,
+    "pos": 0.35,
+    "penv": 0.2,
+    "plfo": 0.55,
+    "prate": 0.18,
+    "cut": 0.7,
+    "fenv": 0.05,
+    "sub": 0.1,
+    "aa": 0.55,
+    "ad": 0.6,
+    "asus": 0.9,
+    "ar": 0.6,
+    "detune": 0.4,
+    "chorus": 0.65,
+    "dmix": 0.15
+   }
+  },
+  {
+   "name": "synkbas",
+   "values": {
+    "tab": 5,
+    "pos": 0.05,
+    "penv": 0.55,
+    "plfo": 0,
+    "cut": 0.5,
+    "res": 0.3,
+    "fenv": 0.45,
+    "sub": 0.4,
+    "aa": 0,
+    "ad": 0.4,
+    "asus": 0.5,
+    "ar": 0.25,
+    "lage": 2,
+    "porta": 0.15,
+    "detune": 0.1,
+    "chorus": 0.1,
+    "dmix": 0
+   }
+  },
+  {
+   "name": "kamsvep",
+   "values": {
+    "tab": 4,
+    "pos": 0.45,
+    "penv": 0.2,
+    "plfo": 0.8,
+    "prate": 0.15,
+    "cut": 0.75,
+    "fenv": 0.1,
+    "aa": 0.35,
+    "ad": 0.6,
+    "asus": 0.8,
+    "ar": 0.55,
+    "detune": 0.25,
+    "chorus": 0.4,
+    "dmix": 0.2,
+    "dtime": 0.6,
+    "dfb": 0.5
+   }
+  },
+  {
+   "name": "digital",
+   "values": {
+    "tab": 7,
+    "pos": 0.3,
+    "penv": 0.4,
+    "plfo": 0.2,
+    "prate": 0.5,
+    "cut": 0.85,
+    "res": 0.2,
+    "fenv": 0.2,
+    "aa": 0,
+    "ad": 0.45,
+    "asus": 0.55,
+    "ar": 0.4,
+    "chorus": 0.2,
+    "dmix": 0.25,
+    "dtime": 0.3,
+    "dfb": 0.35
+   }
+  },
+  {
+   "name": "pulsbas",
+   "values": {
+    "tab": 2,
+    "pos": 0.4,
+    "penv": 0.3,
+    "plfo": 0.1,
+    "prate": 0.4,
+    "cut": 0.45,
+    "res": 0.25,
+    "fenv": 0.5,
+    "sub": 0.5,
+    "aa": 0,
+    "ad": 0.42,
+    "asus": 0.6,
+    "ar": 0.25,
+    "lage": 2,
+    "chorus": 0.15,
+    "dmix": 0
+   }
+  },
+  {
+   "name": "såglead",
+   "values": {
+    "tab": 1,
+    "pos": 0.06,
+    "penv": 0.4,
+    "plfo": 0.1,
+    "prate": 0.55,
+    "cut": 0.65,
+    "res": 0.25,
+    "fenv": 0.35,
+    "aa": 0.01,
+    "ad": 0.5,
+    "asus": 0.75,
+    "ar": 0.35,
+    "lage": 2,
+    "porta": 0.12,
+    "detune": 0.25,
+    "chorus": 0.3,
+    "dmix": 0.25,
+    "dtime": 0.38,
+    "dfb": 0.3
+   }
+  }
+ ]
+}

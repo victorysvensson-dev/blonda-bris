@@ -128,6 +128,7 @@ public:
             right[s] = (float)o[1];
         }
         envelope_ = o[2]; voiceMask_ = (int)o[3]; peak_ = o[4]; lfo_ = o[5];
+        if constexpr (Dsp::kNumOutputs > 6) extra_ = o[6];
     }
 
     // mätare för gränssnitt (uppdateras efter varje process)
@@ -135,6 +136,7 @@ public:
     int voiceMask() const { return voiceMask_; }    // bit i = röst i låter
     double peak() const { return peak_; }
     double lfo() const { return lfo_; }             // -1..1
+    double extra() const { return extra_; }         // motorns sjunde utgång, om den har en (SPEKTRUM: läget i tabellen)
 
     Dsp& dsp() { return dsp_; }  // direktåtkomst, t.ex. för tester
 
@@ -168,7 +170,7 @@ protected:
     bool monoOn_ = false, sustain_ = false;
     double monoVel_ = 0.8;
     long clock_ = 0, tc_ = 0;
-    double envelope_ = 0, peak_ = 0, lfo_ = 0;
+    double envelope_ = 0, peak_ = 0, lfo_ = 0, extra_ = 0;
     int voiceMask_ = 0;
 };
 

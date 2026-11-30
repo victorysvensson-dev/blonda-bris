@@ -473,6 +473,7 @@ with sync_playwright() as p:
             kr = pg.evaluate("""({ s: __bris.S.secret, p: __bris.S.preset, m: __bris.S.v.motor, kits: __bris.S.kits, l: __bris.scen('knappsatsen').lage(), tempo: __bris.S.tempo,
                 skylt: document.querySelector('#hemskylt').textContent, nm: document.querySelector('.browser .nm').textContent })""")
             set0 = D["hemliga"][[h["id"] for h in D["hemliga"]].index("knappsatsen")]["trumset"][0]
+            krav(pg.evaluate("__bris.S.v.pumaskin") == 2, f"KNAPPSATSEN: Klassisk är LinnDrum (maskin {pg.evaluate('__bris.S.v.pumaskin')})")
             krav(kr["s"] == "knappsatsen" and kr["p"] == set0["ljud"] and kr["m"] == 6 and kr["kits"] == ["1984"] and not kr["l"]["lampa"] and kr["l"]["blink"] and "SECRET 09" in kr["skylt"]
                  and "KLASSISK" in kr["nm"] and kr["tempo"] == set0["bpm"], f"KNAPPSATSEN: 1984 + ENTER låser upp trummaskinen ({kr})")
             nc0 = pg.evaluate("__bris.S.m.nc"); kp("enter"); pg.wait_for_timeout(1600)
@@ -498,15 +499,29 @@ with sync_playwright() as p:
             k2 = pg.evaluate("({ p: __bris.S.preset, kits: __bris.S.kits, tempo: __bris.S.tempo })")
             set2 = D["hemliga"][[h["id"] for h in D["hemliga"]].index("knappsatsen")]["trumset"][2]
             krav(k2["p"] == set2["ljud"] and k2["kits"] == ["1984", "1993"] and k2["tempo"] == set2["bpm"], f"KNAPPSATSEN: koden 1993 låser upp Boom bap ({k2})")
+            krav(pg.evaluate("__bris.S.v.pumaskin") == 5, "KNAPPSATSEN: Boom bap är SP-1200 (maskin 5)")
             pg.click(".browser .arr:last-child"); pg.wait_for_timeout(300)
             krav(pg.evaluate("__bris.S.preset") == set0["ljud"], "KNAPPSATSEN: pilen bläddrar bara bland upplåsta trumset")
             # en riktig sifferknappsats: NumpadEnter spelar, och att lämna KNAPPSATSEN stoppar mönstret
             pg.keyboard.press("NumpadEnter"); pg.wait_for_timeout(700)
             krav(pg.evaluate("__bris.kp.KP.spelar"), "KNAPPSATSEN: NumpadEnter på tangentbordet spelar")
-            for hid, mot, flik, namn in (("norrsken", 2, "VEIL", "NORRSKEN"), ("nattag", 3, "TINE", "NATTÅGET"), ("orgel", 1, "STOPS", "ORGELN"), ("koren", 5, "VOICES", "KÖREN"), ("analog", 4, "OSC", "ANALOG")):
-                if hid == "norrsken":   # det första bytet lämnar KNAPPSATSEN: mönstret stannar
-                    pg.evaluate(f"__bris.valjHemlig('{hid}')"); pg.wait_for_timeout(500); nc2 = pg.evaluate("__bris.S.m.nc"); pg.wait_for_timeout(700)
-                    krav(pg.evaluate("__bris.S.m.nc") == nc2 and not pg.evaluate("__bris.kp.KP.spelar"), "KNAPPSATSEN: att lämna den stoppar mönstret")
+            # SPEKTRUM (C-E-G-B-D): wavetable-motorn SPEKTRUM, och vågorna i blått med ett ljusare streck där tonen ligger
+            pg.evaluate("__bris.valjHemlig('norrsken')"); pg.wait_for_timeout(500); nc2 = pg.evaluate("__bris.S.m.nc"); pg.wait_for_timeout(700)
+            krav(pg.evaluate("__bris.S.m.nc") == nc2 and not pg.evaluate("__bris.kp.KP.spelar"), "KNAPPSATSEN: att lämna den stoppar mönstret")
+            hemlig("spektrum", [60, 64, 67, 71, 74], "SPEKTRUM", "10")
+            pg.wait_for_timeout(2500)
+            s0 = pg.evaluate("({ m: __bris.scen('spektrum').matt(), motor: __bris.S.v.motor, pos: __bris.S.v.sppos, tab: __bris.S.v.sptab })")
+            pg.evaluate("__bris.setParam('sppos', 0.8, true)"); pg.evaluate("__bris.note(57, 110)"); pg.wait_for_timeout(500)
+            s1 = pg.evaluate("({ m: __bris.scen('spektrum').matt(), wp: __bris.S.m.wp })")
+            pg.screenshot(path=f"{UT}/spektrum.png")
+            pg.evaluate("__bris.off(57)"); pg.evaluate("__bris.setParam('sptab', 3, true)"); pg.wait_for_timeout(300)
+            s2 = pg.evaluate("__bris.scen('spektrum').matt()")
+            krav(s0["motor"] == 7 and s0["m"]["tab"] == s0["tab"] and abs(s0["m"]["pos"] - s0["pos"]) < 0.02 and s1["wp"] > 0.6 and s1["m"]["pos"] > 0.6
+                 and s1["m"]["ljus"] > 0 and s2["tab"] == 3, f"SPEKTRUM: tabellen och läget syns, strecket följer tonen ({s0} -> {s1} -> {s2})")
+            gl = pg.evaluate("[...document.querySelectorAll('#kbar .opt[data-m] .l')].map((e) => e.textContent)")
+            krav(gl == ["OFF", "FILTER", "VIBRATO", "TREMOLO", "WAVE", "WAH"], f"SPEKTRUM: glidet flyttar läget i tabellen (WAVE) ({gl})")
+            for hid, mot, flik, namn in (("norrsken", 2, "VEIL", "NORRSKEN"), ("nattag", 3, "TINE", "NATTÅGET"), ("orgel", 1, "STOPS", "ORGELN"), ("koren", 5, "VOICES", "KÖREN"),
+                                         ("spektrum", 7, "WAVE", "SPEKTRUM"), ("analog", 4, "OSC", "ANALOG")):
                 pg.evaluate(f"__bris.valjHemlig('{hid}')"); pg.wait_for_timeout(500)
                 r = pg.evaluate("({ m: __bris.S.v.motor, p: __bris.S.preset, tabs: [...document.querySelectorAll('#tabs button')].map((b) => b.textContent) })")
                 flikar_ok = r["tabs"] == ["PLAY", "OSC", "FILTER", "AMP", "MOD", "FX", "MOOD", "ARP"] if hid == "analog" else ("MOD" not in r["tabs"] and "OSC" not in r["tabs"])
@@ -526,7 +541,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(600)
             pg.click("#menuBtn"); pg.wait_for_timeout(300)
             hm = pg.evaluate("[...document.querySelectorAll('#list .grp.hemlig .it')].map((b) => b.dataset.hem + (b.classList.contains('on') ? '*' : ''))")
-            krav(hm == ["kristall", "sjon", "kassett", "norrsken", "nattag", "orgel", "analog*", "koren", "knappsatsen"], f"menyn: SECRET med alla nio, ANALOG vald ({hm})")
+            krav(hm == ["kristall", "sjon", "kassett", "norrsken", "nattag", "orgel", "analog*", "koren", "knappsatsen", "spektrum"], f"menyn: SECRET med alla tio, ANALOG vald ({hm})")
             pg.screenshot(path=f"{UT}/hemliga_meny.png")
             pg.click("#menuClose"); pg.wait_for_timeout(200)
             pg.evaluate(f"__bris.selectPreset({p0})"); pg.wait_for_timeout(300)
@@ -654,7 +669,7 @@ with sync_playwright() as p:
         for n in (52, 60, 65, 72, 81): pg.evaluate(f"__bris.note({n}, 100)")
         pg.wait_for_timeout(700); pg.screenshot(path=f"{UT}/{namn}_kristall.png")
         for n in (52, 60, 65, 72, 81): pg.evaluate(f"__bris.off({n})")
-        for hid in ("sjon", "kassett", "norrsken", "nattag", "orgel", "analog"):
+        for hid in ("sjon", "kassett", "norrsken", "nattag", "orgel", "analog", "spektrum"):
             pg.evaluate(f"__bris.valjHemlig('{hid}')"); pg.wait_for_timeout(400)
             if hid in ("kassett", "orgel", "norrsken"): pg.wait_for_function(f"__bris.scen('{hid}').klar()", timeout=15000)
             for n in (52, 60, 65, 72, 81): pg.evaluate(f"__bris.note({n}, 100)"); pg.wait_for_timeout(100)

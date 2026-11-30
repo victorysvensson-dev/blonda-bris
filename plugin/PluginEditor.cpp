@@ -263,7 +263,7 @@ void BrisEditor::timerCallback() {
         juce::Array<juce::var> ks; for (auto k : s.m.keys) ks.add((juce::int64)k);
         o->setProperty("keys", ks); o->setProperty("fr", s.m.followRoot); o->setProperty("fm", s.m.followMask); o->setProperty("an", s.m.arpNote);
         o->setProperty("bp", s.m.bandPos); o->setProperty("bf", s.m.bandFart); o->setProperty("bi", s.m.bandInsp); o->setProperty("bs", s.m.bandSek);
-        o->setProperty("bl", s.m.bandLage); o->setProperty("bvl", s.m.bandVuL); o->setProperty("bvr", s.m.bandVuR);
+        o->setProperty("bl", s.m.bandLage); o->setProperty("bvl", s.m.bandVuL); o->setProperty("bvr", s.m.bandVuR); o->setProperty("wp", s.m.wpos);
         juce::Array<juce::var> sc; sc.ensureStorageAllocated(blonda::app::kScopeLen);
         for (int i = 0; i < blonda::app::kScopeLen; i += 2) sc.add(s.m.scope[i]);
         o->setProperty("scope", sc);

@@ -1,5 +1,5 @@
 {
- "motor": "puls",
+ "motor": "rytm",
  "params": [
   {
    "id": "bdlev",
@@ -14,7 +14,7 @@
    "name": "Kick Tune",
    "min": 0,
    "max": 1,
-   "default": 0.35,
+   "default": 0.5,
    "integer": false
   },
   {
@@ -30,7 +30,7 @@
    "name": "Kick Punch",
    "min": 0,
    "max": 1,
-   "default": 0.35,
+   "default": 0.5,
    "integer": false
   },
   {
@@ -54,7 +54,7 @@
    "name": "Snare Decay",
    "min": 0,
    "max": 1,
-   "default": 0.4,
+   "default": 0.45,
    "integer": false
   },
   {
@@ -86,7 +86,7 @@
    "name": "Rim Decay",
    "min": 0,
    "max": 1,
-   "default": 0.3,
+   "default": 0.4,
    "integer": false
   },
   {
@@ -94,7 +94,7 @@
    "name": "Rim Click",
    "min": 0,
    "max": 1,
-   "default": 0.4,
+   "default": 0.5,
    "integer": false
   },
   {
@@ -118,7 +118,7 @@
    "name": "Clap Decay",
    "min": 0,
    "max": 1,
-   "default": 0.4,
+   "default": 0.45,
    "integer": false
   },
   {
@@ -126,7 +126,7 @@
    "name": "Clap Spread",
    "min": 0,
    "max": 1,
-   "default": 0.4,
+   "default": 0.5,
    "integer": false
   },
   {
@@ -150,15 +150,15 @@
    "name": "Closed Hat Decay",
    "min": 0,
    "max": 1,
-   "default": 0.3,
+   "default": 0.35,
    "integer": false
   },
   {
    "id": "chton",
-   "name": "Closed Hat Noise",
+   "name": "Closed Hat Metal",
    "min": 0,
    "max": 1,
-   "default": 0.3,
+   "default": 0.5,
    "integer": false
   },
   {
@@ -187,10 +187,10 @@
   },
   {
    "id": "ohton",
-   "name": "Open Hat Noise",
+   "name": "Open Hat Metal",
    "min": 0,
    "max": 1,
-   "default": 0.3,
+   "default": 0.5,
    "integer": false
   },
   {
@@ -206,7 +206,7 @@
    "name": "Tom Tune",
    "min": 0,
    "max": 1,
-   "default": 0.4,
+   "default": 0.5,
    "integer": false
   },
   {
@@ -222,7 +222,7 @@
    "name": "Tom Sweep",
    "min": 0,
    "max": 1,
-   "default": 0.4,
+   "default": 0.5,
    "integer": false
   },
   {
@@ -246,7 +246,7 @@
    "name": "Cowbell Decay",
    "min": 0,
    "max": 1,
-   "default": 0.35,
+   "default": 0.4,
    "integer": false
   },
   {
@@ -258,11 +258,27 @@
    "integer": false
   },
   {
-   "id": "vol",
-   "name": "Volume",
+   "id": "maskin",
+   "name": "Machine",
+   "min": 0,
+   "max": 5,
+   "default": 0,
+   "integer": true
+  },
+  {
+   "id": "bits",
+   "name": "Bits",
    "min": 0,
    "max": 1,
-   "default": 0.75,
+   "default": 0.0,
+   "integer": false
+  },
+  {
+   "id": "samp",
+   "name": "Sample Rate",
+   "min": 0,
+   "max": 1,
+   "default": 0.0,
    "integer": false
   },
   {
@@ -272,6 +288,14 @@
    "max": 1,
    "default": 0.0,
    "integer": false
+  },
+  {
+   "id": "vol",
+   "name": "Volume",
+   "min": 0,
+   "max": 1,
+   "default": 0.75,
+   "integer": false
   }
  ],
  "keep": [
@@ -279,15 +303,13 @@
  ],
  "uiOnly": [],
  "factoryBank": 9,
- "voices": [
-  "bd",
-  "sd",
-  "rs",
-  "cp",
-  "ch",
-  "oh",
-  "tm",
-  "cb"
+ "machines": [
+  "808",
+  "909",
+  "LINN",
+  "707",
+  "CR-78",
+  "SP"
  ],
  "presets": [
   {
@@ -297,148 +319,136 @@
   {
    "name": "Klassisk",
    "values": {
-    "bdtun": 0.3,
-    "bddec": 0.6,
-    "bdton": 0.2,
-    "sdton": 0.4,
-    "sddec": 0.35,
-    "chton": 0.1,
-    "ohton": 0.1,
-    "ohdec": 0.5,
-    "cpdec": 0.35,
-    "cbdec": 0.4,
-    "tmdec": 0.55,
-    "rsdec": 0.25
+    "maskin": 2,
+    "bdlev": 0.95,
+    "sdlev": 0.8,
+    "bdton": 0.55,
+    "sdton": 0.6,
+    "sddec": 0.5,
+    "cpdec": 0.45,
+    "chdec": 0.3,
+    "ohdec": 0.45,
+    "tmdec": 0.5,
+    "rsdec": 0.4
    }
   },
   {
    "name": "Hård",
    "values": {
-    "bdtun": 0.42,
-    "bddec": 0.38,
-    "bdton": 0.65,
-    "sdtun": 0.55,
-    "sdton": 0.75,
-    "sddec": 0.35,
-    "chton": 0.8,
-    "ohton": 0.8,
-    "ohdec": 0.4,
-    "cpton": 0.3,
+    "maskin": 1,
+    "bdtun": 0.45,
+    "bddec": 0.55,
+    "bdton": 0.7,
+    "sdton": 0.7,
+    "chton": 0.4,
+    "ohdec": 0.5,
     "cplev": 0.7,
-    "drv": 0.2
+    "bdlev": 0.8,
+    "drv": 0.04
    }
   },
   {
    "name": "Boom bap",
    "values": {
-    "bdtun": 0.38,
-    "bddec": 0.5,
-    "bdton": 0.5,
-    "sdtun": 0.42,
-    "sddec": 0.5,
-    "sdton": 0.55,
-    "chton": 0.55,
-    "chdec": 0.25,
-    "ohdec": 0.35,
+    "maskin": 5,
+    "bdtun": 0.45,
+    "bddec": 0.55,
+    "bdton": 0.6,
+    "sdtun": 0.45,
+    "sddec": 0.55,
+    "sdton": 0.6,
+    "chdec": 0.3,
+    "chlev": 0.45,
     "rslev": 0.6,
-    "drv": 0.35
+    "bdlev": 0.8,
+    "drv": 0.08
    }
   },
   {
    "name": "Tajt",
    "values": {
-    "bddec": 0.25,
-    "bdton": 0.55,
-    "sddec": 0.15,
-    "sdton": 0.6,
-    "chdec": 0.12,
-    "ohdec": 0.25,
-    "cpdec": 0.15,
-    "rsdec": 0.1,
-    "tmdec": 0.25,
-    "cbdec": 0.15
+    "maskin": 3,
+    "bdlev": 1.0,
+    "sdlev": 0.85,
+    "chlev": 0.6,
+    "bddec": 0.35,
+    "sddec": 0.3,
+    "chdec": 0.25,
+    "ohdec": 0.35,
+    "cpdec": 0.3,
+    "rsdec": 0.3
    }
   },
   {
    "name": "Elektro",
    "values": {
-    "bdtun": 0.45,
-    "bddec": 0.4,
-    "bdton": 0.8,
-    "rslev": 0.7,
-    "rston": 0.8,
+    "maskin": 0,
+    "bddec": 0.6,
+    "bdton": 0.4,
+    "rslev": 0.65,
     "cblev": 0.6,
-    "cbton": 0.65,
-    "chton": 0.05,
-    "ohton": 0.05,
-    "tmton": 0.8,
-    "tmtun": 0.55,
-    "drv": 0.25
+    "chton": 0.3,
+    "ohton": 0.3,
+    "tmdec": 0.6
    }
   },
   {
    "name": "Djup",
    "values": {
-    "bdtun": 0.25,
-    "bddec": 0.7,
+    "maskin": 0,
+    "bdtun": 0.35,
+    "bddec": 0.85,
     "bdton": 0.3,
     "cplev": 0.75,
-    "cpdec": 0.6,
-    "cpton": 0.6,
+    "cpdec": 0.55,
     "ohdec": 0.6,
-    "ohlev": 0.5,
-    "chlev": 0.45,
     "sdlev": 0.55,
-    "tmtun": 0.3,
-    "tmdec": 0.6
+    "tmtun": 0.4,
+    "tmdec": 0.7
    }
   },
   {
-   "name": "Industri",
+   "name": "Rytmbox",
    "values": {
-    "bdtun": 0.4,
-    "bddec": 0.5,
-    "bdton": 0.9,
-    "sdton": 0.9,
-    "sddec": 0.55,
-    "cpton": 0.8,
-    "chton": 0.9,
-    "ohton": 0.9,
-    "rston": 1,
-    "drv": 0.75
+    "maskin": 4,
+    "bdlev": 1.0,
+    "sdlev": 0.85,
+    "bddec": 0.55,
+    "sddec": 0.5,
+    "chdec": 0.4,
+    "ohdec": 0.5,
+    "rslev": 0.4,
+    "cblev": 0.45,
+    "tmdec": 0.55
    }
   },
   {
    "name": "Mjuk",
    "values": {
-    "bdtun": 0.32,
+    "maskin": 0,
+    "bdlev": 0.95,
     "bddec": 0.5,
-    "bdton": 0.1,
-    "sdton": 0.25,
-    "sddec": 0.3,
+    "bdton": 0.2,
+    "sdton": 0.35,
     "sdlev": 0.6,
     "chlev": 0.35,
     "ohlev": 0.3,
-    "chton": 0.3,
     "cplev": 0.5,
     "rslev": 0.45,
-    "rston": 0.1
+    "rston": 0.2
    }
   },
   {
    "name": "Lofi",
    "values": {
-    "bdtun": 0.33,
-    "bddec": 0.45,
-    "bdton": 0.45,
-    "sdtun": 0.38,
-    "sdton": 0.45,
-    "sddec": 0.45,
-    "chtun": 0.3,
-    "ohtun": 0.3,
-    "chton": 0.5,
-    "cbtun": 0.35,
-    "drv": 0.5
+    "maskin": 3,
+    "bits": 0.45,
+    "samp": 0.35,
+    "drv": 0.1,
+    "bdtun": 0.45,
+    "sdtun": 0.45,
+    "chtun": 0.4,
+    "ohtun": 0.4
    }
   }
  ]

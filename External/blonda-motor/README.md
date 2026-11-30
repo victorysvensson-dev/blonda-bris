@@ -10,6 +10,7 @@ SEQ.3 på Mac och iOS, på webben eller i hårdvara, och låter likadant överal
 | `brismpe` | BLONDA BRIS MPE – BRIS där varje ton har egen böj, egen slide och eget tryck (MPE). Slide styr filter, vibrato, tremolo, PWM eller wah (`slm`). Utan uttryck exakt BRIS, sampel för sampel | 6 | samma som BRIS |
 | `one` | BLONDA ONE – BRIS möter Moog: tre oscillatorer per röst (triangel, såg, puls; fotlägen 32'–2'; oscillator 2 och 3 stäms i halvtoner och finstäms), brus, en mixer som driver en 4-polig stege (`drv`), och BRIS röstlägen, LFO, höljen, ensemble och eko | 6 | 49 egna |
 | `puls` | BLONDA PULS – trummaskin med åtta syntade trumljud: bastrumma, virvel, kantslag, handklapp, stängd och öppen hihat (stryps), puka, koskälla. Fyra rattar per trumljud (nivå, stämning, längd, karaktär) + drivning | 8 (en per trumljud) | 9 trumset |
+| `rytm` | BLONDA RYTM – trummaskin med sex maskiner (808, 909, LinnDrum, 707, CR-78, SP-1200) för samma åtta trumljud som PULS. Maskinen ändrar varje trumljud (stämning, svep, brus, metall, filter) och de samplade maskinernas bitar och samplingsfrekvens; egna rattar för bitar, samplingsfrekvens och drivning | 8 (en per trumljud) | 9 trumset |
 | `orgel` | BLONDA ORGEL – piporgel: dragregister 16', 8' (principal och flöjt), 4', 2 2/3', 2', 1 3/5', blandning IV och trumpet 8', svävning (celeste), luft och chiff i anslaget, tremulant och svällare. Pipor på C- och Ciss-sidan | 8 | 6 egna |
 | `sloja` | BLONDA SLÖJA – skimrande additiv pad: 16 deltoner per röst som andas (formant), skimrar och glittrar med långsamma LFO:er, udda/jämna deltoner, sub, bredd | 6 | 6 egna |
 | `stav` | BLONDA STAV – elpiano med FM-tonstav: tonstav (Rhodes-aktigt), tunga (Wurlitzer-aktigt) eller FM (80-tal); anslaget gör tonen ljusare, pickup (bark), ping, mekanik och stereotremolo | 6 | 5 egna |
@@ -19,6 +20,8 @@ SEQ.3 på Mac och iOS, på webben eller i hårdvara, och låter likadant överal
 | `kormpe` | BLONDA KÖR MPE – KÖR med MPE. Slide flyttar vokalen, ger vibrato, tremolo, styrka eller en vokal som böljar (wah) (`slm`); trycket ger vibrato och styrka. Utan uttryck exakt KÖR | 6 | samma som KÖR |
 | `orgelmpe` | BLONDA ORGEL MPE – ORGEL med MPE. Slide gör pipan ljusare, ger vibrato, tremolo, svävning (celeste) eller wah (`slm`); trycket ger tremulant. Utan uttryck exakt ORGEL | 8 | samma som ORGEL |
 | `slojampe` | BLONDA SLÖJA MPE – SLÖJA med MPE. Slide gör tonen ljusare, ger vibrato, tremolo, udda deltoner (ihåligt, som PWM) eller wah (`slm`); trycket ger vibrato. Utan uttryck exakt SLÖJA | 6 | samma som SLÖJA |
+| `spektrum` | BLONDA SPEKTRUM – wavetable-synth: åtta tabeller (glas, såg, puls, formant, kam, synk, spektrum, digital) med 24 deltoner per röst; läget glider med hölje, LFO och hjul, sub, lågpass, BRIS ensemble och eko | 6 | 8 egna |
+| `spektrummpe` | BLONDA SPEKTRUM MPE – SPEKTRUM med MPE. Slide öppnar filtret, ger vibrato, tremolo, flyttar läget i tabellen eller ger wah (`slm`); trycket ger vibrato. Utan uttryck exakt SPEKTRUM | 6 | samma som SPEKTRUM |
 
 **PULS och toner:** tonnummer % 12 väljer trumljud, så alla oktaver fungerar och C1 = 36 följer General MIDI för de
 vanligaste: C BD, C# RS, D SD, D# CP, E SD, F/G/A/B puka (låg → hög), F# CH, G# CB, A# OH. `Puls::hit(röst, styrka)`
@@ -76,6 +79,8 @@ generator/            <- den enda sanningen (Python)
   brismpe_ljud.py        BRIS MPE: BRIS parametrar och ljud + slide-målet
   one.py, one_ljud.py    ONE (BRIS möter Moog): ljudet och fabriksljuden; effekterna efter rösterna är BRIS (FX_UT i bris.py)
   puls.py, puls_ljud.py  PULS (trummaskinen): ljudet och trumseten
+  rytm.py, rytm_ljud.py  RYTM (trummaskinen med sex maskiner): ljudet och trumseten
+  spektrum.py (+ _ljud.py, mpe_ljud.py)  SPEKTRUM (wavetable): tabellerna, ljudet och fabriksljuden
   orgel.py, sloja.py, stav.py (+ _ljud.py)  ORGEL, SLÖJA och STAV: ljudet och fabriksljuden; BRIS röstfördelning
                          och effekter efter rösterna (FX_UT)
   bris_ljud.py           parametrar och fabriksljud
@@ -150,6 +155,16 @@ Kräver CMake 3.16+, en C++17-kompilator, Python 3 och Node (bara för paritetst
 CI kör allt på Linux, macOS och Windows vid varje push.
 
 ## Version
+
+0.12.0 – två nya motorer: RYTM, trummaskin med sex maskiner (808, 909, LinnDrum, 707, CR-78, SP-1200) och nio
+trumset, och SPEKTRUM (+ SPEKTRUM MPE), wavetable-synth med åtta tabeller. Tabellernas formler finns i
+`spektrum.json` så att ett gränssnitt kan rita ramarna; motorns sjunde utgång (`extra()` i BRIS röstfördelning) är
+läget i tabellen. Inga befintliga ljud ändrade (facit oförändrat, nya facit för RYTM och SPEKTRUM).
+
+0.11.0 – ONE: tio nya fabriksljud i Oberheim-stil (glödpad, bländpoly, kvällsbrass, rundbas, åskbas, dubbelpuls,
+vågmatta, skimmerklav, sidenväv, fanfar): två oscillatorer, såg och puls, ostämda röster, filter som sväller med höljet,
+nästan ingen chorus. Nio av ljuden från 0.8.0 omgjorda åt samma håll eller så att de inte låter som andra ljud:
+hoppbrass, filmbrass, nattpad, glidlead, arenabrass, syntwavearp, mjukpwm, slapbas, stråkmaskin (facit uppdaterat).
 
 0.10.1 – MPE-varianterna: ORGEL MPE och SLÖJA MPE blir ljusare utan att bli starkare (FILTER, WAH), SLÖJA MPE:s PWM
 ändrar inte nivån, ORGEL MPE:s PWM (svävningen) svävar snabbare, STAV MPE:s FILTER och WAH är tydligare.

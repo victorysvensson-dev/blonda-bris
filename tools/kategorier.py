@@ -9,7 +9,8 @@ och skriver:
 
   python3 tools/kategorier.py
 """
-import json, os, sys
+import json
+import math, os, sys
 
 ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BRIS = json.load(open(os.path.join(ROT, "External/blonda-motor/motorer/bris/bris.json"), encoding="utf-8"))
@@ -41,12 +42,15 @@ for _p in SLITEN["params"]:
     EXTRA.append(("ta" + _p["id"], "TAPE " + _p["name"], _p["min"], _p["max"], _p["default"], _p["integer"] or _p["id"] == "media"))
 # REC LEVEL: hur hårt bandet spelas in på (bandspelaren i KASSETTEN och TAPE under FX). 0.6 = 0 dB.
 EXTRA.append(("tarec", "TAPE Rec Level", 0.0, 1.0, 0.6))
-# MOTORER: de hemliga patcharnas egna ljudmotorer ur blonda-motor (ORGEL, SLÖJA, STAV, ONE, KÖR, trummaskinen PULS). "motor" väljer vilken som låter
+# MOTORER: de hemliga patcharnas egna ljudmotorer ur blonda-motor (ORGEL, SLÖJA, STAV, ONE, KÖR, trummaskinen RYTM,
+# wavetable-synten SPEKTRUM). "motor" väljer vilken som låter
 # (0 = BRIS), sedan alla motorernas rattar med ett prefix per motor, utom de som delas med BRIS (DELADE: effekterna
 # efter rösterna och volymen; BRIS värde gäller för alla motorer). Motorernas fabriksljud får index efter BRIS
 # (kNumFactory + motorns första + ljudets index).
 MOTORER = [("orgel", "ORGEL", "og"), ("sloja", "SLÖJA", "sj"), ("stav", "STAV", "sv"), ("one", "ONE", "on"), ("kor", "KÖR", "kr"),
-           ("puls", "PULS", "pu")]
+           ("rytm", "RYTM", "pu"), ("spektrummpe", "SPEKTRUM", "sp")]
+# RYTM har prefixet pu: den ersatte PULS (1.23.0) och har samma rattar (pubdlev ...), så sparade projekt behåller dem.
+# SPEKTRUM är MPE-varianten, som de andra hemliga motorerna.
 DELADE = {"chorus", "dtime", "dfb", "dmix", "bendr", "vol"}
 MOTOR_DATA = {m: json.load(open(os.path.join(ROT, f"External/blonda-motor/motorer/{m}/{m}.json"), encoding="utf-8")) for m, _, _ in MOTORER}
 EXTRA.append(("motor", "Engine", 0.0, float(len(MOTORER)), 0.0, True))
@@ -115,15 +119,20 @@ HEMLIGA = [
     # KÖREN "kör": motorn KÖR (mänskliga röster, tre sångare per ton) i ett mjukt rum. A-G-E-G-A.
     dict(id="koren", namn="KÖREN", ljudnamn="kör", melodi=[9, 7, 4, 7, 9], scen="koren", motor="kor",
          satt={"vol": 0.8, "rvb": 0.32, "rsize": 0.7}),
-    # KNAPPSATSEN "Klassisk": trummaskinen PULS bakom en retro sifferknappsats. Ingen melodi: koden 1984 + ENTER på
+    # KNAPPSATSEN "Klassisk": trummaskinen RYTM (808, 909, LinnDrum ...) bakom en retro sifferknappsats. Ingen melodi: koden 1984 + ENTER på
     # knappsatsen (menyn: ENTER CODE) låser upp den; fler koder låser upp fler trumset (TRUMSET).
-    dict(id="knappsatsen", namn="KNAPPSATSEN", ljudnamn="Klassisk", melodi=None, scen="knappsats", motor="puls",
+    dict(id="knappsatsen", namn="KNAPPSATSEN", ljudnamn="Klassisk", melodi=None, scen="knappsats", motor="rytm",
          satt={"vol": 0.8, "rvb": 0.12, "rsize": 0.35}),
+    # SPEKTRUM "spektrum": wavetable-synten SPEKTRUM (åtta tabeller som vågorna glider genom) i ett mjukt rum; scenen är
+    # vågformerna i blått med ett ljusare streck där tonen ligger i tabellen. C-E-G-B-D (uppåt, som ett spektrum).
+    dict(id="spektrum", namn="SPEKTRUM", ljudnamn="spektrum", melodi=[0, 4, 7, 11, 2], scen=None, motor="spektrummpe",
+         satt={"vol": 0.85, "rvb": 0.3, "rsize": 0.7}),
 ]
-# KNAPPSATSEN: trummaskinen PULS bakom en retro sifferknappsats. Man låser upp den (och trumseten) med koder på
-# knappsatsen: kod + ENTER. Varje trumset har en kod, ett tempo och ett eget grundmönster (16 sextondelar per rad:
+# KNAPPSATSEN: trummaskinen RYTM bakom en retro sifferknappsats. Man låser upp den (och trumseten) med koder på
+# knappsatsen: kod + ENTER. Varje trumset är en maskin: 1984 LinnDrum, 0909 909, 0707 707, 1982 och 0303 808 (djup),
+# 1979 CR-78, 1993 SP-1200, 1111 mjuk 808, 2020 707 genom lofi. Varje trumset har en kod, ett tempo och ett eget grundmönster (16 sextondelar per rad:
 # X = betonat slag, x = slag, . = inget). Tonerna: 36 KICK, 37 RIM, 38 SNARE, 39 CLAP, 41/43/45/47 pukorna,
-# 42 stängd hihat, 44 koskälla, 46 öppen hihat (PULS: tonnummer % 12).
+# 42 stängd hihat, 44 koskälla, 46 öppen hihat (RYTM: tonnummer % 12).
 TRUMSET = [
     ("1984", "Klassisk", 112, {36: "X......X.X......", 38: "....X.......X...", 42: "x.x.x.x.x.x.x.xx", 46: "..............X."}),
     ("0909", "Hård", 130, {36: "X...X...X...X...", 39: "....X.......X...", 42: "xx.xxx.xxx.xxx.x", 46: "..X...X...X...X."}),
@@ -131,7 +140,7 @@ TRUMSET = [
     ("0707", "Tajt", 120, {36: "X...X...X...X...", 38: "....X.......X..x", 42: "xxxxxxxxxxxxxxxx"}),
     ("1982", "Elektro", 118, {36: "X..X......X..X..", 39: "....X.......X...", 42: "x.x.x.x.x.x.x.x.", 44: "..x....x..x....."}),
     ("0303", "Djup", 122, {36: "X...X...X...X...", 39: "....X.......X...", 46: "..X...X...X...X.", 37: "...x..x....x..x."}),
-    ("1979", "Industri", 135, {36: "X.X.X..XX.X.X..X", 38: "....X..X....X...", 42: "xxxxxxxxxxxxxxxx", 41: "......x.......x."}),
+    ("1979", "Rytmbox", 104, {36: "X.....X...X.....", 37: "....x.......x..x", 42: "x.x.x.x.x.x.x.x.", 44: "......x.......x."}),
     ("1111", "Mjuk", 92, {36: "X.......X..x....", 37: "....x.......x...", 42: "x.x.x.x.x.x.x.x."}),
     ("2020", "Lofi", 84, {36: "X......X..X.....", 38: "....X.......X...", 42: "x.xxx.x.x.xxx.x."}),
 ]
@@ -314,6 +323,14 @@ def main():
         data["motorer"].append(dict(id=m, namn=mn, prefix=pre, forsta=forsta, ljud=pr, delade=sorted(DELADE),
                                     params=[x["id"] for x in MOTOR_DATA[m]["params"]]))
         forsta += len(pr)
+    # SPEKTRUM-scenen: tabellernas ramar (deltonernas styrka, normerade som i ljudet) ur formlerna i spektrummpe.json
+    sp = MOTOR_DATA["spektrummpe"]
+    def _ram(f, p):
+        a = [max(0.0, eval(f, {"k": k, "p": p, "pi": math.pi, "abs": abs, "exp": math.exp, "sin": math.sin, "cos": math.cos,
+                                "pow": math.pow, "min": min, "max": max, "floor": math.floor})) for k in range(1, sp["partials"] + 1)]
+        n = math.sqrt(sum(v * v for v in a) + 0.015)
+        return [round(v / n, 3) for v in a]
+    data["spektrum"] = dict(tabeller=sp["tables"], ramar=[[_ram(f, j / 31) for j in range(32)] for f in sp["formulas"]])
     data["hemliga"] = []
     for i_, h in enumerate(HEMLIGA):
         okand = [k for k in h["satt"] if k not in giltiga]
@@ -325,10 +342,10 @@ def main():
             if h["ljudnamn"] not in mi["ljud"]: sys.exit(f"{h['id']}: {h['motor']} har inget ljud {h['ljudnamn']!r}")
             e["motor"] = h["motor"]; e["ljud"] = mi["forsta"] + mi["ljud"].index(h["ljudnamn"])
         if h["id"] == "knappsatsen":   # trumseten: kod, ljud (index), tempo och grundmönstret som [steg, längd, ton, styrka]
-            mi = next(x for x in data["motorer"] if x["id"] == "puls")
+            mi = next(x for x in data["motorer"] if x["id"] == "rytm")
             e["trumset"] = []
             for kod, ln, bpm, rader in TRUMSET:
-                if ln not in mi["ljud"]: sys.exit(f"TRUMSET: PULS har inget ljud {ln!r}")
+                if ln not in mi["ljud"]: sys.exit(f"TRUMSET: RYTM har inget ljud {ln!r}")
                 if len(kod) != 4 or not kod.isdigit(): sys.exit(f"TRUMSET: koden {kod!r} ska vara fyra siffror")
                 for ton, r in rader.items():
                     if len(r) != 16 or set(r) - set("Xx."): sys.exit(f"TRUMSET {ln}: raden {ton} ska vara 16 tecken X, x eller .")

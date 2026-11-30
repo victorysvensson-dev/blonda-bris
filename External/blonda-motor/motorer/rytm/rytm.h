@@ -1,6 +1,7 @@
-// BLONDA PULS – trummaskin med åtta syntade trumljud, som fristående C++-motor.
+// BLONDA RYTM – trummaskin med åtta syntade trumljud i stil med klassiska trummaskiner (808, 909, LINN, 707,
+// CR-78, SP), som fristående C++-motor. Samma toner och samma styrning som PULS.
 //
-// Ljudet kommer från puls_gen.h (genererat ur generator/puls.py). Här finns bara kopplingen
+// Ljudet kommer från rytm_gen.h (genererat ur generator/rytm.py). Här finns bara kopplingen
 // tonnummer -> trumljud och det gemensamma Motor-gränssnittet. Inget här påverkar ljudet.
 //
 // Toner (tonnummer % 12, så alla oktaver fungerar; C1 = 36 följer General MIDI för de vanligaste):
@@ -12,10 +13,10 @@
 #include <cstdio>
 
 #include "blonda/motor.h"
-#include "puls_gen.h"
-#include "puls_ljud.h"
+#include "rytm_gen.h"
+#include "rytm_ljud.h"
 
-namespace blonda::puls {
+namespace blonda::rytm {
 
 enum Voice { BD = 0, SD, RS, CP, CH, OH, TOM, CB, kVoices };
 
@@ -24,9 +25,9 @@ inline constexpr int kNoteVoice[12] = {BD, RS, SD, CP, SD, TOM, CH, TOM, CB, TOM
 inline constexpr int kTomSemi[12] = {0, 0, 0, 0, 0, -5, 0, -2, 0, 2, 0, 5};
 inline constexpr const char* kVoiceNames[kVoices] = {"BD", "SD", "RS", "CP", "CH", "OH", "TOM", "CB"};
 
-class Puls : public Motor {
+class Rytm : public Motor {
 public:
-    Puls() {
+    Rytm() {
         for (int i = 0; i < kNumParams; ++i) {
             ptr_[i] = dsp_.param(kParams[i].id);
             val_[i] = kParams[i].def;
@@ -39,7 +40,7 @@ public:
         tomSemi_ = dsp_.param("n6");
     }
 
-    const char* name() const override { return "BLONDA PULS"; }
+    const char* name() const override { return "BLONDA RYTM"; }
 
     void prepare(double sampleRate) override { dsp_.samplerate = sampleRate; reset(); }
 
@@ -100,7 +101,7 @@ public:
 
     // ---------------------------------------------------------------- ljud
     void process(float* left, float* right, int frames) override {
-        double o[PulsDsp::kNumOutputs] = {0, 0, 0, 0};
+        double o[RytmDsp::kNumOutputs] = {0, 0, 0, 0};
         for (int s = 0; s < frames; ++s) {
             dsp_.perform(o);
             left[s] = (float)o[0];
@@ -111,10 +112,10 @@ public:
 
     int voiceMask() const { return voiceMask_; }   // bit i = trumljud i klingar
     double peak() const { return peak_; }
-    PulsDsp& dsp() { return dsp_; }
+    RytmDsp& dsp() { return dsp_; }
 
 private:
-    PulsDsp dsp_;
+    RytmDsp dsp_;
     double* ptr_[kNumParams];
     double val_[kNumParams];
     double *g_[kVoices], *t_[kVoices], *tomSemi_;
@@ -123,4 +124,4 @@ private:
     int voiceMask_ = 0;
 };
 
-}  // namespace blonda::puls
+}  // namespace blonda::rytm

@@ -14,7 +14,7 @@
   const S = {
     kits: [], trum: {}, tempo: 120, hostTempo: false,   // KNAPPSATSEN: upplåsta trumset (koder), egna mönster per trumset, tempot
     v: {}, preset: 65, tab: "play", oct: 0, standalone: false, web: Bridge.mode === "web", midi: [],
-    m: { env: 0, lfo: 0, pk: 0, mask: 0, nc: 0, glid: 0, scope: null, fr: -1, fm: 0, an: -1, step: -1, stepT: 0 }, mod: {},
+    m: { env: 0, lfo: 0, pk: 0, mask: 0, nc: 0, glid: 0, wp: 0, scope: null, fr: -1, fm: 0, an: -1, step: -1, stepT: 0 }, mod: {},
     kz: 1, kh: null,
     motion: !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),   // MOTION i menyn
     egna: [], eget: null,
@@ -41,7 +41,8 @@
   const TEMA = { kristall: { accent: "#a47cff", bg: "#0b0a13" }, sjon: { accent: "#8fd3ff", bg: "#050b14" }, kassett: { accent: "#ffad4a", bg: "#110d0a" },
     norrsken: { accent: "#6dffb0", bg: "#03080c" }, nattag: { accent: "#ffc46b", bg: "#07070b" }, orgel: { accent: "#e8c27a", bg: "#0d0a08" },
     analog: { accent: "#ffa848", bg: "#0b0806" },
-    koren: { accent: "#ffc98a", bg: "#09090d" }, knappsatsen: { accent: "#ff8a3d", bg: "#0b0a09" } };
+    koren: { accent: "#ffc98a", bg: "#09090d" }, knappsatsen: { accent: "#ff8a3d", bg: "#0b0a09" },
+    spektrum: { accent: "#8cc0ff", bg: "#030916" } };
   // KNAPPSATSEN (se kp-funktionerna längre ner): läget, tangenternas toner och menyns ikon
   const KP = { oppen: false, lage: "kod", kod: "", spelar: false, rec: false, fragaRensa: 0, meddelande: null, felNr: 0, klickNr: 0, upprepa: 0, hall: new Map() };
   const KP_TON = { 1: 36, 2: 38, 3: 39, 4: 42, 5: 46, 6: 37, 7: 41, 8: 43, 9: 45, 0: 44, punkt: 47 };   // KICK SNARE CLAP C.HAT O.HAT RIM pukorna BELL
@@ -62,6 +63,7 @@
     if (S.secret === "analog") return [255, 168, 72];    // oscilloskopets bärnstensfosfor
     if (S.secret === "koren") return [255, 196, 130];    // ljusens sken
     if (S.secret === "knappsatsen") return [255, 138, 61];   // ENTER-tangentens orange
+    if (S.secret === "spektrum") return [130, 190, 255];    // vågornas blå
     if (S.secret === "orgel") return [240, 196, 120];    // levande ljus mot tenn
     return krBarn(n) ? KR.barn : KR.lila;
   };
@@ -130,12 +132,23 @@
       filter: { name: "AMP", kt: "ENVELOPE", knobs: [["kraa", "A"], ["krad", "D"], ["krasus", "S"], ["krar", "R"]],
         rt: "VIBRATO", right: [["s", "krvib", "DEPTH"], ["s", "krvtakt", "RATE"], ["s", "krbredd", "WIDTH"], ["s", "krvela", "VELOCITY"]] },
     },
-    puls: {   // KNAPPSATSEN: trummaskinen PULS (åtta trumljud, fyra rattar var)
-      play: [["s", "pudrv", "DRIVE"], ["s", "rvb", "REVERB"], ["s", "vol", "VOLUME"]],
+    rytm: {   // KNAPPSATSEN: trummaskinen RYTM (sex maskiner, åtta trumljud, fyra rattar var)
+      play: [["c", "pumaskin", ["808", "909", "LINN", "707", "CR-78", "SP"]], ["s", "pudrv", "DRIVE"], ["s", "rvb", "REVERB"]],
       osc: { name: "DRUMS", kt: "LEVEL", knobs: [["pubdlev", "KICK"], ["pusdlev", "SNARE"], ["pucplev", "CLAP"], ["puchlev", "HATS"]],
         rt: "TUNE", right: [["s", "pubdtun", "KICK"], ["s", "pusdtun", "SNARE"], ["s", "putmtun", "TOMS"], ["s", "pucbtun", "BELL"]] },
       filter: { name: "SHAPE", kt: "DECAY", knobs: [["pubddec", "KICK"], ["pusddec", "SNARE"], ["puchdec", "C.HAT"], ["puohdec", "O.HAT"]],
         rt: "CHARACTER", right: [["s", "pubdton", "PUNCH"], ["s", "pusdton", "SNAPPY"], ["s", "pucpton", "SPREAD"], ["s", "puchton", "NOISE"]] },
+      amp: { name: "MACHINE", kt: "CRUSH", knobs: [["pubits", "BITS"], ["pusamp", "RATE"], ["pudrv", "DRIVE"], ["vol", "VOLUME"]],
+        rt: "MACHINE", right: [["c", "pumaskin", ["808", "909", "LINN", "707", "CR-78", "SP"]], ["s", "putmdec", "TOM DECAY"], ["s", "pucbdec", "BELL DECAY"]] },
+    },
+    // SPEKTRUM (wavetable): tabellen och läget, sedan filtret och höljena
+    spektrummpe: {
+      play: [["s", "sppos", "POSITION"], ["s", "spcut", "CUTOFF"], ["s", "rvb", "REVERB"]],
+      osc: { name: "WAVE", kt: "WAVETABLE", pre: [["c", "sptab", ["GLAS", "SÅG", "PULS", "FORMANT", "KAM", "SYNK", "SPEKTRUM", "DIGITAL"]]],
+        knobs: [["sppos", "POSITION"], ["sppenv", "ENV"], ["spplfo", "LFO"], ["spprate", "RATE"]],
+        rt: "VOICE", right: [["s", "spsub", "SUB"], ["s", "spdetune", "DETUNE"], ["s", "spmwosc", "WHEEL"], ["c", "splage", ["STEREO", "POLY", "MONO", "UNISON"]]] },
+      filter: { name: "FILTER", kt: "ENVELOPE", knobs: [["spaa", "A"], ["spad", "D"], ["spasus", "S"], ["spar", "R"]],
+        rt: "FILTER", right: [["s", "spcut", "CUTOFF"], ["s", "spres", "RESO"], ["s", "spfenv", "ENV"], ["s", "spporta", "GLIDE"]] },
     },
     stav: {
       play: [["s", "svton", "TONE"], ["s", "svtrem", "TREMOLO"], ["s", "rvb", "REVERB"]],
@@ -641,7 +654,7 @@
   // slide-målens namn: de hemliga motorerna har egna mål där det skiljer (KÖR: vokalen, ORGEL: svävningen ...)
   function glidEtiketter() {
     const EGNA = { kor: { 1: ["VOWEL", "VOW"], 4: ["EFFORT", "EFF"] }, orgel: { 4: ["CELESTE", "CEL"] },
-      sloja: { 4: ["HOLLOW", "HOLL"] }, stav: { 4: ["BARK", "BARK"] } };
+      sloja: { 4: ["HOLLOW", "HOLL"] }, stav: { 4: ["BARK", "BARK"] }, spektrummpe: { 4: ["WAVE", "WAVE"] } };
     const h = S.secret ? hemOf(S.secret) : null, egna = (h && EGNA[h.motor]) || {};
     document.querySelectorAll("#kbar .opt[data-m]").forEach((b) => {
       const m = +b.dataset.m, t = D.glid.targets[m - 1], [l, k] = egna[m] || (t ? [t.name, t.short] : ["OFF", "OFF"]);
@@ -773,7 +786,7 @@
   function onPreset(i) { S.preset = i; applyTheme(); }
   function step(d) {
     const m = motorNu() && MOT.find((x) => x.id === motorNu());
-    if (m && m.id === "puls") {   // KNAPPSATSEN: pilarna bläddrar bland de upplåsta trumseten
+    if (m && m.id === "rytm") {   // KNAPPSATSEN: pilarna bläddrar bland de upplåsta trumseten
       const lista = kpSet().filter((t) => S.kits.includes(t.kod)); if (!lista.length) return;
       const k = Math.max(0, lista.findIndex((t) => t.ljud === S.preset));
       kpValjSet(lista[(k + d + lista.length) % lista.length]); return;
@@ -1388,7 +1401,7 @@
   // ---------------------------------------------------------------- KNAPPSATSEN
   // En retro sifferknappsats (ui/knappsats.js), menyn: ENTER CODE. NUM LOCK växlar mellan att skriva en kod (lampan
   // lyser) och att spela. Kod + ENTER: ett trumsets kod låser upp det (första gången också KNAPPSATSEN, trummaskinen
-  // PULS); annars fel kod (felljud, knappsatsen skakar). Spelläget: siffrorna är trumljud, ENTER spelar och stoppar
+  // RYTM); annars fel kod (felljud, knappsatsen skakar). Spelläget: siffrorna är trumljud, ENTER spelar och stoppar
   // mönstret, + spelar in (slagen läggs på närmaste sextondel), - tömmer mönstret (två tryck), / och * ändrar tempot.
   const kpNu = () => kpSet().find((t) => t.ljud === S.preset) || null;
   const kpMonster = () => { const t = kpNu(); return t ? (S.trum[t.kod] || t.toner) : []; };
@@ -1402,7 +1415,7 @@
     if (KP.meddelande && KP.meddelande.till > performance.now()) { sc.lcd(...KP.meddelande.rader); return; }
     if (KP.lage === "kod") { sc.lcd("ENTER CODE", (KP.kod + "____").slice(0, 4).split("").join(" ")); return; }
     const t = kpNu(), lista = kpSet();
-    const r1 = ((KP.rec ? "REC " : "") + (t ? t.namn.toUpperCase() : "PULS")).padEnd(12).slice(0, 12) + String(Math.round(S.tempo)).padStart(4);
+    const r1 = ((KP.rec ? "REC " : "") + (t ? t.namn.toUpperCase() : "RYTM")).padEnd(12).slice(0, 12) + String(Math.round(S.tempo)).padStart(4);
     let r2;
     if (KP.spelar && S.m.step >= 0) {   // stegen: # där mönstret är nu, o där det finns slag
       const m = kpMonster(); r2 = Array.from({ length: 16 }, (_, i) => (i === S.m.step ? "#" : m.some((n) => n[0] === i) ? "o" : ".")).join("");
@@ -1525,6 +1538,7 @@
     if (h.id === "norrsken" && h.scen && typeof Norrsken !== "undefined") SCEN.norrsken = Norrsken.create(document.body, h.scen, "norrsken/");
     if (h.id === "nattag" && typeof Nattag !== "undefined") SCEN.nattag = Nattag.create(document.body);
     if (h.id === "analog" && typeof Analog !== "undefined") SCEN.analog = Analog.create(document.body, () => S.m.scope);
+    if (h.id === "spektrum" && D.spektrum && typeof Spektrum !== "undefined") SCEN.spektrum = Spektrum.create(document.body, D.spektrum, () => ({ tab: S.v.sptab, pos: S.m.mask ? S.m.wp : S.v.sppos }));   // tyst: rattens läge, annars ljudets
     if (h.id === "koren" && h.scen && typeof Kristall !== "undefined") SCEN.koren = Kristall.create($("#stage"), h.scen, "koren/", "koren");
     if (h.id === "orgel" && h.scen && typeof Kristall !== "undefined") SCEN.orgel = Kristall.create($("#stage"), h.scen, "orgel/", "orgel");
     if (h.id === "knappsatsen" && h.scen && typeof Knappsats !== "undefined") SCEN.knappsatsen = Knappsats.create($("#stage"), h.scen, "knappsats/");
@@ -1660,7 +1674,7 @@
   Bridge.on.preset = (i) => { if (i !== S.preset) { if (S.secret && !hemLjud(S.secret, i)) { lamnaHemlig(); buildMenu(); buildPanels(); } onPreset(i); } };
   Bridge.on.info = (m) => { if (m.midi) { S.midi = m.midi; buildFoot(); } };
   Bridge.on.meters = (m) => {
-    S.m.env = m.env; S.m.lfo = m.lfo; S.m.pk = m.pk; S.m.pl = m.pl ?? m.pk; S.m.pr = m.pr ?? m.pk; S.m.mask = m.mask; S.m.nc = m.nc; S.m.glid = m.glid || 0;
+    S.m.env = m.env; S.m.lfo = m.lfo; S.m.pk = m.pk; S.m.pl = m.pl ?? m.pk; S.m.pr = m.pr ?? m.pk; S.m.mask = m.mask; S.m.nc = m.nc; S.m.glid = m.glid || 0; S.m.wp = m.wp || 0;
     if (m.scope) S.m.scope = m.scope;
     S.m.fr = m.fr ?? -1; S.m.fm = m.fm || 0; S.m.an = m.an ?? -1;
     if ((m.step ?? -1) !== S.m.step) { S.m.step = m.step ?? -1; S.m.stepT = performance.now(); kpSteg(S.m.step); }

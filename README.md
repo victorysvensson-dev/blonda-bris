@@ -21,6 +21,18 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.23.0
+
+- **SPEKTRUM** (SECRET 10): ny hemlig patch med wavetable-synten SPEKTRUM (blonda-motor 0.12.0, MPE som de andra).
+  Åtta tabeller (GLAS, SÅG, PULS, FORMANT, KAM, SYNK, SPEKTRUM, DIGITAL) som vågorna glider genom med höljet, LFO:n,
+  hjulet och glidet (WAVE). Scenen är hela skärmen: vågformerna i blått bakom varandra in i djupet och ett ljusare
+  streck där tonen ligger i tabellen just nu (räknat ur samma deltoner som ljudet). Lås upp: C-E-G-B-D.
+- **KNAPPSATSEN:** ny trummaskin, RYTM, i stället för PULS: sex maskiner (808, 909, LinnDrum, 707, CR-78, SP-1200),
+  och varje trumset är en maskin: 1984 LinnDrum, 0909 909, 0707 707, 1982 808, 0303 djup 808, 1979 CR-78 (heter nu
+  Rytmbox), 1993 SP-1200, 1111 mjuk 808, 2020 lofi. Samma koder. Ny sida MACHINE med maskin, bitar, samplingsfrekvens
+  och drivning. Rattarna har samma namn som förut, så sparade projekt behåller dem.
+- ANALOG: tio nya ljud i ONE (blonda-motor 0.11.0).
+
 ## 1.22.6
 
 - **SJÖN:** ingen tunn linje mellan skogen och vattnet längre. Ytan med himmel och vatten har halv upplösning, så
@@ -77,7 +89,7 @@ På iPad och iPhone får allt plats utan att man skrollar, stående som liggande
 ## 1.22.0
 
 - **KNAPPSATSEN (SECRET 09):** en retro sifferknappsats i beige, grått och orange (renderad i Blender,
-  tools/knappsats.py), överst i menyn under ENTER CODE. Koden 1984 + ENTER låser upp trummaskinen PULS (blonda-motor);
+  tools/knappsats.py), överst i menyn under ENTER CODE. Koden 1984 + ENTER låser upp trummaskinen (PULS, från 1.23.0 RYTM, blonda-motor);
   fel kod ger ett felljud och knappsatsen skakar. Tangenterna klickar som en mekanisk knappsats (åtta olika klick).
   - NUM LOCK växlar mellan att skriva kod (lampan lyser) och att spela.
   - Spelläget: 1 KICK, 2 SNARE, 3 CLAP, 4 C.HAT, 5 O.HAT, 6 RIM, 7/8/9/. pukor, 0 BELL. ENTER spelar och stoppar

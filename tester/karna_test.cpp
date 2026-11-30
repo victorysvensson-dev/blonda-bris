@@ -160,7 +160,7 @@ int main() {
     {
         const CoreParams& cp = coreParams();
         for (int m = 1; m <= kNumMotorer; ++m) {
-            if (m == 6) continue;   // trummaskinen PULS har inget glid (trumljuden klingar ut av sig själva)
+            if (m == 6) continue;   // trummaskinen RYTM har inget glid (trumljuden klingar ut av sig själva)
             for (int mal = 1; mal <= 5; ++mal) {
                 if (m == 4 && mal == 4) continue;   // ONE-ljudet har sågvåg: PWM hörs bara på puls (testas i blonda-motor)
                 Core c, d2;
@@ -185,11 +185,11 @@ int main() {
     }
 #endif
 #if BRIS_MPE
-    // BRIS MPE: alla hemliga motorer (ORGEL, SLÖJA, STAV, ONE, KÖR MPE) har också uttryck per ton: fingrets slide går
+    // BRIS MPE: alla hemliga motorer (ORGEL, SLÖJA, STAV, ONE, KÖR, SPEKTRUM MPE) har också uttryck per ton: fingrets slide går
     // bara till dess ton, slide-målet (FILTER, VIBRATO ...) följer BRIS, och slide hörs
     {
         const CoreParams& cp = coreParams();
-        for (int m : {1, 2, 3, 4, 5}) {
+        for (int m : {1, 2, 3, 4, 5, 7}) {
             Core c; c.prepare(sr); c.loadPreset(kMotorer[m - 1].firstPreset + 1);
             c.setParam(cp.find("rvb"), 0);
             c.setGlid(1, 0);   // FILTER
@@ -206,7 +206,8 @@ int main() {
                 for (int i = 0; i < 6; ++i) { es[i] = a[i]; nn[i] = b[i]; }
             };
             if (m == 1) las((OrgelMotor*)nullptr); else if (m == 2) las((SlojaMotor*)nullptr);
-            else if (m == 3) las((StavMotor*)nullptr); else if (m == 4) las((OneMotor*)nullptr); else las((KorMotor*)nullptr);
+            else if (m == 3) las((StavMotor*)nullptr); else if (m == 4) las((OneMotor*)nullptr); else if (m == 5) las((KorMotor*)nullptr);
+            else las((SpektrumMotor*)nullptr);
             double s57 = -1, s64 = -1;
             for (int i = 0; i < 6; ++i) { if (nn[i] == 57) s57 = es[i]; if (nn[i] == 64) s64 = es[i]; }
             std::printf("%s MPE på skärmen: slide 57 = %.2f, 64 = %.2f\n", kMotorer[m - 1].id, s57, s64);
@@ -502,11 +503,11 @@ int main() {
         KRAV(tyst < 1e-3, "det klingar kvar efter bytet och släppet (%.5f)", tyst);
         std::printf("MOTORER: värsta cpu %.1f%% av realtid, byte: ut %.3f, ny %.3f, tyst %.1e\n", 100 * mcpu, efter, ny, tyst);
     }
-    // KNAPPSATSEN: trummaskinen PULS spelar mönstret (sextondelar) i tempot: fyra bastrummor och två virvlar per takt,
+    // KNAPPSATSEN: trummaskinen RYTM spelar mönstret (sextondelar) i tempot: fyra bastrummor och två virvlar per takt,
     // de låter, och efter stopp kommer inga fler slag
     {
         Core c; c.prepare(sr); c.loadPreset(kMotorer[5].firstPreset + 1); c.setTempo(120);
-        KRAV(c.motor() == 6, "KNAPPSATSEN: trumsetet väljer inte PULS (%d)", c.motor());
+        KRAV(c.motor() == 6, "KNAPPSATSEN: trumsetet väljer inte RYTM (%d)", c.motor());
         Pattern p; p.rate = 4;
         for (int st : {0, 4, 8, 12}) p.notes[p.count++] = {(uint8_t)st, 1, 36, 118};
         p.notes[p.count++] = {4, 1, 38, 100}; p.notes[p.count++] = {12, 1, 38, 100};
@@ -523,6 +524,21 @@ int main() {
         c.setPlaying(false); const uint32_t n1 = c.meters().noteCount;
         for (int b = 0; b < (int)(2.0 * sr / B); ++b) c.process(L.data(), R.data(), B);
         KRAV(c.meters().noteCount == n1, "KNAPPSATSEN: det kommer slag efter stopp");
+    }
+    // SPEKTRUM: läget i tabellen kommer fram till scenen (mätaren wpos), och höljet flyttar det medan tonen klingar
+    {
+        const CoreParams& cp = coreParams();
+        Core c; c.prepare(sr); c.loadPreset(kMotorer[6].firstPreset + 1);
+        KRAV(c.motor() == 7, "SPEKTRUM: ljudet väljer inte motorn (%d)", c.motor());
+        c.setParam(cp.find("sppos"), 0.6); c.setParam(cp.find("sppenv"), 0); c.setParam(cp.find("spplfo"), 0);
+        c.noteOn(60, 100);
+        for (int b = 0; b < 20; ++b) c.process(L.data(), R.data(), B);
+        const float p1 = c.meters().wpos;
+        c.setParam(cp.find("sppos"), 0.1); c.setParam(cp.find("sppenv"), 0.5); c.noteOn(64, 100);
+        c.process(L.data(), R.data(), B);
+        const float p2 = c.meters().wpos;
+        std::printf("SPEKTRUM: läget %.3f, med höljet %.3f\n", p1, p2);
+        KRAV(std::fabs(p1 - 0.6f) < 1e-4f && p2 > 0.11f && p2 < 0.61f, "SPEKTRUM: läget når inte scenen (%.3f, %.3f)", p1, p2);
     }
     std::printf("snitt cpu %.1f%% av realtid (en kärna)\n", 100 * tot / tsec);
     std::printf(fel ? "%d FEL\n" : "ALLT OK\n", fel);
