@@ -908,6 +908,16 @@ private:
             chMode_ = mode; chZone_ = zon; chBank_ = std::max(0, std::min(kNumBanker - 1, (int)val_[iChBank_]));
             chScale_ = (int)val_[iChScale_]; chStrum_ = val_[iChStrum_]; chDir_ = (int)val_[iChDir_];
             chInv_ = (int)val_[iChInv_]; chOct_ = (int)val_[iChOct_]; ch7_ = val_[iCh7_] > 0.5;
+            // FOLLOW i NOTE med en vald skala: resten av tangenterna följer skalan direkt (i de andra lägena följer de
+            // ackordet som spelas, se ackordPa). Bara när läget eller skalan byts, så PADS kan styra däremellan.
+            const int sk = (chMode_ == 1 && chScale_ > 0) ? chScale_ : 0;
+            if (sk != chSkalaFoljd_) {
+                chSkalaFoljd_ = sk;
+                if (sk > 0) {
+                    const int root = (sk - 1) % 12, sc = sk <= 12 ? 0x5AD : 0xAB5;   // ren moll / dur
+                    fRoot_ = root; fMask_ = ((sc << root) | (sc >> (12 - root))) & 0xFFF;
+                }
+            }
         }
     }
 
@@ -980,6 +990,7 @@ private:
     // CHORDS
     int iChMode_ = -1, iChBank_ = -1, iChScale_ = -1, iChStrum_ = -1, iChDir_ = -1, iChInv_ = -1, iChOct_ = -1, iCh7_ = -1, iChZone_ = -1;
     int chMode_ = 0, chBank_ = 0, chScale_ = 0, chDir_ = 0, chInv_ = 0, chOct_ = 0, chZone_ = 53;
+    int chSkalaFoljd_ = 0;   // skalan som FOLLOW senast fick från CHORDS NOTE (0 = ingen)
     double chStrum_ = 35.0;
     bool ch7_ = false, chRec_ = false, chAlt_ = false;
     uint32_t chRng_ = 0x92d68ca2u;

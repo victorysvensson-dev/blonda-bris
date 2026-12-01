@@ -127,7 +127,7 @@ const Nattag = (() => {
     const cv = document.createElement("canvas"); cv.id = "nattag"; cv.className = "himmel";
     parent.prepend(cv);   // först i body: appen ritas ovanpå
     const gl = cv.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: false });
-    let prog = null, u = {}, buf = null, aktiv = false, lugn = 0;
+    let prog = null, u = {}, buf = null, aktiv = false, lugn = 0, anslagen = 0;
     const t0 = performance.now(), P = new Float32Array(MAX * 4), C = new Float32Array(MAX * 3); let n = 0, pos = 0;
     if (gl) {
       try {
@@ -167,6 +167,7 @@ const Nattag = (() => {
         const t = Math.min(1, Math.max(0, (nt - 36) / 60)), a = [1.0, 0.6, 0.24], b = [1.0, 0.86, 0.66], c = [0.68, 0.8, 1.0];
         const k = t < 0.5 ? a.map((v, i) => v + (b[i] - v) * t * 2) : b.map((v, i) => v + (c[i] - v) * (t - 0.5) * 2);
         ljus(0.3 + 0.5 * f, Math.random() * 0.85, 1.0, k.map((v, i) => v * 0.7 + (farg[i] / 255) * 0.3));
+        anslagen++;
       },
       tick() {
         if (!aktiv) return;
@@ -174,14 +175,15 @@ const Nattag = (() => {
         if (t > lugn) { if (lugn > 0) ljus(0.44 + Math.random() * 0.1, 0.6 + Math.random() * 0.4, 0.5, [1.0, 0.8, 0.55]); lugn = t + 2 + Math.random() * 4; }
         rita();
       },
-      // tester: medelljuset (0..255), hur varmt det är (röd minus blå) och hur många ljus som syns
+      // tester: medelljuset (0..255), hur varmt det är (röd minus blå), hur många ljus som syns och hur många toner
+      // som har blivit ljus (de svaga ljusen långt bort kommer och går av sig själva, så de räknas inte där)
       matt() {
         rita(); if (!gl || !prog) return null;
         const w = cv.width, h = cv.height, px = new Uint8Array(w * h * 4);
         gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
         let ljus = 0, varm = 0, k = 0;
         for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const i = (y * w + x) * 4; ljus += (px[i] + px[i + 1] + px[i + 2]) / 3; varm += px[i] - px[i + 2]; k++; }
-        return { ljus: ljus / Math.max(1, k), varm: varm / Math.max(1, k), ljusen: synliga() };
+        return { ljus: ljus / Math.max(1, k), varm: varm / Math.max(1, k), ljusen: synliga(), anslag: anslagen };
       },
       klar() { return !!(gl && prog); },
     };

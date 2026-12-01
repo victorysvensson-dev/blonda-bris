@@ -781,13 +781,15 @@
     steg("bank", "BANK", "chbank", 0, 7); steg("skala", "SCALE", "chscale", 0, 24);
     const sju = el("button", "opt sju", "<i></i>7TH"); sju.onclick = () => { gesture("ch7", true); setParam("ch7", S.v.ch7 > 0.5 ? 0 : 1, true); gesture("ch7", false); updChords(); }; rad.append(sju);
     const rec = el("button", "opt crec", "<i></i>REC"); rec.onclick = () => chRec(!S.ch.rec); rad.append(rec);
+    // FOLLOW: resten av tangenterna följer ackordet som spelas (NOTE: den valda skalan), samma som i PADS
+    const fol = el("button", "opt cfol", "<i></i>FOLLOW"); fol.onclick = () => { setFollow(!S.pads.follow); updChords(); }; rad.append(fol);
     steg("strum", "STRUM", "chstrum", 0, 240, 15);
     const dir = el("button", "opt cdir", "<i></i>"); rad.append(dir);
     dir.onclick = () => { const v = ((S.v.chdir | 0) + 1) % 4; gesture("chdir", true); setParam("chdir", v, true); gesture("chdir", false); updChords(); };
     steg("inv", "INV", "chinv", -2, 2); steg("okt", "OCT", "choct", -2, 2); steg("zon", "ZONE", "chzone", 17, 89, 12);
     const grid = el("div", "cgrid");
     for (let k = 0; k < 24; k++) {
-      const c = el("button", "cell", '<span class="tn"></span><span class="ak"></span>'); c.dataset.k = k;
+      const c = el("button", "cell", '<span class="tn"></span><span class="ak"></span><span class="nl"></span>'); c.dataset.k = k;
       c.addEventListener("pointerdown", (e) => {
         e.preventDefault(); ensureAudio();
         if (S.ch.rec) { chArm(k); return; }
@@ -815,14 +817,18 @@
     satt(".zon", tonNamn(z) + "–" + tonNamn(z + 23));
     o.querySelector(".sju").classList.toggle("on", S.v.ch7 > 0.5);
     o.querySelector(".crec").classList.toggle("on", S.ch.rec);
+    o.querySelector(".cfol").classList.toggle("on", S.pads.follow);
     o.querySelector(".cdir").innerHTML = "<i></i>" + CH_DIR[S.v.chdir | 0];
     o.classList.toggle("av", m === 0); o.classList.toggle("recording", S.ch.rec);
     o.querySelectorAll(".cell").forEach((c) => {
       const k = +c.dataset.k, namn = chNamn(k);
       c.querySelector(".tn").textContent = tonNamn(z + k);
-      c.querySelector(".ak").textContent = S.ch.armed === k ? (S.ch.fangat.length ? ackordNamn(S.ch.fangat) : "PLAY A CHORD") : (namn || (m === 4 ? "EMPTY" : ""));
+      const rec = S.ch.armed === k, f = S.ch.fangat;
+      c.querySelector(".ak").textContent = rec ? (f.length ? ackordNamn(f) : "PLAY A CHORD") : (namn || (m === 4 ? "EMPTY" : ""));
+      c.querySelector(".nl").textContent = rec && f.length ? f.slice().sort((a, b) => a - b).map(tonNamn).join(" ") : "";
+      c.classList.toggle("vantar", rec && !f.length);
       c.classList.toggle("svart", [1, 3, 6, 8, 10].includes((z + k) % 12));
-      c.classList.toggle("on", S.ch.spelar === k || (S.m.keys && ((S.m.keys[(z + k) >> 5] >>> ((z + k) & 31)) & 1) === 1));
+      c.classList.toggle("on", !S.ch.rec && (S.ch.spelar === k || (S.m.keys && ((S.m.keys[(z + k) >> 5] >>> ((z + k) & 31)) & 1) === 1)));   // under REC tänds bara rutan som spelar in
       c.classList.toggle("armed", S.ch.armed === k);
       c.classList.toggle("tom", !namn && S.ch.armed !== k);
     });

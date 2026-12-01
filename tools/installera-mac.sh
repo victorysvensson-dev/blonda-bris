@@ -16,5 +16,11 @@ ditto -x -k "$T/app.zip" /Applications/
 xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"BLONDA BRIS.component" ~/Library/Audio/Plug-Ins/VST3/"BLONDA BRIS.vst3" /Applications/"BLONDA BRIS.app" 2>/dev/null || true
 killall -9 AudioComponentRegistrar 2>/dev/null || true
 rm -rf "$T"
+V=$(defaults read ~/Library/Audio/Plug-Ins/VST3/"BLONDA BRIS.vst3"/Contents/Info CFBundleShortVersionString 2>/dev/null || echo "?")
+echo "Installerat: BLONDA BRIS $V (AU, VST3 och appen)"
+# en gammal kopia i /Library (för alla användare) kan laddas i stället för den nya
+for f in /Library/Audio/Plug-Ins/Components/"BLONDA BRIS.component" /Library/Audio/Plug-Ins/VST3/"BLONDA BRIS.vst3"; do
+  [ -e "$f" ] && echo "OBS: en äldre kopia ligger i $f ($(defaults read "$f/Contents/Info" CFBundleShortVersionString 2>/dev/null)). Ta bort den så att Live/Logic laddar den nya."
+done
 echo "Kontrollerar AU-pluggen (som Logic gör) ..."
 if auval -v aumu Bris Blnd 2>&1 | grep -q "AU VALIDATION SUCCEEDED"; then echo "Klart: BLONDA BRIS finns i Logic (Instrument > AU Instruments > BLONDA), som VST3 och i Program."; else echo "AU-kontrollen gick inte igenom – kör: auval -v aumu Bris Blnd"; fi

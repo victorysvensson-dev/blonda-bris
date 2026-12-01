@@ -21,6 +21,13 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.28.3
+
+- CHORDS: FOLLOW (samma som i PADS) gör att resten av pianot följer ackordet som spelas, och i NOTE den valda skalan
+  direkt (A MINOR: F# blir G). Tangenterna utanför skalan visas som förut för PADS.
+- CHORDS REC ser lugnare ut: bara rutan som spelar in syns (andas i växtens färg), resten tonas ner, REC är en fylld
+  knapp, och rutan visar ackordets namn och tonerna medan man spelar.
+
 ## 1.28.2
 
 - CHORDS OWN: REC väljer nu den första tomma rutan direkt (den blinkar och säger PLAY A CHORD), så det räcker att

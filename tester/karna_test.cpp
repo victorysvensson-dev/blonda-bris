@@ -669,6 +669,19 @@ int main() {
         KRAV(s1 == 1 && s2 == 5, "CHORDS: strum (%d -> %d)", s1, s2);
         KRAV(moll == fm && dur == fdur && eg == egv && tom == tomv, "CHORDS: SPLIT eller OWN spelar fel");
         KRAV(vrec == 1 && recInget && arpSlag >= 4, "CHORDS: REC eller ARP (%d %d %d)", vrec, recInget, arpSlag);
+        // FOLLOW: utanför zonen följer tangenterna skalan (NOTE, A-moll) eller ackordet som spelas (PALETTE, Cmaj9 = C-dur)
+        auto f1 = ny(1); f1->setParam(cp.find("chscale"), 10); f1->setFollow(true);
+        f1->noteOn(42, 100); f1->noteOn(37, 100); kor(*f1, 0.02);
+        const auto fn = klingar(*f1);
+        auto f0 = ny(1); f0->setParam(cp.find("chscale"), 10);   // FOLLOW av: tangenterna som de är
+        f0->noteOn(42, 100); kor(*f0, 0.02);
+        const auto fa = klingar(*f0);
+        auto f2 = ny(2); f2->setFollow(true); f2->noteOn(53, 100); kor(*f2, 0.02); f2->noteOn(49, 100); kor(*f2, 0.02);
+        const auto fp = klingar(*f2);
+        std::printf("CHORDS FOLLOW: NOTE Am 42,37 -> %s, av -> %s, PALETTE Cmaj9 + 49 -> %s\n", str(fn).c_str(), str(fa).c_str(), str(fp).c_str());
+        KRAV(str(fn) == "38 43 " && f1->meters().followRoot == 9, "CHORDS FOLLOW i NOTE följer inte skalan (%s)", str(fn).c_str());
+        KRAV(str(fa) == "42 ", "CHORDS utan FOLLOW ändrar tonen (%s)", str(fa).c_str());
+        KRAV(std::count(fp.begin(), fp.end(), 50) == 1 && std::count(fp.begin(), fp.end(), 49) == 0, "CHORDS FOLLOW följer inte ackordet (%s)", str(fp).c_str());
     }
     // MOD Advanced: modulationsmatrisen finns i kärnan (BRIS och BRIS MPE), en kabel LFO 2 -> CUTOFF hörs, mängd 0 = som förut
     {
