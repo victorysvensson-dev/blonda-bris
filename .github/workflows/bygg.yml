@@ -231,13 +231,13 @@ jobs:
           if-no-files-found: ignore
 
   # ------------------------------------------------------------------ TestFlight (iPad/iPhone)
-  # När allt ovan är grönt på main går BRIS till TestFlight av sig själv (den interna gruppen "BLONDA" får nya byggen
+  # När linux och mac är gröna på main går BRIS till TestFlight av sig själv (den interna gruppen "BLONDA" får nya byggen
   # automatiskt), som SEQ.3. Kräver App Store Connect-nyckeln i repots secrets ASC_KEY_ID, ASC_ISSUER_ID och ASC_KEY_P8
   # (samma nyckel som SEQ.3, rollen Admin). Signeringen görs per körning: ett nytt distributionscertifikat och två
   # App Store-profiler (appen och AUv3-tillägget), som tas bort igen på slutet (tools/asc.py). Byggnumret är datum och
   # tid (ÅÅÅÅMMDDTTMM), så varje körning blir ett nytt bygge. Utan nyckeln görs bara ett osignerat arkiv med iOS 26-SDK.
   testflight:
-    needs: [linux, mac, ios]
+    needs: [linux, mac]   # gör själv ett fullständigt iOS-arkiv (macOS 26); ios-jobbet (simulatorn) körs bredvid och stoppar inte
     if: github.ref == 'refs/heads/main'
     runs-on: macos-26   # App Store Connect tar bara emot appar byggda med iOS 26-SDK eller senare
     timeout-minutes: 60
