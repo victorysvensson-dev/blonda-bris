@@ -849,6 +849,12 @@ with sync_playwright() as p:
     k4 = pg.evaluate("[__bris.S.v.m1s, __bris.S.v.m1d, __bris.S.v.m1a]")
     krav(e3["k"] == "env3" and e3["ttl"] == "ENV 3" and e3["n"] == 4 and k4 == [5, 3, 0.5], f"MOD: ENV 3 ställs till vänster och kan gå till PITCH ({e3}, {k4})")
     pg.evaluate("__bris.patch.taBort(1)")
+    # Advanced öppet och byte till FX (och tillbaka): kablarna försvinner, blomman och FX syns, Advanced finns kvar på MOD
+    pg.evaluate("__bris.tab('fx')"); pg.wait_for_timeout(300)
+    fxv = pg.evaluate("({ adv: document.getElementById('app').classList.contains('adv'), pa: getComputedStyle(document.querySelector('#patch')).display, fl: getComputedStyle(document.querySelector('#fFront')).display, kedja: document.querySelectorAll('.fxrad').length })")
+    pg.evaluate("__bris.tab('mod')"); pg.wait_for_timeout(300)
+    tlb = pg.evaluate("({ adv: document.getElementById('app').classList.contains('adv'), pa: getComputedStyle(document.querySelector('#patch')).display })")
+    krav(not fxv["adv"] and fxv["pa"] == "none" and fxv["fl"] != "none" and fxv["kedja"] >= 3 and tlb["adv"] and tlb["pa"] == "block", f"MOD: Advanced följer inte med till FX ({fxv}, {tlb})")
     pg.click(".matris .hidb"); pg.wait_for_timeout(300)
     av1 = pg.evaluate("({ fl: getComputedStyle(document.querySelector('#fFront')).display, pa: getComputedStyle(document.querySelector('#patch')).display })")
     krav(av0["fl"] == "none" and av0["pa"] == "block" and av0["n"] == 8, f"MOD: ADVANCED visar kablarna i stället för blomman ({av0})")

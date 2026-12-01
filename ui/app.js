@@ -521,10 +521,11 @@
     waveCv = null;
     if (pg.wave) { const ww = el("div", "wave-wrap"); waveCv = el("canvas", "wave"); ww.append(waveCv); L.append(ww); waveType = pg.wave; }
     bandEls.length = 0;
-    if (pg.fx) { buildFx(L, Rt); buildFsw(pg); document.querySelectorAll("#tabs button, #tabs2 button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab)); return; }
-    const adv = pg.id === "mod" && !motorNu() && S.adv;   // MOD Advanced: LFO 2 och ENV 3 till vänster, kablarna till höger
+    // MOD Advanced: källorna till vänster, kablarna till höger. Slås av för alla andra flikar (även FX, som byggs nedan)
+    const adv = pg.id === "mod" && !motorNu() && S.adv;
     document.getElementById("app").classList.toggle("adv", adv);
     if (patch) patch.visa(adv);
+    if (pg.fx) { buildFx(L, Rt); buildFsw(pg); document.querySelectorAll("#tabs button, #tabs2 button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab)); return; }
     if (adv) { byggAdvanced(L, Rt, pg); document.querySelectorAll("#tabs button, #tabs2 button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab)); return; }
     let vy = pg.hid && S.hid ? { ...pg, ...pg.hid, pre: pg.hid.pre || [] } : pg;   // MOOD: dolda rattar
     if (pg.id === "play" && S.secret === "kassett")                                 // KASSETTEN: bandet till höger
