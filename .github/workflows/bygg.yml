@@ -175,6 +175,23 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd-mpe CODE_SIGNING_ALLOWED=NO build 2>&1 \
             | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | head -40
           find build-ios-mpe dd-mpe -name "BLONDA BRIS MPE.app" | grep -q . || { echo "BLONDA BRIS MPE.app saknas"; exit 1; }
+      - name: Arkiv för TestFlight (osignerat, som tools/testflight.sh)
+        run: |
+          set -o pipefail
+          cmake -B build-ios-tf -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DBRIS_BUILD=202601010000 > /dev/null
+          xcodebuild -project build-ios-tf/BLONDA_BRIS.xcodeproj -scheme BlondaBris_Standalone -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath tf.xcarchive CODE_SIGNING_ALLOWED=NO archive 2>&1 \
+            | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" | head -40
+          APP="tf.xcarchive/Products/Applications/BLONDA BRIS.app"
+          [ -d "$APP" ] || { echo "arkivet är inget app-arkiv:"; find tf.xcarchive -maxdepth 4 | head -30; exit 1; }
+          ls "$APP/PlugIns" | grep -q appex || { echo "AUv3-tillägget saknas i appen"; exit 1; }
+          P() { /usr/libexec/PlistBuddy -c "Print :$1" "$2"; }
+          echo "app: $(P CFBundleShortVersionString "$APP/Info.plist") ($(P CFBundleVersion "$APP/Info.plist")), kryptering: $(P ITSAppUsesNonExemptEncryption "$APP/Info.plist")"
+          X=$(ls -d "$APP"/PlugIns/*.appex | head -1)
+          echo "auv3: $(P CFBundleIdentifier "$X/Info.plist") $(P CFBundleShortVersionString "$X/Info.plist") ($(P CFBundleVersion "$X/Info.plist"))"
+          [ "$(P CFBundleVersion "$APP/Info.plist")" = 202601010000 ] && [ "$(P CFBundleVersion "$X/Info.plist")" = 202601010000 ] || { echo "byggnumret följer inte med"; exit 1; }
+          [ "$(P ITSAppUsesNonExemptEncryption "$APP/Info.plist")" = false ] || { echo "krypteringsnyckeln saknas"; exit 1; }
+          ls "$APP" | grep -iq "assets.car" || echo "OBS: ingen Assets.car (ikonerna)"
       - name: Kör i simulatorn och ta skärmdumpar
         continue-on-error: true
         timeout-minutes: 28

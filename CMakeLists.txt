@@ -31,6 +31,14 @@ else()
 endif()
 
 set(BRIS_TEAM "" CACHE STRING "Apples utvecklar-team-id för signering (tomt = osignerat)")
+# Byggnummer (CFBundleVersion). TestFlight kräver ett nytt, högre nummer för varje uppladdning: tools/testflight.sh
+# sätter datum och tid (ÅÅÅÅMMDDTTMM). Tomt = samma som versionen.
+set(BRIS_BUILD "" CACHE STRING "Byggnummer för App Store/TestFlight (tomt = versionen)")
+if(BRIS_BUILD STREQUAL "")
+    set(BRIS_BUILD_NR "${BRIS_VERSION}")
+else()
+    set(BRIS_BUILD_NR "${BRIS_BUILD}")
+endif()
 
 # BLONDA BRIS MPE: samma projekt och gränssnitt, motorn BRIS MPE (egen böj, slide och tryck per ton).
 # En egen app/plugg bredvid BRIS (eget namn, bundle-id och pluggkod).   cmake -B build-mpe -DBRIS_MPE=ON ...
@@ -73,6 +81,9 @@ juce_add_plugin(BlondaBris
     IPAD_SCREEN_ORIENTATIONS UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
     TARGETED_DEVICE_FAMILY "1,2"
     DEVELOPMENT_TEAM_ID "${BRIS_TEAM}"
+    BUILD_VERSION "${BRIS_BUILD_NR}"
+    # ingen egen kryptering: TestFlight/App Store frågar då inte om exportregler vid varje uppladdning
+    PLIST_TO_MERGE "<plist><dict><key>ITSAppUsesNonExemptEncryption</key><false/></dict></plist>"
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
 target_sources(BlondaBris PRIVATE plugin/PluginProcessor.cpp plugin/PluginEditor.cpp)
@@ -94,6 +105,8 @@ juce_add_binary_data(BrisUi SOURCES
     ui/blommor/smaragd.webp ui/blommor/guld.webp ui/blommor/blaiiris.webp ui/blommor/magenta.webp
     ui/blommor/smaragd_fram.webp ui/blommor/guld_fram.webp ui/blommor/blaiiris_fram.webp ui/blommor/magenta_fram.webp)
 set_target_properties(BrisUi PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# Arkiv för App Store/TestFlight (Xcode): bara appen (med AUv3-tillägget) ska in, inte de statiska biblioteken
+set_target_properties(BlondaBris BrisUi PROPERTIES XCODE_ATTRIBUTE_SKIP_INSTALL YES)
 
 target_include_directories(BlondaBris SYSTEM PRIVATE External/blonda-motor/include External/blonda-motor/motorer)
 target_include_directories(BlondaBris PRIVATE core)

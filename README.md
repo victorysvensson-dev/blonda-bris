@@ -495,6 +495,17 @@ BRIS MPE exakt som BRIS. iPad först:
 curl -sL https://raw.githubusercontent.com/victorysvensson-dev/blonda-bris/main/tools/ios-installera.sh | bash -s xcode mpe
 ```
 
+## TestFlight (iPad/iPhone)
+
+```sh
+curl -sL https://raw.githubusercontent.com/victorysvensson-dev/blonda-bris/main/tools/testflight.sh | bash
+```
+
+Körs på Macen (Xcode med Apple-ID:t som har utvecklarkontot). Bygger app + AUv3, signerar för App Store och laddar upp
+till TestFlight med datum och tid som byggnummer. Appen måste finnas i App Store Connect (paket-id `se.blonda.bris`;
+`... | bash -s mpe` för BLONDA BRIS MPE, `se.blonda.brismpe`). CI gör samma arkiv osignerat och kontrollerar att det är
+ett app-arkiv med AUv3, byggnummer och krypteringsdeklaration.
+
 ## Installera på Macen
 
 ```sh
