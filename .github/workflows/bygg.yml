@@ -290,14 +290,15 @@ jobs:
             PX=$(python3 -c "import json;print(next(p['namn'] for p in json.load(open('$S/ids.json'))['profiler'] if p['del']=='auv3'))")
             cmake -B build-tf -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DBRIS_BUILD=$BUILD -DBRIS_TEAM=369Y338GQN \
               "-DBRIS_PROFIL_APP=$PA" "-DBRIS_PROFIL_AUV3=$PX" > /dev/null
-            SIGN="OTHER_CODE_SIGN_FLAGS=--keychain $RUNNER_TEMP/ci.keychain-db"
+            SIGN="OTHER_CODE_SIGN_FLAGS=--keychain $RUNNER_TEMP/ci.keychain-db"; TEAM="DEVELOPMENT_TEAM=369Y338GQN"
           else
+            TEAM=""
             cmake -B build-tf -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DBRIS_BUILD=$BUILD > /dev/null
             SIGN="CODE_SIGNING_ALLOWED=NO"
           fi
           set -o pipefail
           xcodebuild -project build-tf/BLONDA_BRIS.xcodeproj -scheme BlondaBris_Standalone -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath tf.xcarchive "$SIGN" archive > archive.log 2>&1 \
+            -destination 'generic/platform=iOS' -archivePath tf.xcarchive "$SIGN" $TEAM archive > archive.log 2>&1 \
             || { tail -40 archive.log; grep -E "error:" archive.log | sort -u | head -20 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
           tail -2 archive.log
           APP="tf.xcarchive/Products/Applications/BLONDA BRIS.app"

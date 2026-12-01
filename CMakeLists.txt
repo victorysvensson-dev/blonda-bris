@@ -96,6 +96,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT BRIS_PROFIL_APP STREQUAL "")
         list(GET par 1 profil)
         set_target_properties(${mal} PROPERTIES
             XCODE_ATTRIBUTE_CODE_SIGN_STYLE Manual
+            XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${BRIS_TEAM}"
             XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "Apple Distribution"
             XCODE_ATTRIBUTE_PROVISIONING_PROFILE_SPECIFIER "${profil}")
     endforeach()
