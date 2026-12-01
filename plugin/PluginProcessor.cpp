@@ -17,13 +17,13 @@ juce::String valueText(const juce::String& id, float v) {
     if (id == "lwave") return kLwave[juce::jlimit(0, 4, iv)];
     if (id == "uniint") return (iv > 0 ? "+" : "") + juce::String(iv) + " st";
     if (id == "bendr") return juce::String(iv) + " st";
-    if (id == "voices") { static const char* v[] = {"Standard", "8", "12"}; return v[juce::jlimit(0, 2, iv)]; }
+    if (id == "voices") { static const char* vn[] = {"Standard", "8", "12"}; return vn[juce::jlimit(0, 2, iv)]; }
     if (id == "whold") return iv ? "Return" : "Hold";
     // MOD Advanced: kablarnas källor och mål, LFO 2:s form
     if (id.length() == 3 && id[0] == 'm' && juce::CharacterFunctions::isDigit(id[1]) && (id[2] == 's' || id[2] == 'd')) {
         static const char* src[] = {"Off", "LFO 1", "LFO 2", "Env 1", "Env 2", "Env 3", "Velocity", "Wheel", "Aftertouch", "Key", "Random"};
-        static const char* dst[] = {"Off", "Cutoff", "Resonance"};
-        return id[2] == 's' ? src[juce::jlimit(0, 10, iv)] : dst[juce::jlimit(0, 2, iv)];
+        static const char* dst[] = {"Off", "Cutoff", "Resonance", "Pitch", "PWM", "Sub", "Volume", "Pan", "Env 1"};
+        return id[2] == 's' ? src[juce::jlimit(0, 10, iv)] : dst[juce::jlimit(0, 8, iv)];
     }
     if (id.length() == 3 && id[0] == 'm' && juce::CharacterFunctions::isDigit(id[1]) && id[2] == 'a') return (v > 0 ? "+" : "") + juce::String(juce::roundToInt(v * 100.0f)) + " %";
     if (id == "l2wave") { static const char* w[] = {"Sine", "Triangle", "Ramp Up", "Ramp Down", "Square", "S&H"}; return w[juce::jlimit(0, 5, iv)]; }

@@ -410,4 +410,24 @@ html.still .logo.lyssnar span { animation: none; color: var(--a); }
   font: inherit; letter-spacing: inherit; padding: 4px 0; min-width: 0; text-overflow: ellipsis; cursor: pointer; }
 .matris .slot .amt { width: 100%; accent-color: var(--a); }
 .matris .slot .av { text-align: right; font-variant-numeric: tabular-nums; }
-.adv #left .kbox + .kbox { margin-top: 22px; }
+.adv #left .advval { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 4px 0 18px; }
+.adv #left .advval .opt { font-size: 10px; letter-spacing: .22em; }
+.matris .slots { overflow-y: auto; max-height: calc(100vh - 250px); }
+/* låga fönster (AUv3 liggande): ingen bild till vänster, tätare rader, listan rullar */
+/* Advanced: tätare till vänster (en rad val, form och rattar), så att allt får plats ovanför raden under tangenterna */
+.adv #left .advval { gap: 6px 16px; }
+.adv #left .advval .opt, .adv #left .kbox .pre .opt { font-size: 9.5px; letter-spacing: .16em; }
+.adv #left .kbox .ttl { margin-bottom: 12px; }
+.adv #left .kbox .pre { margin-bottom: 14px; }
+.adv #left .kbox .pre .choice { gap: 6px 16px; }
+@media (max-height: 800px) { .adv #left canvas.wave { height: 60px; } .adv #left .advval { margin: 0 0 10px; } .adv #left .browser > .ttl { margin-bottom: 12px; } }
+@media (max-height: 520px) {
+  .adv #left .wave-wrap, .adv #left .browser { display: none; }
+  .adv #left .advval { margin: 0 0 4px; gap: 2px 10px; }
+  .adv #left .advval .opt, .adv #left .kbox .pre .opt { font-size: 9px; letter-spacing: .12em; }
+  .adv #left .kbox .pre .choice { gap: 2px 10px; }
+  .adv #left .kbox > .ttl { display: none; }
+  .adv #left .browser .row { margin-top: 2px; }
+  .matris .slots { gap: 2px; max-height: calc(100vh - 190px); }
+  .matris .slot select { padding: 1px 0; }
+}

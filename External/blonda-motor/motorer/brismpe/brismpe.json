@@ -365,7 +365,7 @@
    "id": "m1d",
    "name": "Mod 1 Target",
    "min": 0,
-   "max": 2,
+   "max": 8,
    "default": 0,
    "integer": true
   },
@@ -389,7 +389,7 @@
    "id": "m2d",
    "name": "Mod 2 Target",
    "min": 0,
-   "max": 2,
+   "max": 8,
    "default": 0,
    "integer": true
   },
@@ -413,7 +413,7 @@
    "id": "m3d",
    "name": "Mod 3 Target",
    "min": 0,
-   "max": 2,
+   "max": 8,
    "default": 0,
    "integer": true
   },
@@ -437,7 +437,7 @@
    "id": "m4d",
    "name": "Mod 4 Target",
    "min": 0,
-   "max": 2,
+   "max": 8,
    "default": 0,
    "integer": true
   },
@@ -461,7 +461,7 @@
    "id": "m5d",
    "name": "Mod 5 Target",
    "min": 0,
-   "max": 2,
+   "max": 8,
    "default": 0,
    "integer": true
   },
@@ -485,7 +485,7 @@
    "id": "m6d",
    "name": "Mod 6 Target",
    "min": 0,
-   "max": 2,
+   "max": 8,
    "default": 0,
    "integer": true
   },
@@ -509,7 +509,7 @@
    "id": "m7d",
    "name": "Mod 7 Target",
    "min": 0,
-   "max": 2,
+   "max": 8,
    "default": 0,
    "integer": true
   },
@@ -533,7 +533,7 @@
    "id": "m8d",
    "name": "Mod 8 Target",
    "min": 0,
-   "max": 2,
+   "max": 8,
    "default": 0,
    "integer": true
   },
@@ -2421,7 +2421,13 @@
   "targets": [
    "OFF",
    "CUTOFF",
-   "RESONANCE"
+   "RESONANCE",
+   "PITCH",
+   "PWM",
+   "SUB",
+   "VOLUME",
+   "PAN",
+   "ENV 1"
   ],
   "slots": 8
  }

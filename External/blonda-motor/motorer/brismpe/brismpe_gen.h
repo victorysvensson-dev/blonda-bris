@@ -855,15 +855,13 @@ struct BrisMpeDsp {
         double m_kk = 0.0, m_kkv = 0.0, m_l2r = 0.0, m_l2raw = 0.0, m_l2w = 0.0, m_lG = 0.0, m_lG2 = 0.0, m_lG4 = 0.0;
         double m_lSg = 0.0, m_lav = 0.0, m_lb1 = 0.0, m_lb2 = 0.0, m_lb3 = 0.0, m_lb4 = 0.0, m_lcv = 0.0, m_lfo = 0.0;
         double m_lfo2 = 0.0, m_lg = 0.0, m_lr = 0.0, m_lrE = 0.0, m_lraw = 0.0, m_lu = 0.0, m_lw = 0.0, m_ly1 = 0.0;
-        double m_ly2 = 0.0, m_ly3 = 0.0, m_ly4 = 0.0, m_ly4e = 0.0, m_mask = 0.0, m_mc1 = 0.0, m_mc10 = 0.0, m_mc2 = 0.0;
-        double m_mc3 = 0.0, m_mc4 = 0.0, m_mc5 = 0.0, m_mc6 = 0.0, m_mc7 = 0.0, m_mc8 = 0.0, m_mc9 = 0.0, m_mcG = 0.0;
-        double m_mcv = 0.0, m_md = 0.0, m_me = 0.0, m_mon = 0.0, m_mr1 = 0.0, m_mr10 = 0.0, m_mr2 = 0.0, m_mr3 = 0.0;
-        double m_mr4 = 0.0, m_mr5 = 0.0, m_mr6 = 0.0, m_mr7 = 0.0, m_mr8 = 0.0, m_mr9 = 0.0, m_mrG = 0.0, m_mrv = 0.0;
+        double m_ly2 = 0.0, m_ly3 = 0.0, m_ly4 = 0.0, m_ly4e = 0.0, m_mask = 0.0, m_md = 0.0, m_mdc = 0.0, m_me = 0.0;
         double m_mz = 0.0, m_oL = 0.0, m_oR = 0.0, m_osc = 0.0, m_pn = 0.0, m_pul = 0.0, m_pwmv = 0.0, m_pwv = 0.0;
         double m_q0 = 0.0, m_q1 = 0.0, m_q2 = 0.0, m_q3 = 0.0, m_r0 = 0.0, m_r1 = 0.0, m_r2 = 0.0, m_r3 = 0.0;
         double m_rd = 0.0, m_rf = 0.0, m_ri = 0.0, m_rv = 0.0, m_saw = 0.0, m_sm = 0.0, m_spread = 0.0, m_sq = 0.0;
         double m_sr = 0.0, m_sv = 0.0, m_tp0 = 0.0, m_tp1 = 0.0, m_tp2 = 0.0, m_tp3 = 0.0, m_ug = 0.0, m_vibv = 0.0;
-        double m_vo = 0.0, m_vy = 0.0, m_wL = 0.0, m_wR = 0.0, m_xL = 0.0, m_xR = 0.0, m_ymxn = 0.0;
+        double m_vo = 0.0, m_vy = 0.0, m_wL = 0.0, m_wR = 0.0, m_xL = 0.0, m_xR = 0.0, m_ymxn = 0.0, mde = 0.0;
+        double mdn = 0.0, mdp = 0.0, mdr = 0.0, mds = 0.0, mdv = 0.0, mdw = 0.0, mx = 0.0;
         m_sr = samplerate;
         m_md = gen::clamp(std::floor(lage + 0.5), 0.0, 3.0);
         m_fA = 0.001 * std::pow(10000.0, fa);
@@ -892,51 +890,6 @@ struct BrisMpeDsp {
         m_e3A = 0.001 * std::pow(10000.0, e3a);
         m_e3D = 1.0 - std::exp(-1.0 / (m_sr * 0.001 * std::pow(5000.0, e3d)));
         m_e3R = 1.0 - std::exp(-1.0 / (m_sr * 0.001 * std::pow(5000.0, e3r)));
-        m_mon = (m1d > 0.5) + (m2d > 0.5) + (m3d > 0.5) + (m4d > 0.5) + (m5d > 0.5) + (m6d > 0.5) + (m7d > 0.5) + (m8d > 0.5);
-        m_mc1 = 0.0;
-        m_mr1 = 0.0;
-        m_mc2 = 0.0;
-        m_mr2 = 0.0;
-        m_mc3 = 0.0;
-        m_mr3 = 0.0;
-        m_mc4 = 0.0;
-        m_mr4 = 0.0;
-        m_mc5 = 0.0;
-        m_mr5 = 0.0;
-        m_mc6 = 0.0;
-        m_mr6 = 0.0;
-        m_mc7 = 0.0;
-        m_mr7 = 0.0;
-        m_mc8 = 0.0;
-        m_mr8 = 0.0;
-        m_mc9 = 0.0;
-        m_mr9 = 0.0;
-        m_mc10 = 0.0;
-        m_mr10 = 0.0;
-        if (m_mon > 0.0) {
-          m_mc1 = (m1s == 1.0 && m1d == 1.0 ? m1a : 0.0) + (m2s == 1.0 && m2d == 1.0 ? m2a : 0.0) + (m3s == 1.0 && m3d == 1.0 ? m3a : 0.0) + (m4s == 1.0 && m4d == 1.0 ? m4a : 0.0) + (m5s == 1.0 && m5d == 1.0 ? m5a : 0.0) + (m6s == 1.0 && m6d == 1.0 ? m6a : 0.0) + (m7s == 1.0 && m7d == 1.0 ? m7a : 0.0) + (m8s == 1.0 && m8d == 1.0 ? m8a : 0.0);
-          m_mr1 = (m1s == 1.0 && m1d == 2.0 ? m1a : 0.0) + (m2s == 1.0 && m2d == 2.0 ? m2a : 0.0) + (m3s == 1.0 && m3d == 2.0 ? m3a : 0.0) + (m4s == 1.0 && m4d == 2.0 ? m4a : 0.0) + (m5s == 1.0 && m5d == 2.0 ? m5a : 0.0) + (m6s == 1.0 && m6d == 2.0 ? m6a : 0.0) + (m7s == 1.0 && m7d == 2.0 ? m7a : 0.0) + (m8s == 1.0 && m8d == 2.0 ? m8a : 0.0);
-          m_mc2 = (m1s == 2.0 && m1d == 1.0 ? m1a : 0.0) + (m2s == 2.0 && m2d == 1.0 ? m2a : 0.0) + (m3s == 2.0 && m3d == 1.0 ? m3a : 0.0) + (m4s == 2.0 && m4d == 1.0 ? m4a : 0.0) + (m5s == 2.0 && m5d == 1.0 ? m5a : 0.0) + (m6s == 2.0 && m6d == 1.0 ? m6a : 0.0) + (m7s == 2.0 && m7d == 1.0 ? m7a : 0.0) + (m8s == 2.0 && m8d == 1.0 ? m8a : 0.0);
-          m_mr2 = (m1s == 2.0 && m1d == 2.0 ? m1a : 0.0) + (m2s == 2.0 && m2d == 2.0 ? m2a : 0.0) + (m3s == 2.0 && m3d == 2.0 ? m3a : 0.0) + (m4s == 2.0 && m4d == 2.0 ? m4a : 0.0) + (m5s == 2.0 && m5d == 2.0 ? m5a : 0.0) + (m6s == 2.0 && m6d == 2.0 ? m6a : 0.0) + (m7s == 2.0 && m7d == 2.0 ? m7a : 0.0) + (m8s == 2.0 && m8d == 2.0 ? m8a : 0.0);
-          m_mc3 = (m1s == 3.0 && m1d == 1.0 ? m1a : 0.0) + (m2s == 3.0 && m2d == 1.0 ? m2a : 0.0) + (m3s == 3.0 && m3d == 1.0 ? m3a : 0.0) + (m4s == 3.0 && m4d == 1.0 ? m4a : 0.0) + (m5s == 3.0 && m5d == 1.0 ? m5a : 0.0) + (m6s == 3.0 && m6d == 1.0 ? m6a : 0.0) + (m7s == 3.0 && m7d == 1.0 ? m7a : 0.0) + (m8s == 3.0 && m8d == 1.0 ? m8a : 0.0);
-          m_mr3 = (m1s == 3.0 && m1d == 2.0 ? m1a : 0.0) + (m2s == 3.0 && m2d == 2.0 ? m2a : 0.0) + (m3s == 3.0 && m3d == 2.0 ? m3a : 0.0) + (m4s == 3.0 && m4d == 2.0 ? m4a : 0.0) + (m5s == 3.0 && m5d == 2.0 ? m5a : 0.0) + (m6s == 3.0 && m6d == 2.0 ? m6a : 0.0) + (m7s == 3.0 && m7d == 2.0 ? m7a : 0.0) + (m8s == 3.0 && m8d == 2.0 ? m8a : 0.0);
-          m_mc4 = (m1s == 4.0 && m1d == 1.0 ? m1a : 0.0) + (m2s == 4.0 && m2d == 1.0 ? m2a : 0.0) + (m3s == 4.0 && m3d == 1.0 ? m3a : 0.0) + (m4s == 4.0 && m4d == 1.0 ? m4a : 0.0) + (m5s == 4.0 && m5d == 1.0 ? m5a : 0.0) + (m6s == 4.0 && m6d == 1.0 ? m6a : 0.0) + (m7s == 4.0 && m7d == 1.0 ? m7a : 0.0) + (m8s == 4.0 && m8d == 1.0 ? m8a : 0.0);
-          m_mr4 = (m1s == 4.0 && m1d == 2.0 ? m1a : 0.0) + (m2s == 4.0 && m2d == 2.0 ? m2a : 0.0) + (m3s == 4.0 && m3d == 2.0 ? m3a : 0.0) + (m4s == 4.0 && m4d == 2.0 ? m4a : 0.0) + (m5s == 4.0 && m5d == 2.0 ? m5a : 0.0) + (m6s == 4.0 && m6d == 2.0 ? m6a : 0.0) + (m7s == 4.0 && m7d == 2.0 ? m7a : 0.0) + (m8s == 4.0 && m8d == 2.0 ? m8a : 0.0);
-          m_mc5 = (m1s == 5.0 && m1d == 1.0 ? m1a : 0.0) + (m2s == 5.0 && m2d == 1.0 ? m2a : 0.0) + (m3s == 5.0 && m3d == 1.0 ? m3a : 0.0) + (m4s == 5.0 && m4d == 1.0 ? m4a : 0.0) + (m5s == 5.0 && m5d == 1.0 ? m5a : 0.0) + (m6s == 5.0 && m6d == 1.0 ? m6a : 0.0) + (m7s == 5.0 && m7d == 1.0 ? m7a : 0.0) + (m8s == 5.0 && m8d == 1.0 ? m8a : 0.0);
-          m_mr5 = (m1s == 5.0 && m1d == 2.0 ? m1a : 0.0) + (m2s == 5.0 && m2d == 2.0 ? m2a : 0.0) + (m3s == 5.0 && m3d == 2.0 ? m3a : 0.0) + (m4s == 5.0 && m4d == 2.0 ? m4a : 0.0) + (m5s == 5.0 && m5d == 2.0 ? m5a : 0.0) + (m6s == 5.0 && m6d == 2.0 ? m6a : 0.0) + (m7s == 5.0 && m7d == 2.0 ? m7a : 0.0) + (m8s == 5.0 && m8d == 2.0 ? m8a : 0.0);
-          m_mc6 = (m1s == 6.0 && m1d == 1.0 ? m1a : 0.0) + (m2s == 6.0 && m2d == 1.0 ? m2a : 0.0) + (m3s == 6.0 && m3d == 1.0 ? m3a : 0.0) + (m4s == 6.0 && m4d == 1.0 ? m4a : 0.0) + (m5s == 6.0 && m5d == 1.0 ? m5a : 0.0) + (m6s == 6.0 && m6d == 1.0 ? m6a : 0.0) + (m7s == 6.0 && m7d == 1.0 ? m7a : 0.0) + (m8s == 6.0 && m8d == 1.0 ? m8a : 0.0);
-          m_mr6 = (m1s == 6.0 && m1d == 2.0 ? m1a : 0.0) + (m2s == 6.0 && m2d == 2.0 ? m2a : 0.0) + (m3s == 6.0 && m3d == 2.0 ? m3a : 0.0) + (m4s == 6.0 && m4d == 2.0 ? m4a : 0.0) + (m5s == 6.0 && m5d == 2.0 ? m5a : 0.0) + (m6s == 6.0 && m6d == 2.0 ? m6a : 0.0) + (m7s == 6.0 && m7d == 2.0 ? m7a : 0.0) + (m8s == 6.0 && m8d == 2.0 ? m8a : 0.0);
-          m_mc7 = (m1s == 7.0 && m1d == 1.0 ? m1a : 0.0) + (m2s == 7.0 && m2d == 1.0 ? m2a : 0.0) + (m3s == 7.0 && m3d == 1.0 ? m3a : 0.0) + (m4s == 7.0 && m4d == 1.0 ? m4a : 0.0) + (m5s == 7.0 && m5d == 1.0 ? m5a : 0.0) + (m6s == 7.0 && m6d == 1.0 ? m6a : 0.0) + (m7s == 7.0 && m7d == 1.0 ? m7a : 0.0) + (m8s == 7.0 && m8d == 1.0 ? m8a : 0.0);
-          m_mr7 = (m1s == 7.0 && m1d == 2.0 ? m1a : 0.0) + (m2s == 7.0 && m2d == 2.0 ? m2a : 0.0) + (m3s == 7.0 && m3d == 2.0 ? m3a : 0.0) + (m4s == 7.0 && m4d == 2.0 ? m4a : 0.0) + (m5s == 7.0 && m5d == 2.0 ? m5a : 0.0) + (m6s == 7.0 && m6d == 2.0 ? m6a : 0.0) + (m7s == 7.0 && m7d == 2.0 ? m7a : 0.0) + (m8s == 7.0 && m8d == 2.0 ? m8a : 0.0);
-          m_mc8 = (m1s == 8.0 && m1d == 1.0 ? m1a : 0.0) + (m2s == 8.0 && m2d == 1.0 ? m2a : 0.0) + (m3s == 8.0 && m3d == 1.0 ? m3a : 0.0) + (m4s == 8.0 && m4d == 1.0 ? m4a : 0.0) + (m5s == 8.0 && m5d == 1.0 ? m5a : 0.0) + (m6s == 8.0 && m6d == 1.0 ? m6a : 0.0) + (m7s == 8.0 && m7d == 1.0 ? m7a : 0.0) + (m8s == 8.0 && m8d == 1.0 ? m8a : 0.0);
-          m_mr8 = (m1s == 8.0 && m1d == 2.0 ? m1a : 0.0) + (m2s == 8.0 && m2d == 2.0 ? m2a : 0.0) + (m3s == 8.0 && m3d == 2.0 ? m3a : 0.0) + (m4s == 8.0 && m4d == 2.0 ? m4a : 0.0) + (m5s == 8.0 && m5d == 2.0 ? m5a : 0.0) + (m6s == 8.0 && m6d == 2.0 ? m6a : 0.0) + (m7s == 8.0 && m7d == 2.0 ? m7a : 0.0) + (m8s == 8.0 && m8d == 2.0 ? m8a : 0.0);
-          m_mc9 = (m1s == 9.0 && m1d == 1.0 ? m1a : 0.0) + (m2s == 9.0 && m2d == 1.0 ? m2a : 0.0) + (m3s == 9.0 && m3d == 1.0 ? m3a : 0.0) + (m4s == 9.0 && m4d == 1.0 ? m4a : 0.0) + (m5s == 9.0 && m5d == 1.0 ? m5a : 0.0) + (m6s == 9.0 && m6d == 1.0 ? m6a : 0.0) + (m7s == 9.0 && m7d == 1.0 ? m7a : 0.0) + (m8s == 9.0 && m8d == 1.0 ? m8a : 0.0);
-          m_mr9 = (m1s == 9.0 && m1d == 2.0 ? m1a : 0.0) + (m2s == 9.0 && m2d == 2.0 ? m2a : 0.0) + (m3s == 9.0 && m3d == 2.0 ? m3a : 0.0) + (m4s == 9.0 && m4d == 2.0 ? m4a : 0.0) + (m5s == 9.0 && m5d == 2.0 ? m5a : 0.0) + (m6s == 9.0 && m6d == 2.0 ? m6a : 0.0) + (m7s == 9.0 && m7d == 2.0 ? m7a : 0.0) + (m8s == 9.0 && m8d == 2.0 ? m8a : 0.0);
-          m_mc10 = (m1s == 10.0 && m1d == 1.0 ? m1a : 0.0) + (m2s == 10.0 && m2d == 1.0 ? m2a : 0.0) + (m3s == 10.0 && m3d == 1.0 ? m3a : 0.0) + (m4s == 10.0 && m4d == 1.0 ? m4a : 0.0) + (m5s == 10.0 && m5d == 1.0 ? m5a : 0.0) + (m6s == 10.0 && m6d == 1.0 ? m6a : 0.0) + (m7s == 10.0 && m7d == 1.0 ? m7a : 0.0) + (m8s == 10.0 && m8d == 1.0 ? m8a : 0.0);
-          m_mr10 = (m1s == 10.0 && m1d == 2.0 ? m1a : 0.0) + (m2s == 10.0 && m2d == 2.0 ? m2a : 0.0) + (m3s == 10.0 && m3d == 2.0 ? m3a : 0.0) + (m4s == 10.0 && m4d == 2.0 ? m4a : 0.0) + (m5s == 10.0 && m5d == 2.0 ? m5a : 0.0) + (m6s == 10.0 && m6d == 2.0 ? m6a : 0.0) + (m7s == 10.0 && m7d == 2.0 ? m7a : 0.0) + (m8s == 10.0 && m8d == 2.0 ? m8a : 0.0);
-        }
-        m_mcG = m_mc1 * m_lfo + m_mc2 * m_lfo2 + m_mc7 * mw + m_mc8 * at;
-        m_mrG = m_mr1 * m_lfo + m_mr2 * m_lfo2 + m_mr7 * mw + m_mr8 * at;
         m_bs = bend * bendr;
         m_kk = res * res * 4.3;
         m_cutB = 20.0 * std::pow(1000.0, cut);
@@ -974,6 +927,16 @@ struct BrisMpeDsp {
           m_v0_pn = m_v0_pn + (n0 + detune * detune * 0.6 * -1.0 - m_v0_pn) * m_cg;
           m_v0_dp = gen::wrap(m_v0_dp + 0.070 / m_sr, 0.0, 1.0);
           m_pn = m_v0_pn + m_bs + m_v0_bs + m_vibv + std::sin(gen::kTwoPi * m_v0_dp) * 0.045 + std::sin(gen::kTwoPi * m_v0_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v0_e1 : (m1s == 4.0 ? m_v0_e2 : (m1s == 5.0 ? m_v0_e3 : (m1s == 6.0 ? m_v0_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v0_zs : (m1s == 9.0 ? gen::clamp((m_v0_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v0_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v0_e1 : (m2s == 4.0 ? m_v0_e2 : (m2s == 5.0 ? m_v0_e3 : (m2s == 6.0 ? m_v0_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v0_zs : (m2s == 9.0 ? gen::clamp((m_v0_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v0_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v0_e1 : (m3s == 4.0 ? m_v0_e2 : (m3s == 5.0 ? m_v0_e3 : (m3s == 6.0 ? m_v0_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v0_zs : (m3s == 9.0 ? gen::clamp((m_v0_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v0_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v0_e1 : (m4s == 4.0 ? m_v0_e2 : (m4s == 5.0 ? m_v0_e3 : (m4s == 6.0 ? m_v0_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v0_zs : (m4s == 9.0 ? gen::clamp((m_v0_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v0_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v0_e1 : (m5s == 4.0 ? m_v0_e2 : (m5s == 5.0 ? m_v0_e3 : (m5s == 6.0 ? m_v0_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v0_zs : (m5s == 9.0 ? gen::clamp((m_v0_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v0_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v0_e1 : (m6s == 4.0 ? m_v0_e2 : (m6s == 5.0 ? m_v0_e3 : (m6s == 6.0 ? m_v0_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v0_zs : (m6s == 9.0 ? gen::clamp((m_v0_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v0_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v0_e1 : (m7s == 4.0 ? m_v0_e2 : (m7s == 5.0 ? m_v0_e3 : (m7s == 6.0 ? m_v0_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v0_zs : (m7s == 9.0 ? gen::clamp((m_v0_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v0_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v0_e1 : (m8s == 4.0 ? m_v0_e2 : (m8s == 5.0 ? m_v0_e3 : (m8s == 6.0 ? m_v0_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v0_zs : (m8s == 9.0 ? gen::clamp((m_v0_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v0_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v0_ph = m_v0_ph + m_dt;
@@ -983,7 +946,7 @@ struct BrisMpeDsp {
           m_q0 = m_v0_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -995,13 +958,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v0_e1 * eg1 * (1.0 - velf + velf * m_v0_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v0_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v0_e1 + m_mc4 * m_v0_e2 + m_mc5 * m_v0_e3 + m_mc6 * m_v0_vel + m_mc9 * gen::clamp((m_v0_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v0_rn + m_mc8 * m_v0_zs;
-          m_mrv = m_mrG + m_mr3 * m_v0_e1 + m_mr4 * m_v0_e2 + m_mr5 * m_v0_e3 + m_mr6 * m_v0_vel + m_mr9 * gen::clamp((m_v0_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v0_rn + m_mr8 * m_v0_zs;
-          m_fc = gen::clamp(m_cutB * 0.9700 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v0_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v0_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v0_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 0.9700 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v0_f_s1 / (1.0 + m_lg);
@@ -1023,9 +984,9 @@ struct BrisMpeDsp {
         m_v0_f_s4 = 2.0 * m_ly4 - m_v0_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v0_e2 * (1.0 - vela + vela * m_v0_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v0_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.85);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.85) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v0_e2);
           m_mask = m_mask + 1.0;
         }
@@ -1055,6 +1016,16 @@ struct BrisMpeDsp {
           m_v1_pn = m_v1_pn + (n1 + detune * detune * 0.6 * 1.0 - m_v1_pn) * m_cg;
           m_v1_dp = gen::wrap(m_v1_dp + 0.093 / m_sr, 0.0, 1.0);
           m_pn = m_v1_pn + m_bs + m_v1_bs + m_vibv + std::sin(gen::kTwoPi * m_v1_dp) * 0.045 + std::sin(gen::kTwoPi * m_v1_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v1_e1 : (m1s == 4.0 ? m_v1_e2 : (m1s == 5.0 ? m_v1_e3 : (m1s == 6.0 ? m_v1_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v1_zs : (m1s == 9.0 ? gen::clamp((m_v1_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v1_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v1_e1 : (m2s == 4.0 ? m_v1_e2 : (m2s == 5.0 ? m_v1_e3 : (m2s == 6.0 ? m_v1_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v1_zs : (m2s == 9.0 ? gen::clamp((m_v1_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v1_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v1_e1 : (m3s == 4.0 ? m_v1_e2 : (m3s == 5.0 ? m_v1_e3 : (m3s == 6.0 ? m_v1_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v1_zs : (m3s == 9.0 ? gen::clamp((m_v1_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v1_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v1_e1 : (m4s == 4.0 ? m_v1_e2 : (m4s == 5.0 ? m_v1_e3 : (m4s == 6.0 ? m_v1_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v1_zs : (m4s == 9.0 ? gen::clamp((m_v1_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v1_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v1_e1 : (m5s == 4.0 ? m_v1_e2 : (m5s == 5.0 ? m_v1_e3 : (m5s == 6.0 ? m_v1_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v1_zs : (m5s == 9.0 ? gen::clamp((m_v1_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v1_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v1_e1 : (m6s == 4.0 ? m_v1_e2 : (m6s == 5.0 ? m_v1_e3 : (m6s == 6.0 ? m_v1_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v1_zs : (m6s == 9.0 ? gen::clamp((m_v1_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v1_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v1_e1 : (m7s == 4.0 ? m_v1_e2 : (m7s == 5.0 ? m_v1_e3 : (m7s == 6.0 ? m_v1_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v1_zs : (m7s == 9.0 ? gen::clamp((m_v1_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v1_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v1_e1 : (m8s == 4.0 ? m_v1_e2 : (m8s == 5.0 ? m_v1_e3 : (m8s == 6.0 ? m_v1_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v1_zs : (m8s == 9.0 ? gen::clamp((m_v1_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v1_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v1_ph = m_v1_ph + m_dt;
@@ -1064,7 +1035,7 @@ struct BrisMpeDsp {
           m_q0 = m_v1_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1076,13 +1047,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v1_e1 * eg1 * (1.0 - velf + velf * m_v1_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v1_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v1_e1 + m_mc4 * m_v1_e2 + m_mc5 * m_v1_e3 + m_mc6 * m_v1_vel + m_mc9 * gen::clamp((m_v1_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v1_rn + m_mc8 * m_v1_zs;
-          m_mrv = m_mrG + m_mr3 * m_v1_e1 + m_mr4 * m_v1_e2 + m_mr5 * m_v1_e3 + m_mr6 * m_v1_vel + m_mr9 * gen::clamp((m_v1_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v1_rn + m_mr8 * m_v1_zs;
-          m_fc = gen::clamp(m_cutB * 0.9820 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v1_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v1_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v1_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 0.9820 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v1_f_s1 / (1.0 + m_lg);
@@ -1104,9 +1073,9 @@ struct BrisMpeDsp {
         m_v1_f_s4 = 2.0 * m_ly4 - m_v1_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v1_e2 * (1.0 - vela + vela * m_v1_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v1_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.85);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.85) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v1_e2);
           m_mask = m_mask + 2.0;
         }
@@ -1136,6 +1105,16 @@ struct BrisMpeDsp {
           m_v2_pn = m_v2_pn + (n2 + detune * detune * 0.6 * -0.6 - m_v2_pn) * m_cg;
           m_v2_dp = gen::wrap(m_v2_dp + 0.116 / m_sr, 0.0, 1.0);
           m_pn = m_v2_pn + m_bs + m_v2_bs + m_vibv + std::sin(gen::kTwoPi * m_v2_dp) * 0.045 + std::sin(gen::kTwoPi * m_v2_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v2_e1 : (m1s == 4.0 ? m_v2_e2 : (m1s == 5.0 ? m_v2_e3 : (m1s == 6.0 ? m_v2_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v2_zs : (m1s == 9.0 ? gen::clamp((m_v2_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v2_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v2_e1 : (m2s == 4.0 ? m_v2_e2 : (m2s == 5.0 ? m_v2_e3 : (m2s == 6.0 ? m_v2_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v2_zs : (m2s == 9.0 ? gen::clamp((m_v2_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v2_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v2_e1 : (m3s == 4.0 ? m_v2_e2 : (m3s == 5.0 ? m_v2_e3 : (m3s == 6.0 ? m_v2_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v2_zs : (m3s == 9.0 ? gen::clamp((m_v2_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v2_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v2_e1 : (m4s == 4.0 ? m_v2_e2 : (m4s == 5.0 ? m_v2_e3 : (m4s == 6.0 ? m_v2_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v2_zs : (m4s == 9.0 ? gen::clamp((m_v2_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v2_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v2_e1 : (m5s == 4.0 ? m_v2_e2 : (m5s == 5.0 ? m_v2_e3 : (m5s == 6.0 ? m_v2_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v2_zs : (m5s == 9.0 ? gen::clamp((m_v2_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v2_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v2_e1 : (m6s == 4.0 ? m_v2_e2 : (m6s == 5.0 ? m_v2_e3 : (m6s == 6.0 ? m_v2_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v2_zs : (m6s == 9.0 ? gen::clamp((m_v2_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v2_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v2_e1 : (m7s == 4.0 ? m_v2_e2 : (m7s == 5.0 ? m_v2_e3 : (m7s == 6.0 ? m_v2_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v2_zs : (m7s == 9.0 ? gen::clamp((m_v2_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v2_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v2_e1 : (m8s == 4.0 ? m_v2_e2 : (m8s == 5.0 ? m_v2_e3 : (m8s == 6.0 ? m_v2_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v2_zs : (m8s == 9.0 ? gen::clamp((m_v2_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v2_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v2_ph = m_v2_ph + m_dt;
@@ -1145,7 +1124,7 @@ struct BrisMpeDsp {
           m_q0 = m_v2_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1157,13 +1136,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v2_e1 * eg1 * (1.0 - velf + velf * m_v2_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v2_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v2_e1 + m_mc4 * m_v2_e2 + m_mc5 * m_v2_e3 + m_mc6 * m_v2_vel + m_mc9 * gen::clamp((m_v2_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v2_rn + m_mc8 * m_v2_zs;
-          m_mrv = m_mrG + m_mr3 * m_v2_e1 + m_mr4 * m_v2_e2 + m_mr5 * m_v2_e3 + m_mr6 * m_v2_vel + m_mr9 * gen::clamp((m_v2_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v2_rn + m_mr8 * m_v2_zs;
-          m_fc = gen::clamp(m_cutB * 0.9940 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v2_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v2_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v2_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 0.9940 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v2_f_s1 / (1.0 + m_lg);
@@ -1185,9 +1162,9 @@ struct BrisMpeDsp {
         m_v2_f_s4 = 2.0 * m_ly4 - m_v2_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v2_e2 * (1.0 - vela + vela * m_v2_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v2_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.5);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.5) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v2_e2);
           m_mask = m_mask + 4.0;
         }
@@ -1217,6 +1194,16 @@ struct BrisMpeDsp {
           m_v3_pn = m_v3_pn + (n3 + detune * detune * 0.6 * 0.6 - m_v3_pn) * m_cg;
           m_v3_dp = gen::wrap(m_v3_dp + 0.139 / m_sr, 0.0, 1.0);
           m_pn = m_v3_pn + m_bs + m_v3_bs + m_vibv + std::sin(gen::kTwoPi * m_v3_dp) * 0.045 + std::sin(gen::kTwoPi * m_v3_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v3_e1 : (m1s == 4.0 ? m_v3_e2 : (m1s == 5.0 ? m_v3_e3 : (m1s == 6.0 ? m_v3_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v3_zs : (m1s == 9.0 ? gen::clamp((m_v3_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v3_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v3_e1 : (m2s == 4.0 ? m_v3_e2 : (m2s == 5.0 ? m_v3_e3 : (m2s == 6.0 ? m_v3_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v3_zs : (m2s == 9.0 ? gen::clamp((m_v3_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v3_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v3_e1 : (m3s == 4.0 ? m_v3_e2 : (m3s == 5.0 ? m_v3_e3 : (m3s == 6.0 ? m_v3_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v3_zs : (m3s == 9.0 ? gen::clamp((m_v3_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v3_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v3_e1 : (m4s == 4.0 ? m_v3_e2 : (m4s == 5.0 ? m_v3_e3 : (m4s == 6.0 ? m_v3_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v3_zs : (m4s == 9.0 ? gen::clamp((m_v3_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v3_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v3_e1 : (m5s == 4.0 ? m_v3_e2 : (m5s == 5.0 ? m_v3_e3 : (m5s == 6.0 ? m_v3_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v3_zs : (m5s == 9.0 ? gen::clamp((m_v3_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v3_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v3_e1 : (m6s == 4.0 ? m_v3_e2 : (m6s == 5.0 ? m_v3_e3 : (m6s == 6.0 ? m_v3_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v3_zs : (m6s == 9.0 ? gen::clamp((m_v3_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v3_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v3_e1 : (m7s == 4.0 ? m_v3_e2 : (m7s == 5.0 ? m_v3_e3 : (m7s == 6.0 ? m_v3_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v3_zs : (m7s == 9.0 ? gen::clamp((m_v3_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v3_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v3_e1 : (m8s == 4.0 ? m_v3_e2 : (m8s == 5.0 ? m_v3_e3 : (m8s == 6.0 ? m_v3_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v3_zs : (m8s == 9.0 ? gen::clamp((m_v3_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v3_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v3_ph = m_v3_ph + m_dt;
@@ -1226,7 +1213,7 @@ struct BrisMpeDsp {
           m_q0 = m_v3_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1238,13 +1225,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v3_e1 * eg1 * (1.0 - velf + velf * m_v3_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v3_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v3_e1 + m_mc4 * m_v3_e2 + m_mc5 * m_v3_e3 + m_mc6 * m_v3_vel + m_mc9 * gen::clamp((m_v3_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v3_rn + m_mc8 * m_v3_zs;
-          m_mrv = m_mrG + m_mr3 * m_v3_e1 + m_mr4 * m_v3_e2 + m_mr5 * m_v3_e3 + m_mr6 * m_v3_vel + m_mr9 * gen::clamp((m_v3_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v3_rn + m_mr8 * m_v3_zs;
-          m_fc = gen::clamp(m_cutB * 1.0060 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v3_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v3_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v3_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 1.0060 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v3_f_s1 / (1.0 + m_lg);
@@ -1266,9 +1251,9 @@ struct BrisMpeDsp {
         m_v3_f_s4 = 2.0 * m_ly4 - m_v3_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v3_e2 * (1.0 - vela + vela * m_v3_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v3_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.5);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.5) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v3_e2);
           m_mask = m_mask + 8.0;
         }
@@ -1298,6 +1283,16 @@ struct BrisMpeDsp {
           m_v4_pn = m_v4_pn + (n4 + detune * detune * 0.6 * -0.2 - m_v4_pn) * m_cg;
           m_v4_dp = gen::wrap(m_v4_dp + 0.162 / m_sr, 0.0, 1.0);
           m_pn = m_v4_pn + m_bs + m_v4_bs + m_vibv + std::sin(gen::kTwoPi * m_v4_dp) * 0.045 + std::sin(gen::kTwoPi * m_v4_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v4_e1 : (m1s == 4.0 ? m_v4_e2 : (m1s == 5.0 ? m_v4_e3 : (m1s == 6.0 ? m_v4_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v4_zs : (m1s == 9.0 ? gen::clamp((m_v4_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v4_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v4_e1 : (m2s == 4.0 ? m_v4_e2 : (m2s == 5.0 ? m_v4_e3 : (m2s == 6.0 ? m_v4_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v4_zs : (m2s == 9.0 ? gen::clamp((m_v4_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v4_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v4_e1 : (m3s == 4.0 ? m_v4_e2 : (m3s == 5.0 ? m_v4_e3 : (m3s == 6.0 ? m_v4_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v4_zs : (m3s == 9.0 ? gen::clamp((m_v4_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v4_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v4_e1 : (m4s == 4.0 ? m_v4_e2 : (m4s == 5.0 ? m_v4_e3 : (m4s == 6.0 ? m_v4_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v4_zs : (m4s == 9.0 ? gen::clamp((m_v4_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v4_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v4_e1 : (m5s == 4.0 ? m_v4_e2 : (m5s == 5.0 ? m_v4_e3 : (m5s == 6.0 ? m_v4_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v4_zs : (m5s == 9.0 ? gen::clamp((m_v4_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v4_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v4_e1 : (m6s == 4.0 ? m_v4_e2 : (m6s == 5.0 ? m_v4_e3 : (m6s == 6.0 ? m_v4_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v4_zs : (m6s == 9.0 ? gen::clamp((m_v4_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v4_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v4_e1 : (m7s == 4.0 ? m_v4_e2 : (m7s == 5.0 ? m_v4_e3 : (m7s == 6.0 ? m_v4_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v4_zs : (m7s == 9.0 ? gen::clamp((m_v4_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v4_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v4_e1 : (m8s == 4.0 ? m_v4_e2 : (m8s == 5.0 ? m_v4_e3 : (m8s == 6.0 ? m_v4_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v4_zs : (m8s == 9.0 ? gen::clamp((m_v4_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v4_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v4_ph = m_v4_ph + m_dt;
@@ -1307,7 +1302,7 @@ struct BrisMpeDsp {
           m_q0 = m_v4_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1319,13 +1314,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v4_e1 * eg1 * (1.0 - velf + velf * m_v4_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v4_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v4_e1 + m_mc4 * m_v4_e2 + m_mc5 * m_v4_e3 + m_mc6 * m_v4_vel + m_mc9 * gen::clamp((m_v4_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v4_rn + m_mc8 * m_v4_zs;
-          m_mrv = m_mrG + m_mr3 * m_v4_e1 + m_mr4 * m_v4_e2 + m_mr5 * m_v4_e3 + m_mr6 * m_v4_vel + m_mr9 * gen::clamp((m_v4_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v4_rn + m_mr8 * m_v4_zs;
-          m_fc = gen::clamp(m_cutB * 1.0180 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v4_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v4_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v4_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 1.0180 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v4_f_s1 / (1.0 + m_lg);
@@ -1347,9 +1340,9 @@ struct BrisMpeDsp {
         m_v4_f_s4 = 2.0 * m_ly4 - m_v4_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v4_e2 * (1.0 - vela + vela * m_v4_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v4_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.17);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.17) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v4_e2);
           m_mask = m_mask + 16.0;
         }
@@ -1379,6 +1372,16 @@ struct BrisMpeDsp {
           m_v5_pn = m_v5_pn + (n5 + detune * detune * 0.6 * 0.2 - m_v5_pn) * m_cg;
           m_v5_dp = gen::wrap(m_v5_dp + 0.185 / m_sr, 0.0, 1.0);
           m_pn = m_v5_pn + m_bs + m_v5_bs + m_vibv + std::sin(gen::kTwoPi * m_v5_dp) * 0.045 + std::sin(gen::kTwoPi * m_v5_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v5_e1 : (m1s == 4.0 ? m_v5_e2 : (m1s == 5.0 ? m_v5_e3 : (m1s == 6.0 ? m_v5_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v5_zs : (m1s == 9.0 ? gen::clamp((m_v5_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v5_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v5_e1 : (m2s == 4.0 ? m_v5_e2 : (m2s == 5.0 ? m_v5_e3 : (m2s == 6.0 ? m_v5_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v5_zs : (m2s == 9.0 ? gen::clamp((m_v5_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v5_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v5_e1 : (m3s == 4.0 ? m_v5_e2 : (m3s == 5.0 ? m_v5_e3 : (m3s == 6.0 ? m_v5_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v5_zs : (m3s == 9.0 ? gen::clamp((m_v5_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v5_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v5_e1 : (m4s == 4.0 ? m_v5_e2 : (m4s == 5.0 ? m_v5_e3 : (m4s == 6.0 ? m_v5_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v5_zs : (m4s == 9.0 ? gen::clamp((m_v5_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v5_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v5_e1 : (m5s == 4.0 ? m_v5_e2 : (m5s == 5.0 ? m_v5_e3 : (m5s == 6.0 ? m_v5_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v5_zs : (m5s == 9.0 ? gen::clamp((m_v5_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v5_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v5_e1 : (m6s == 4.0 ? m_v5_e2 : (m6s == 5.0 ? m_v5_e3 : (m6s == 6.0 ? m_v5_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v5_zs : (m6s == 9.0 ? gen::clamp((m_v5_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v5_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v5_e1 : (m7s == 4.0 ? m_v5_e2 : (m7s == 5.0 ? m_v5_e3 : (m7s == 6.0 ? m_v5_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v5_zs : (m7s == 9.0 ? gen::clamp((m_v5_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v5_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v5_e1 : (m8s == 4.0 ? m_v5_e2 : (m8s == 5.0 ? m_v5_e3 : (m8s == 6.0 ? m_v5_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v5_zs : (m8s == 9.0 ? gen::clamp((m_v5_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v5_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v5_ph = m_v5_ph + m_dt;
@@ -1388,7 +1391,7 @@ struct BrisMpeDsp {
           m_q0 = m_v5_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1400,13 +1403,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v5_e1 * eg1 * (1.0 - velf + velf * m_v5_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v5_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v5_e1 + m_mc4 * m_v5_e2 + m_mc5 * m_v5_e3 + m_mc6 * m_v5_vel + m_mc9 * gen::clamp((m_v5_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v5_rn + m_mc8 * m_v5_zs;
-          m_mrv = m_mrG + m_mr3 * m_v5_e1 + m_mr4 * m_v5_e2 + m_mr5 * m_v5_e3 + m_mr6 * m_v5_vel + m_mr9 * gen::clamp((m_v5_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v5_rn + m_mr8 * m_v5_zs;
-          m_fc = gen::clamp(m_cutB * 1.0300 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v5_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v5_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v5_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 1.0300 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v5_f_s1 / (1.0 + m_lg);
@@ -1428,9 +1429,9 @@ struct BrisMpeDsp {
         m_v5_f_s4 = 2.0 * m_ly4 - m_v5_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v5_e2 * (1.0 - vela + vela * m_v5_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v5_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.17);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.17) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v5_e2);
           m_mask = m_mask + 32.0;
         }
@@ -1460,6 +1461,16 @@ struct BrisMpeDsp {
           m_v6_pn = m_v6_pn + (n6 + detune * detune * 0.6 * -0.8 - m_v6_pn) * m_cg;
           m_v6_dp = gen::wrap(m_v6_dp + 0.208 / m_sr, 0.0, 1.0);
           m_pn = m_v6_pn + m_bs + m_v6_bs + m_vibv + std::sin(gen::kTwoPi * m_v6_dp) * 0.045 + std::sin(gen::kTwoPi * m_v6_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v6_e1 : (m1s == 4.0 ? m_v6_e2 : (m1s == 5.0 ? m_v6_e3 : (m1s == 6.0 ? m_v6_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v6_zs : (m1s == 9.0 ? gen::clamp((m_v6_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v6_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v6_e1 : (m2s == 4.0 ? m_v6_e2 : (m2s == 5.0 ? m_v6_e3 : (m2s == 6.0 ? m_v6_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v6_zs : (m2s == 9.0 ? gen::clamp((m_v6_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v6_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v6_e1 : (m3s == 4.0 ? m_v6_e2 : (m3s == 5.0 ? m_v6_e3 : (m3s == 6.0 ? m_v6_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v6_zs : (m3s == 9.0 ? gen::clamp((m_v6_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v6_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v6_e1 : (m4s == 4.0 ? m_v6_e2 : (m4s == 5.0 ? m_v6_e3 : (m4s == 6.0 ? m_v6_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v6_zs : (m4s == 9.0 ? gen::clamp((m_v6_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v6_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v6_e1 : (m5s == 4.0 ? m_v6_e2 : (m5s == 5.0 ? m_v6_e3 : (m5s == 6.0 ? m_v6_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v6_zs : (m5s == 9.0 ? gen::clamp((m_v6_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v6_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v6_e1 : (m6s == 4.0 ? m_v6_e2 : (m6s == 5.0 ? m_v6_e3 : (m6s == 6.0 ? m_v6_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v6_zs : (m6s == 9.0 ? gen::clamp((m_v6_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v6_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v6_e1 : (m7s == 4.0 ? m_v6_e2 : (m7s == 5.0 ? m_v6_e3 : (m7s == 6.0 ? m_v6_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v6_zs : (m7s == 9.0 ? gen::clamp((m_v6_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v6_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v6_e1 : (m8s == 4.0 ? m_v6_e2 : (m8s == 5.0 ? m_v6_e3 : (m8s == 6.0 ? m_v6_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v6_zs : (m8s == 9.0 ? gen::clamp((m_v6_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v6_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v6_ph = m_v6_ph + m_dt;
@@ -1469,7 +1480,7 @@ struct BrisMpeDsp {
           m_q0 = m_v6_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1481,13 +1492,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v6_e1 * eg1 * (1.0 - velf + velf * m_v6_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v6_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v6_e1 + m_mc4 * m_v6_e2 + m_mc5 * m_v6_e3 + m_mc6 * m_v6_vel + m_mc9 * gen::clamp((m_v6_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v6_rn + m_mc8 * m_v6_zs;
-          m_mrv = m_mrG + m_mr3 * m_v6_e1 + m_mr4 * m_v6_e2 + m_mr5 * m_v6_e3 + m_mr6 * m_v6_vel + m_mr9 * gen::clamp((m_v6_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v6_rn + m_mr8 * m_v6_zs;
-          m_fc = gen::clamp(m_cutB * 1.0420 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v6_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v6_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v6_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 1.0420 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v6_f_s1 / (1.0 + m_lg);
@@ -1509,9 +1518,9 @@ struct BrisMpeDsp {
         m_v6_f_s4 = 2.0 * m_ly4 - m_v6_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v6_e2 * (1.0 - vela + vela * m_v6_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v6_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.68);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.68) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v6_e2);
           m_mask = m_mask + 64.0;
         }
@@ -1541,6 +1550,16 @@ struct BrisMpeDsp {
           m_v7_pn = m_v7_pn + (n7 + detune * detune * 0.6 * 0.8 - m_v7_pn) * m_cg;
           m_v7_dp = gen::wrap(m_v7_dp + 0.231 / m_sr, 0.0, 1.0);
           m_pn = m_v7_pn + m_bs + m_v7_bs + m_vibv + std::sin(gen::kTwoPi * m_v7_dp) * 0.045 + std::sin(gen::kTwoPi * m_v7_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v7_e1 : (m1s == 4.0 ? m_v7_e2 : (m1s == 5.0 ? m_v7_e3 : (m1s == 6.0 ? m_v7_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v7_zs : (m1s == 9.0 ? gen::clamp((m_v7_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v7_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v7_e1 : (m2s == 4.0 ? m_v7_e2 : (m2s == 5.0 ? m_v7_e3 : (m2s == 6.0 ? m_v7_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v7_zs : (m2s == 9.0 ? gen::clamp((m_v7_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v7_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v7_e1 : (m3s == 4.0 ? m_v7_e2 : (m3s == 5.0 ? m_v7_e3 : (m3s == 6.0 ? m_v7_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v7_zs : (m3s == 9.0 ? gen::clamp((m_v7_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v7_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v7_e1 : (m4s == 4.0 ? m_v7_e2 : (m4s == 5.0 ? m_v7_e3 : (m4s == 6.0 ? m_v7_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v7_zs : (m4s == 9.0 ? gen::clamp((m_v7_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v7_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v7_e1 : (m5s == 4.0 ? m_v7_e2 : (m5s == 5.0 ? m_v7_e3 : (m5s == 6.0 ? m_v7_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v7_zs : (m5s == 9.0 ? gen::clamp((m_v7_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v7_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v7_e1 : (m6s == 4.0 ? m_v7_e2 : (m6s == 5.0 ? m_v7_e3 : (m6s == 6.0 ? m_v7_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v7_zs : (m6s == 9.0 ? gen::clamp((m_v7_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v7_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v7_e1 : (m7s == 4.0 ? m_v7_e2 : (m7s == 5.0 ? m_v7_e3 : (m7s == 6.0 ? m_v7_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v7_zs : (m7s == 9.0 ? gen::clamp((m_v7_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v7_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v7_e1 : (m8s == 4.0 ? m_v7_e2 : (m8s == 5.0 ? m_v7_e3 : (m8s == 6.0 ? m_v7_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v7_zs : (m8s == 9.0 ? gen::clamp((m_v7_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v7_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v7_ph = m_v7_ph + m_dt;
@@ -1550,7 +1569,7 @@ struct BrisMpeDsp {
           m_q0 = m_v7_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1562,13 +1581,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v7_e1 * eg1 * (1.0 - velf + velf * m_v7_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v7_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v7_e1 + m_mc4 * m_v7_e2 + m_mc5 * m_v7_e3 + m_mc6 * m_v7_vel + m_mc9 * gen::clamp((m_v7_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v7_rn + m_mc8 * m_v7_zs;
-          m_mrv = m_mrG + m_mr3 * m_v7_e1 + m_mr4 * m_v7_e2 + m_mr5 * m_v7_e3 + m_mr6 * m_v7_vel + m_mr9 * gen::clamp((m_v7_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v7_rn + m_mr8 * m_v7_zs;
-          m_fc = gen::clamp(m_cutB * 1.0540 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v7_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v7_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v7_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 1.0540 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v7_f_s1 / (1.0 + m_lg);
@@ -1590,9 +1607,9 @@ struct BrisMpeDsp {
         m_v7_f_s4 = 2.0 * m_ly4 - m_v7_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v7_e2 * (1.0 - vela + vela * m_v7_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v7_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.68);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.68) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v7_e2);
           m_mask = m_mask + 128.0;
         }
@@ -1622,6 +1639,16 @@ struct BrisMpeDsp {
           m_v8_pn = m_v8_pn + (n8 + detune * detune * 0.6 * -0.4 - m_v8_pn) * m_cg;
           m_v8_dp = gen::wrap(m_v8_dp + 0.254 / m_sr, 0.0, 1.0);
           m_pn = m_v8_pn + m_bs + m_v8_bs + m_vibv + std::sin(gen::kTwoPi * m_v8_dp) * 0.045 + std::sin(gen::kTwoPi * m_v8_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v8_e1 : (m1s == 4.0 ? m_v8_e2 : (m1s == 5.0 ? m_v8_e3 : (m1s == 6.0 ? m_v8_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v8_zs : (m1s == 9.0 ? gen::clamp((m_v8_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v8_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v8_e1 : (m2s == 4.0 ? m_v8_e2 : (m2s == 5.0 ? m_v8_e3 : (m2s == 6.0 ? m_v8_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v8_zs : (m2s == 9.0 ? gen::clamp((m_v8_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v8_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v8_e1 : (m3s == 4.0 ? m_v8_e2 : (m3s == 5.0 ? m_v8_e3 : (m3s == 6.0 ? m_v8_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v8_zs : (m3s == 9.0 ? gen::clamp((m_v8_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v8_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v8_e1 : (m4s == 4.0 ? m_v8_e2 : (m4s == 5.0 ? m_v8_e3 : (m4s == 6.0 ? m_v8_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v8_zs : (m4s == 9.0 ? gen::clamp((m_v8_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v8_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v8_e1 : (m5s == 4.0 ? m_v8_e2 : (m5s == 5.0 ? m_v8_e3 : (m5s == 6.0 ? m_v8_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v8_zs : (m5s == 9.0 ? gen::clamp((m_v8_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v8_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v8_e1 : (m6s == 4.0 ? m_v8_e2 : (m6s == 5.0 ? m_v8_e3 : (m6s == 6.0 ? m_v8_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v8_zs : (m6s == 9.0 ? gen::clamp((m_v8_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v8_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v8_e1 : (m7s == 4.0 ? m_v8_e2 : (m7s == 5.0 ? m_v8_e3 : (m7s == 6.0 ? m_v8_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v8_zs : (m7s == 9.0 ? gen::clamp((m_v8_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v8_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v8_e1 : (m8s == 4.0 ? m_v8_e2 : (m8s == 5.0 ? m_v8_e3 : (m8s == 6.0 ? m_v8_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v8_zs : (m8s == 9.0 ? gen::clamp((m_v8_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v8_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v8_ph = m_v8_ph + m_dt;
@@ -1631,7 +1658,7 @@ struct BrisMpeDsp {
           m_q0 = m_v8_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1643,13 +1670,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v8_e1 * eg1 * (1.0 - velf + velf * m_v8_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v8_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v8_e1 + m_mc4 * m_v8_e2 + m_mc5 * m_v8_e3 + m_mc6 * m_v8_vel + m_mc9 * gen::clamp((m_v8_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v8_rn + m_mc8 * m_v8_zs;
-          m_mrv = m_mrG + m_mr3 * m_v8_e1 + m_mr4 * m_v8_e2 + m_mr5 * m_v8_e3 + m_mr6 * m_v8_vel + m_mr9 * gen::clamp((m_v8_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v8_rn + m_mr8 * m_v8_zs;
-          m_fc = gen::clamp(m_cutB * 1.0660 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v8_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v8_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v8_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 1.0660 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v8_f_s1 / (1.0 + m_lg);
@@ -1671,9 +1696,9 @@ struct BrisMpeDsp {
         m_v8_f_s4 = 2.0 * m_ly4 - m_v8_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v8_e2 * (1.0 - vela + vela * m_v8_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v8_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.33);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.33) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v8_e2);
           m_mask = m_mask + 256.0;
         }
@@ -1703,6 +1728,16 @@ struct BrisMpeDsp {
           m_v9_pn = m_v9_pn + (n9 + detune * detune * 0.6 * 0.4 - m_v9_pn) * m_cg;
           m_v9_dp = gen::wrap(m_v9_dp + 0.277 / m_sr, 0.0, 1.0);
           m_pn = m_v9_pn + m_bs + m_v9_bs + m_vibv + std::sin(gen::kTwoPi * m_v9_dp) * 0.045 + std::sin(gen::kTwoPi * m_v9_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v9_e1 : (m1s == 4.0 ? m_v9_e2 : (m1s == 5.0 ? m_v9_e3 : (m1s == 6.0 ? m_v9_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v9_zs : (m1s == 9.0 ? gen::clamp((m_v9_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v9_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v9_e1 : (m2s == 4.0 ? m_v9_e2 : (m2s == 5.0 ? m_v9_e3 : (m2s == 6.0 ? m_v9_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v9_zs : (m2s == 9.0 ? gen::clamp((m_v9_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v9_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v9_e1 : (m3s == 4.0 ? m_v9_e2 : (m3s == 5.0 ? m_v9_e3 : (m3s == 6.0 ? m_v9_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v9_zs : (m3s == 9.0 ? gen::clamp((m_v9_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v9_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v9_e1 : (m4s == 4.0 ? m_v9_e2 : (m4s == 5.0 ? m_v9_e3 : (m4s == 6.0 ? m_v9_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v9_zs : (m4s == 9.0 ? gen::clamp((m_v9_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v9_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v9_e1 : (m5s == 4.0 ? m_v9_e2 : (m5s == 5.0 ? m_v9_e3 : (m5s == 6.0 ? m_v9_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v9_zs : (m5s == 9.0 ? gen::clamp((m_v9_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v9_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v9_e1 : (m6s == 4.0 ? m_v9_e2 : (m6s == 5.0 ? m_v9_e3 : (m6s == 6.0 ? m_v9_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v9_zs : (m6s == 9.0 ? gen::clamp((m_v9_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v9_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v9_e1 : (m7s == 4.0 ? m_v9_e2 : (m7s == 5.0 ? m_v9_e3 : (m7s == 6.0 ? m_v9_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v9_zs : (m7s == 9.0 ? gen::clamp((m_v9_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v9_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v9_e1 : (m8s == 4.0 ? m_v9_e2 : (m8s == 5.0 ? m_v9_e3 : (m8s == 6.0 ? m_v9_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v9_zs : (m8s == 9.0 ? gen::clamp((m_v9_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v9_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v9_ph = m_v9_ph + m_dt;
@@ -1712,7 +1747,7 @@ struct BrisMpeDsp {
           m_q0 = m_v9_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1724,13 +1759,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v9_e1 * eg1 * (1.0 - velf + velf * m_v9_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v9_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v9_e1 + m_mc4 * m_v9_e2 + m_mc5 * m_v9_e3 + m_mc6 * m_v9_vel + m_mc9 * gen::clamp((m_v9_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v9_rn + m_mc8 * m_v9_zs;
-          m_mrv = m_mrG + m_mr3 * m_v9_e1 + m_mr4 * m_v9_e2 + m_mr5 * m_v9_e3 + m_mr6 * m_v9_vel + m_mr9 * gen::clamp((m_v9_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v9_rn + m_mr8 * m_v9_zs;
-          m_fc = gen::clamp(m_cutB * 1.0780 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v9_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v9_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v9_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 1.0780 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v9_f_s1 / (1.0 + m_lg);
@@ -1752,9 +1785,9 @@ struct BrisMpeDsp {
         m_v9_f_s4 = 2.0 * m_ly4 - m_v9_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v9_e2 * (1.0 - vela + vela * m_v9_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v9_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.33);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.33) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v9_e2);
           m_mask = m_mask + 512.0;
         }
@@ -1784,6 +1817,16 @@ struct BrisMpeDsp {
           m_v10_pn = m_v10_pn + (n10 + detune * detune * 0.6 * -0.1 - m_v10_pn) * m_cg;
           m_v10_dp = gen::wrap(m_v10_dp + 0.300 / m_sr, 0.0, 1.0);
           m_pn = m_v10_pn + m_bs + m_v10_bs + m_vibv + std::sin(gen::kTwoPi * m_v10_dp) * 0.045 + std::sin(gen::kTwoPi * m_v10_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v10_e1 : (m1s == 4.0 ? m_v10_e2 : (m1s == 5.0 ? m_v10_e3 : (m1s == 6.0 ? m_v10_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v10_zs : (m1s == 9.0 ? gen::clamp((m_v10_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v10_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v10_e1 : (m2s == 4.0 ? m_v10_e2 : (m2s == 5.0 ? m_v10_e3 : (m2s == 6.0 ? m_v10_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v10_zs : (m2s == 9.0 ? gen::clamp((m_v10_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v10_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v10_e1 : (m3s == 4.0 ? m_v10_e2 : (m3s == 5.0 ? m_v10_e3 : (m3s == 6.0 ? m_v10_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v10_zs : (m3s == 9.0 ? gen::clamp((m_v10_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v10_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v10_e1 : (m4s == 4.0 ? m_v10_e2 : (m4s == 5.0 ? m_v10_e3 : (m4s == 6.0 ? m_v10_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v10_zs : (m4s == 9.0 ? gen::clamp((m_v10_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v10_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v10_e1 : (m5s == 4.0 ? m_v10_e2 : (m5s == 5.0 ? m_v10_e3 : (m5s == 6.0 ? m_v10_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v10_zs : (m5s == 9.0 ? gen::clamp((m_v10_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v10_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v10_e1 : (m6s == 4.0 ? m_v10_e2 : (m6s == 5.0 ? m_v10_e3 : (m6s == 6.0 ? m_v10_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v10_zs : (m6s == 9.0 ? gen::clamp((m_v10_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v10_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v10_e1 : (m7s == 4.0 ? m_v10_e2 : (m7s == 5.0 ? m_v10_e3 : (m7s == 6.0 ? m_v10_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v10_zs : (m7s == 9.0 ? gen::clamp((m_v10_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v10_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v10_e1 : (m8s == 4.0 ? m_v10_e2 : (m8s == 5.0 ? m_v10_e3 : (m8s == 6.0 ? m_v10_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v10_zs : (m8s == 9.0 ? gen::clamp((m_v10_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v10_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v10_ph = m_v10_ph + m_dt;
@@ -1793,7 +1836,7 @@ struct BrisMpeDsp {
           m_q0 = m_v10_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1805,13 +1848,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v10_e1 * eg1 * (1.0 - velf + velf * m_v10_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v10_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v10_e1 + m_mc4 * m_v10_e2 + m_mc5 * m_v10_e3 + m_mc6 * m_v10_vel + m_mc9 * gen::clamp((m_v10_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v10_rn + m_mc8 * m_v10_zs;
-          m_mrv = m_mrG + m_mr3 * m_v10_e1 + m_mr4 * m_v10_e2 + m_mr5 * m_v10_e3 + m_mr6 * m_v10_vel + m_mr9 * gen::clamp((m_v10_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v10_rn + m_mr8 * m_v10_zs;
-          m_fc = gen::clamp(m_cutB * 1.0900 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v10_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v10_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v10_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 1.0900 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v10_f_s1 / (1.0 + m_lg);
@@ -1833,9 +1874,9 @@ struct BrisMpeDsp {
         m_v10_f_s4 = 2.0 * m_ly4 - m_v10_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v10_e2 * (1.0 - vela + vela * m_v10_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v10_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.06);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.06) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v10_e2);
           m_mask = m_mask + 1024.0;
         }
@@ -1865,6 +1906,16 @@ struct BrisMpeDsp {
           m_v11_pn = m_v11_pn + (n11 + detune * detune * 0.6 * 0.1 - m_v11_pn) * m_cg;
           m_v11_dp = gen::wrap(m_v11_dp + 0.323 / m_sr, 0.0, 1.0);
           m_pn = m_v11_pn + m_bs + m_v11_bs + m_vibv + std::sin(gen::kTwoPi * m_v11_dp) * 0.045 + std::sin(gen::kTwoPi * m_v11_dp * 2.7) * 0.02;
+          m_mdc = 0.0; mdr = 0.0; mdp = 0.0; mdw = 0.0; mds = 0.0; mdv = 0.0; mdn = 0.0; mde = 0.0;
+          if (m1d > 0.5 && m1s > 0.5) { mx = (m1s == 1.0 ? m_lfo : (m1s == 2.0 ? m_lfo2 : (m1s == 3.0 ? m_v11_e1 : (m1s == 4.0 ? m_v11_e2 : (m1s == 5.0 ? m_v11_e3 : (m1s == 6.0 ? m_v11_vel : (m1s == 7.0 ? mw : (m1s == 8.0 ? at + m_v11_zs : (m1s == 9.0 ? gen::clamp((m_v11_pn - 60.0) / 48.0, -1.0, 1.0) : (m1s == 10.0 ? m_v11_rn : 0.0)))))))))) * m1a; m_mdc = m_mdc + (m1d == 1.0 ? mx : 0.0); mdr = mdr + (m1d == 2.0 ? mx : 0.0); mdp = mdp + (m1d == 3.0 ? mx : 0.0); mdw = mdw + (m1d == 4.0 ? mx : 0.0); mds = mds + (m1d == 5.0 ? mx : 0.0); mdv = mdv + (m1d == 6.0 ? mx : 0.0); mdn = mdn + (m1d == 7.0 ? mx : 0.0); mde = mde + (m1d == 8.0 ? mx : 0.0); }
+          if (m2d > 0.5 && m2s > 0.5) { mx = (m2s == 1.0 ? m_lfo : (m2s == 2.0 ? m_lfo2 : (m2s == 3.0 ? m_v11_e1 : (m2s == 4.0 ? m_v11_e2 : (m2s == 5.0 ? m_v11_e3 : (m2s == 6.0 ? m_v11_vel : (m2s == 7.0 ? mw : (m2s == 8.0 ? at + m_v11_zs : (m2s == 9.0 ? gen::clamp((m_v11_pn - 60.0) / 48.0, -1.0, 1.0) : (m2s == 10.0 ? m_v11_rn : 0.0)))))))))) * m2a; m_mdc = m_mdc + (m2d == 1.0 ? mx : 0.0); mdr = mdr + (m2d == 2.0 ? mx : 0.0); mdp = mdp + (m2d == 3.0 ? mx : 0.0); mdw = mdw + (m2d == 4.0 ? mx : 0.0); mds = mds + (m2d == 5.0 ? mx : 0.0); mdv = mdv + (m2d == 6.0 ? mx : 0.0); mdn = mdn + (m2d == 7.0 ? mx : 0.0); mde = mde + (m2d == 8.0 ? mx : 0.0); }
+          if (m3d > 0.5 && m3s > 0.5) { mx = (m3s == 1.0 ? m_lfo : (m3s == 2.0 ? m_lfo2 : (m3s == 3.0 ? m_v11_e1 : (m3s == 4.0 ? m_v11_e2 : (m3s == 5.0 ? m_v11_e3 : (m3s == 6.0 ? m_v11_vel : (m3s == 7.0 ? mw : (m3s == 8.0 ? at + m_v11_zs : (m3s == 9.0 ? gen::clamp((m_v11_pn - 60.0) / 48.0, -1.0, 1.0) : (m3s == 10.0 ? m_v11_rn : 0.0)))))))))) * m3a; m_mdc = m_mdc + (m3d == 1.0 ? mx : 0.0); mdr = mdr + (m3d == 2.0 ? mx : 0.0); mdp = mdp + (m3d == 3.0 ? mx : 0.0); mdw = mdw + (m3d == 4.0 ? mx : 0.0); mds = mds + (m3d == 5.0 ? mx : 0.0); mdv = mdv + (m3d == 6.0 ? mx : 0.0); mdn = mdn + (m3d == 7.0 ? mx : 0.0); mde = mde + (m3d == 8.0 ? mx : 0.0); }
+          if (m4d > 0.5 && m4s > 0.5) { mx = (m4s == 1.0 ? m_lfo : (m4s == 2.0 ? m_lfo2 : (m4s == 3.0 ? m_v11_e1 : (m4s == 4.0 ? m_v11_e2 : (m4s == 5.0 ? m_v11_e3 : (m4s == 6.0 ? m_v11_vel : (m4s == 7.0 ? mw : (m4s == 8.0 ? at + m_v11_zs : (m4s == 9.0 ? gen::clamp((m_v11_pn - 60.0) / 48.0, -1.0, 1.0) : (m4s == 10.0 ? m_v11_rn : 0.0)))))))))) * m4a; m_mdc = m_mdc + (m4d == 1.0 ? mx : 0.0); mdr = mdr + (m4d == 2.0 ? mx : 0.0); mdp = mdp + (m4d == 3.0 ? mx : 0.0); mdw = mdw + (m4d == 4.0 ? mx : 0.0); mds = mds + (m4d == 5.0 ? mx : 0.0); mdv = mdv + (m4d == 6.0 ? mx : 0.0); mdn = mdn + (m4d == 7.0 ? mx : 0.0); mde = mde + (m4d == 8.0 ? mx : 0.0); }
+          if (m5d > 0.5 && m5s > 0.5) { mx = (m5s == 1.0 ? m_lfo : (m5s == 2.0 ? m_lfo2 : (m5s == 3.0 ? m_v11_e1 : (m5s == 4.0 ? m_v11_e2 : (m5s == 5.0 ? m_v11_e3 : (m5s == 6.0 ? m_v11_vel : (m5s == 7.0 ? mw : (m5s == 8.0 ? at + m_v11_zs : (m5s == 9.0 ? gen::clamp((m_v11_pn - 60.0) / 48.0, -1.0, 1.0) : (m5s == 10.0 ? m_v11_rn : 0.0)))))))))) * m5a; m_mdc = m_mdc + (m5d == 1.0 ? mx : 0.0); mdr = mdr + (m5d == 2.0 ? mx : 0.0); mdp = mdp + (m5d == 3.0 ? mx : 0.0); mdw = mdw + (m5d == 4.0 ? mx : 0.0); mds = mds + (m5d == 5.0 ? mx : 0.0); mdv = mdv + (m5d == 6.0 ? mx : 0.0); mdn = mdn + (m5d == 7.0 ? mx : 0.0); mde = mde + (m5d == 8.0 ? mx : 0.0); }
+          if (m6d > 0.5 && m6s > 0.5) { mx = (m6s == 1.0 ? m_lfo : (m6s == 2.0 ? m_lfo2 : (m6s == 3.0 ? m_v11_e1 : (m6s == 4.0 ? m_v11_e2 : (m6s == 5.0 ? m_v11_e3 : (m6s == 6.0 ? m_v11_vel : (m6s == 7.0 ? mw : (m6s == 8.0 ? at + m_v11_zs : (m6s == 9.0 ? gen::clamp((m_v11_pn - 60.0) / 48.0, -1.0, 1.0) : (m6s == 10.0 ? m_v11_rn : 0.0)))))))))) * m6a; m_mdc = m_mdc + (m6d == 1.0 ? mx : 0.0); mdr = mdr + (m6d == 2.0 ? mx : 0.0); mdp = mdp + (m6d == 3.0 ? mx : 0.0); mdw = mdw + (m6d == 4.0 ? mx : 0.0); mds = mds + (m6d == 5.0 ? mx : 0.0); mdv = mdv + (m6d == 6.0 ? mx : 0.0); mdn = mdn + (m6d == 7.0 ? mx : 0.0); mde = mde + (m6d == 8.0 ? mx : 0.0); }
+          if (m7d > 0.5 && m7s > 0.5) { mx = (m7s == 1.0 ? m_lfo : (m7s == 2.0 ? m_lfo2 : (m7s == 3.0 ? m_v11_e1 : (m7s == 4.0 ? m_v11_e2 : (m7s == 5.0 ? m_v11_e3 : (m7s == 6.0 ? m_v11_vel : (m7s == 7.0 ? mw : (m7s == 8.0 ? at + m_v11_zs : (m7s == 9.0 ? gen::clamp((m_v11_pn - 60.0) / 48.0, -1.0, 1.0) : (m7s == 10.0 ? m_v11_rn : 0.0)))))))))) * m7a; m_mdc = m_mdc + (m7d == 1.0 ? mx : 0.0); mdr = mdr + (m7d == 2.0 ? mx : 0.0); mdp = mdp + (m7d == 3.0 ? mx : 0.0); mdw = mdw + (m7d == 4.0 ? mx : 0.0); mds = mds + (m7d == 5.0 ? mx : 0.0); mdv = mdv + (m7d == 6.0 ? mx : 0.0); mdn = mdn + (m7d == 7.0 ? mx : 0.0); mde = mde + (m7d == 8.0 ? mx : 0.0); }
+          if (m8d > 0.5 && m8s > 0.5) { mx = (m8s == 1.0 ? m_lfo : (m8s == 2.0 ? m_lfo2 : (m8s == 3.0 ? m_v11_e1 : (m8s == 4.0 ? m_v11_e2 : (m8s == 5.0 ? m_v11_e3 : (m8s == 6.0 ? m_v11_vel : (m8s == 7.0 ? mw : (m8s == 8.0 ? at + m_v11_zs : (m8s == 9.0 ? gen::clamp((m_v11_pn - 60.0) / 48.0, -1.0, 1.0) : (m8s == 10.0 ? m_v11_rn : 0.0)))))))))) * m8a; m_mdc = m_mdc + (m8d == 1.0 ? mx : 0.0); mdr = mdr + (m8d == 2.0 ? mx : 0.0); mdp = mdp + (m8d == 3.0 ? mx : 0.0); mdw = mdw + (m8d == 4.0 ? mx : 0.0); mds = mds + (m8d == 5.0 ? mx : 0.0); mdv = mdv + (m8d == 6.0 ? mx : 0.0); mdn = mdn + (m8d == 7.0 ? mx : 0.0); mde = mde + (m8d == 8.0 ? mx : 0.0); }
+          m_pn = m_pn + mdp * 24.0;
           m_fq = gen::clamp(440.0 * std::pow(2.0, (m_pn - 69.0) / 12.0), 4.0, m_sr * 0.45);
           m_dt = m_fq / m_sr;
           m_v11_ph = m_v11_ph + m_dt;
@@ -1874,7 +1925,7 @@ struct BrisMpeDsp {
           m_q0 = m_v11_ph;
         m_b0 = m_q0 < m_dt ? (m_q0 / m_dt) * 2.0 - (m_q0 / m_dt) * (m_q0 / m_dt) - 1.0 : (m_q0 > 1.0 - m_dt ? ((m_q0 - 1.0) / m_dt) * ((m_q0 - 1.0) / m_dt) + ((m_q0 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
           m_saw = 2.0 * m_q0 - 1.0 - m_b0;
-          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv, 0.02, 0.98);
+          m_pwv = gen::clamp(pw * 0.96 + 0.02 + m_pwmv + mdw * 0.48, 0.02, 0.98);
           m_q1 = m_q0 + 1.0 - m_pwv;
           m_q1 = m_q1 - std::floor(m_q1);
         m_b1 = m_q1 < m_dt ? (m_q1 / m_dt) * 2.0 - (m_q1 / m_dt) * (m_q1 / m_dt) - 1.0 : (m_q1 > 1.0 - m_dt ? ((m_q1 - 1.0) / m_dt) * ((m_q1 - 1.0) / m_dt) + ((m_q1 - 1.0) / m_dt) * 2.0 + 1.0 : 0.0);
@@ -1886,13 +1937,11 @@ struct BrisMpeDsp {
           m_q3 = m_q3 - std::floor(m_q3);
         m_b3 = m_q3 < m_dt2 ? (m_q3 / m_dt2) * 2.0 - (m_q3 / m_dt2) * (m_q3 / m_dt2) - 1.0 : (m_q3 > 1.0 - m_dt2 ? ((m_q3 - 1.0) / m_dt2) * ((m_q3 - 1.0) / m_dt2) + ((m_q3 - 1.0) / m_dt2) * 2.0 + 1.0 : 0.0);
           m_sq = (m_q2 < 0.5 ? 1.0 : -1.0) + m_b2 - m_b3;
-          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * sub * 0.8;
-          m_fm = m_v11_e1 * eg1 * (1.0 - velf + velf * m_v11_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v11_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
-          m_mcv = m_mcG + m_mc3 * m_v11_e1 + m_mc4 * m_v11_e2 + m_mc5 * m_v11_e3 + m_mc6 * m_v11_vel + m_mc9 * gen::clamp((m_v11_pn - 60.0) / 48.0, -1.0, 1.0) + m_mc10 * m_v11_rn + m_mc8 * m_v11_zs;
-          m_mrv = m_mrG + m_mr3 * m_v11_e1 + m_mr4 * m_v11_e2 + m_mr5 * m_v11_e3 + m_mr6 * m_v11_vel + m_mr9 * gen::clamp((m_v11_pn - 60.0) / 48.0, -1.0, 1.0) + m_mr10 * m_v11_rn + m_mr8 * m_v11_zs;
-          m_fc = gen::clamp(m_cutB * 1.1020 * std::pow(2.0, m_fm + m_mcv * 9.966), 18.0, m_sr * 0.42);
-          m_rv = gen::clamp(res + m_mrv, 0.0, 1.0);
-          m_kkv = m_mrv == 0.0 ? m_kk : m_rv * m_rv * 4.3;
+          m_osc = (vform < 0.5 ? m_saw : (vform < 1.5 ? m_pul : (m_saw + m_pul) * 0.62)) + m_sq * (mds == 0.0 ? sub : gen::clamp(sub + mds, 0.0, 1.0)) * 0.8;
+          m_fm = m_v11_e1 * (eg1 + mde) * (1.0 - velf + velf * m_v11_vel) * 7.0 + m_lfo * m_lcv * 3.0 + (m_v11_pn - 60.0) / 12.0 * kbd + m_mz * mwcut * 4.0 + (m_sm == 1.0 ? m_vy * 4.186 : 0.0);
+          m_fc = gen::clamp(m_cutB * 1.1020 * std::pow(2.0, m_fm + m_mdc * 9.966), 18.0, m_sr * 0.42);
+          m_rv = gen::clamp(res + mdr, 0.0, 1.0);
+          m_kkv = mdr == 0.0 ? m_kk : m_rv * m_rv * 4.3;
         m_lg = std::tan(gen::kPi * m_fc / m_sr);
         m_lG = m_lg / (1.0 + m_lg);
         m_lb1 = m_v11_f_s1 / (1.0 + m_lg);
@@ -1914,9 +1963,9 @@ struct BrisMpeDsp {
         m_v11_f_s4 = 2.0 * m_ly4 - m_v11_f_s4;
         m_flt = m_ly4 * (1.0 + (m_kkv) * 0.65);
           m_ampm = m_v11_e2 * (1.0 - vela + vela * m_v11_vel) * (1.0 - m_lav * 0.5 * (1.0 - m_lfo)) * gen::clamp(std::pow(2.0, (m_v11_pn - 60.0) / 24.0 * kbda), 0.1, 4.0);
-          m_sv = m_flt * m_ampm * m_ug;
-          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.06);
-          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0);
+          m_sv = m_flt * m_ampm * m_ug * (mdv == 0.0 ? 1.0 : gen::clamp(1.0 + mdv, 0.0, 2.0));
+          m_xL = m_xL + m_sv * (1.0 - m_spread * 0.06) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 - mdn, 0.0, 1.0));
+          m_xR = m_xR + m_sv * (1.0 - m_spread * 0.0) * (mdn == 0.0 ? 1.0 : gen::clamp(1.0 + mdn, 0.0, 1.0));
           m_me = gen::max(m_me, m_v11_e2);
           m_mask = m_mask + 2048.0;
         }

@@ -21,6 +21,13 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.27.0
+
+- **MOD ADVANCED:** åtta mål: CUTOFF, RESONANCE, PITCH, PWM, SUB, VOLUME, PAN och ENV 1 (filterhöljets mängd)
+  (blonda-motor 0.15.0). Till vänster väljer man LFO 1, LFO 2, ENV 1, ENV 2 eller ENV 3 och ställer den med bild och
+  rattar; tryck på en källa bland kablarna för att välja den. Får plats i lägre fönster (som pluggen i Live och AUv3
+  liggande): där rullar listan och bilden döljs.
+
 ## 1.26.1
 
 - **Modhjulet RETURN:** effekten glider tillbaka till noll när hjulet står still (cirka 0,2 s), även medan tonen hålls

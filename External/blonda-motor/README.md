@@ -156,6 +156,10 @@ CI kör allt på Linux, macOS och Windows vid varje push.
 
 ## Version
 
+0.15.0 – BRIS modulationsmatris: fler mål. CUTOFF, RESONANCE, PITCH (±24 halvtoner), PWM, SUB, VOLUME, PAN och ENV 1
+(filterhöljets mängd); `m1d`..`m8d` går 0..8 (förut 0..2, samma betydelse för 1 och 2). Kablarna räknas per röst och
+bara när de har ett mål (lika snabbt som förut utan kablar). Alla ljud som förut (facit oförändrat), paritet 107/107.
+
 0.14.0 – BRIS (och BRIS MPE) har en modulationsmatris: LFO 2 (sex former), ett tredje hölje (ENV 3) och åtta kablar
 från en källa (LFO 1, LFO 2, ENV 1, ENV 2, ENV 3, VELOCITY, WHEEL, AFTERTOUCH, KEY, RANDOM) till CUTOFF eller RESONANCE
 med mängd -1..1 (andel av målets hela omfång). Nya parametrar sist (`l2rate`, `l2wave`, `e3a`..`e3r`, `m1s`/`m1d`/`m1a` ..

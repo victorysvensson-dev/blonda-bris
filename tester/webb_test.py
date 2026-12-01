@@ -659,6 +659,20 @@ with sync_playwright() as p:
             pg.screenshot(path=f"{UT}/{namn}_chords.png")
             krav(cr["open"] and cr["n"] == 24 and cr["ut"] == 0, f"{namn}: CHORDS öppnas och alla 24 rutor syns ({cr})")
             pg.click("#chords .stang"); pg.wait_for_timeout(250)
+            # MOD Advanced: allt till vänster ovanför raden under tangenterna (på iPhone syns bara listan)
+            pg.evaluate("__bris.tab('mod')"); pg.wait_for_timeout(250)
+            if pg.locator(".advb").count():
+                pg.click(".advb"); pg.wait_for_timeout(350)
+                ad = pg.evaluate("""(() => { const kb = document.querySelector('#kbar').getBoundingClientRect().top;
+                    const v = [...document.querySelectorAll('#left > *, .matris .ttl')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.getBoundingClientRect());
+                    const ut = v.filter((r) => r.height > 0 && (r.top < 0 || r.bottom > innerHeight + 1)).length;
+                    const L = [...document.querySelectorAll('#left > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0);
+                    return { ut, under: Math.round(Math.max(...L.map((r) => r.bottom)) - kb), slots: document.querySelectorAll('.matris .slot').length,
+                             staende: innerWidth < innerHeight && innerWidth < 600 }; })()""")
+                pg.screenshot(path=f"{UT}/{namn}_advanced.png")
+                krav(ad["slots"] == 8 and ad["ut"] == 0 and (ad["under"] <= 2 or ad["staende"]), f"{namn}: MOD Advanced får plats ({ad})")
+                pg.click(".matris .hidb"); pg.wait_for_timeout(250)
+            pg.evaluate("__bris.tab('play')"); pg.wait_for_timeout(250)
             # padsen över skärmen: alla fyra syns och är stora nog att träffa
             pg.evaluate("__bris.tab('play'); __bris.pads.open(true)"); pg.wait_for_timeout(400)
             pb = pg.evaluate("""[...document.querySelectorAll('#pads .pad, #pads .pbar')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(r.width)]; })""")
@@ -801,6 +815,13 @@ with sync_playwright() as p:
     h = pg.evaluate("__bris.patch.handtag(1)")
     pg.mouse.click(*h); pg.wait_for_timeout(120); pg.mouse.click(*h); pg.wait_for_timeout(250)
     k3 = pg.evaluate("[__bris.S.v.m1s, __bris.S.v.m1d, __bris.S.v.m1a]")
+    # tryck på ENV 3 bland kablarna: dess rattar till vänster; dra ENV 3 till PITCH
+    pg.mouse.click(*pg.evaluate("__bris.patch.punkt('kalla', 5)")); pg.wait_for_timeout(300)
+    e3 = pg.evaluate("({ k: __bris.S.advKalla, ttl: document.querySelector('#left .kbox .ttl').textContent, n: document.querySelectorAll('#left .kbox .knobs > *').length })")
+    dra(pg.evaluate("__bris.patch.punkt('kalla', 5)"), pg.evaluate("__bris.patch.punkt('mal', 3)"))
+    k4 = pg.evaluate("[__bris.S.v.m1s, __bris.S.v.m1d, __bris.S.v.m1a]")
+    krav(e3["k"] == "env3" and e3["ttl"] == "ENV 3" and e3["n"] == 4 and k4 == [5, 3, 0.5], f"MOD: ENV 3 ställs till vänster och kan gå till PITCH ({e3}, {k4})")
+    pg.evaluate("__bris.patch.taBort(1)")
     pg.click(".matris .hidb"); pg.wait_for_timeout(300)
     av1 = pg.evaluate("({ fl: getComputedStyle(document.querySelector('#fFront')).display, pa: getComputedStyle(document.querySelector('#patch')).display })")
     krav(av0["fl"] == "none" and av0["pa"] == "block" and av0["n"] == 8, f"MOD: ADVANCED visar kablarna i stället för blomman ({av0})")

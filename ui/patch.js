@@ -2,7 +2,7 @@
 // målen (CUTOFF, RESONANCE) till höger. Dra från en källa till ett mål = en ny kabel (den första lediga av åtta).
 // Kabelns handtag mitt på: dra upp/ner = mängd (-100..+100), dubbeltryck = ta bort. Prickarna som rör sig längs kabeln
 // följer källan (snabbt när LFO:n går fort, ljust när höljet är öppet), så att man ser vad som modulerar vad.
-// Ritas i full upplösning, bara när panelen syns.
+// Tryck på en källa (utan att dra) = ställ den till vänster. Ritas i full upplösning, bara när panelen syns.
 "use strict";
 const Patch = (() => {
   // api: { v: (id) => värde, set: (id, värde, start/slut) , m: () => mätarna, farg: () => [r,g,b], kallor, mal }
@@ -26,8 +26,10 @@ const Patch = (() => {
       const top = h * 0.1, bot = h * 0.9, n = KALLOR.length;
       const xs = w * 0.16, xm = w * 0.84;
       const src = KALLOR.map((namn, i) => ({ namn, i: i + 1, x: xs, y: top + ((bot - top) * (i + 0.5)) / n }));
-      const dst = MAL.map((namn, i) => ({ namn, i: i + 1, x: xm, y: h * (0.5 + (i - (MAL.length - 1) / 2) * 0.22) }));
-      return { src, dst, r: Math.max(5, Math.min(9, h / 60)) * (dpr > 1 ? 1.2 : 1) };
+      const m = MAL.length, mt = top + (bot - top) * 0.06, mb = bot - (bot - top) * 0.06;   // målen jämnt över höjden
+      const dst = MAL.map((namn, i) => ({ namn, i: i + 1, x: xm, y: m > 1 ? mt + ((mb - mt) * i) / (m - 1) : h / 2 }));
+      const steg = Math.min((bot - top) / n, m > 1 ? (mb - mt) / (m - 1) : h) / dpr;   // avståndet mellan noderna (CSS-punkter)
+      return { src, dst, r: Math.max(4, Math.min(9, h / 60 / dpr, steg * 0.3)) };
     }
     const bez = (a, b) => { const mx = (a.x + b.x) / 2; return [a.x, a.y, mx, a.y, mx, b.y, b.x, b.y]; };
     const punkt = (p, t) => { const u = 1 - t; return [u * u * u * p[0] + 3 * u * u * t * p[2] + 3 * u * t * t * p[4] + t * t * t * p[6],
@@ -85,6 +87,7 @@ const Patch = (() => {
       for (const s of N.src) {
         const kopplad = S.some((sl) => sl.s === s.i && sl.d > 0), kv = kallVarde(s.i, m);
         c.fillStyle = farg(kopplad ? 1 : 0.35); c.beginPath(); c.arc(s.x, s.y, N.r * dpr * 0.75, 0, Math.PI * 2); c.fill();
+        if (api.vald && api.vald() === s.i) { c.strokeStyle = farg(0.9); c.lineWidth = 1.3 * dpr; c.beginPath(); c.arc(s.x, s.y, N.r * dpr * 1.35, 0, Math.PI * 2); c.stroke(); }
         c.textAlign = "right"; c.fillStyle = kopplad ? farg(1) : "rgba(120,110,120,0.85)";
         c.fillText(s.namn, s.x - 14 * dpr, s.y);
         c.fillStyle = farg(0.5); c.fillRect(s.x + 12 * dpr, s.y - 1 * dpr, 18 * dpr * Math.min(1, Math.abs(kv)), 2 * dpr);
@@ -113,7 +116,7 @@ const Patch = (() => {
         senastTryck = { t: nu, k: sl.k };
         drag = { typ: "mangd", k: sl.k, y0: p.y, a0: sl.a }; api.set(`m${sl.k}a`, sl.a, "start"); return;
       }
-      for (const s of N.src) if (nara(p, s, 22)) { e.preventDefault(); cv.setPointerCapture(e.pointerId); drag = { typ: "ny", s: s.i, x: p.x, y: p.y }; return; }
+      for (const s of N.src) if (nara(p, s, 22)) { e.preventDefault(); cv.setPointerCapture(e.pointerId); drag = { typ: "ny", s: s.i, x: p.x, y: p.y, x0: p.x, y0: p.y }; return; }
     });
     cv.addEventListener("pointermove", (e) => {
       if (!drag) return;
@@ -127,6 +130,7 @@ const Patch = (() => {
       if (d0.typ === "mangd") { api.set(`m${d0.k}a`, +api.v(`m${d0.k}a`), "slut"); return; }
       const mal = noder().dst.find((d) => nara(p, d, 30));
       if (mal) koppla(d0.s, mal.i);
+      else if (Math.hypot(p.x - d0.x0, p.y - d0.y0) < 6 * dpr && api.valj) api.valj(d0.s);   // tryck utan att dra: ställ källan till vänster
     };
     cv.addEventListener("pointerup", slut); cv.addEventListener("pointercancel", () => { drag = null; });
     // en ny kabel i den första lediga platsen (samma källa och mål igen: den befintliga får mängd 50)
