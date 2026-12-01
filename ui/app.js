@@ -726,7 +726,13 @@
     return "";
   }
   function chSkicka() { Bridge.send({ t: "ackord", lista: S.ch.egna }); }
-  function chRec(on) { S.ch.rec = !!on; if (!on) { S.ch.armed = -1; S.ch.fangat = []; } Bridge.send({ t: "ackrec", on: S.ch.armed >= 0 }); updChords(); }
+  // REC: den första tomma rutan (annars den första) spelar in direkt, så att man bara behöver spela ackordet;
+  // tryck på en annan ruta för att spela in i den i stället
+  function chRec(on) {
+    S.ch.rec = !!on; S.ch.fangat = []; S.ch.halls = false;
+    if (on) { const t = S.ch.egna.findIndex((e) => !e.length); S.ch.armed = t >= 0 ? t : 0; } else S.ch.armed = -1;
+    Bridge.send({ t: "ackrec", on: S.ch.armed >= 0 }); updChords();
+  }
   function chArm(k) {   // REC: rutan k spelar in det som spelas härnäst (släpp alla tangenter = klart)
     if (S.ch.armed === k) { chRec(false); return; }
     S.ch.armed = k; S.ch.fangat = []; S.ch.halls = false; Bridge.send({ t: "ackrec", on: true }); updChords();
@@ -814,7 +820,7 @@
     o.querySelectorAll(".cell").forEach((c) => {
       const k = +c.dataset.k, namn = chNamn(k);
       c.querySelector(".tn").textContent = tonNamn(z + k);
-      c.querySelector(".ak").textContent = S.ch.armed === k ? (S.ch.fangat.length ? ackordNamn(S.ch.fangat) : "PLAY") : (namn || (m === 4 ? "EMPTY" : ""));
+      c.querySelector(".ak").textContent = S.ch.armed === k ? (S.ch.fangat.length ? ackordNamn(S.ch.fangat) : "PLAY A CHORD") : (namn || (m === 4 ? "EMPTY" : ""));
       c.classList.toggle("svart", [1, 3, 6, 8, 10].includes((z + k) % 12));
       c.classList.toggle("on", S.ch.spelar === k || (S.m.keys && ((S.m.keys[(z + k) >> 5] >>> ((z + k) & 31)) & 1) === 1));
       c.classList.toggle("armed", S.ch.armed === k);

@@ -21,6 +21,13 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.28.2
+
+- CHORDS OWN: REC väljer nu den första tomma rutan direkt (den blinkar och säger PLAY A CHORD), så det räcker att
+  spela ackordet och släppa. Tryck på en annan ruta för att spela in där i stället. Förut hände inget förrän man
+  tryckt på en ruta, och det syntes inte.
+- TestFlight: `tools/testflight.sh` (se nedan).
+
 ## 1.28.1
 
 - Rättat: gick man från MOD ADVANCED till FX låg kablarna kvar ovanpå FX. Advanced visas nu bara på MOD (och finns kvar där

@@ -806,6 +806,8 @@ with sync_playwright() as p:
     krav(bin(ch1["mask"]).count("1") == 5 and ch1["namn"] == "Cmaj9" and ch1["on"], f"CHORDS: PALETTE, F3 spelar Cmaj9 med fem röster ({ch1})")
     pg.click("#chords .cmode .opt[data-m='4']"); pg.wait_for_timeout(200)
     pg.click("#chords .crec"); pg.wait_for_timeout(150)
+    ar = pg.evaluate("({ a: __bris.S.ch.armed, t: document.querySelectorAll('#chords .cell .ak')[0].textContent })")
+    krav(ar["a"] == 0 and ar["t"] == "PLAY A CHORD", f"CHORDS: REC väljer den första tomma rutan direkt ({ar})")
     pg.locator("#chords .cell").nth(2).click(); pg.wait_for_timeout(200)
     for n in (60, 64, 67): pg.evaluate(f"__bris.note({n}, 100)"); pg.wait_for_timeout(120)
     pg.wait_for_timeout(300)
