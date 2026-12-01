@@ -22,6 +22,7 @@
 #include "brismpe/brismpe.h"
 #endif
 #include "mood/mood_ljud.h"
+#include "korn/korn_ljud.h"
 #include "one/one.h"
 #include "kor/kor.h"
 #include "onempe/onempe.h"
@@ -86,7 +87,7 @@ inline const MotorTabell& motorTabell(int m) {
 constexpr int kMaxMotorParams = 64;
 
 // BRIS-parametrarna (utom UI_ONLY "hyll") i blonda-motors ordning, sedan kExtra (där motorernas rattar ligger sist).
-constexpr int kMaxParams = 320;
+constexpr int kMaxParams = 384;
 static_assert(syn::kNumParams + kNumExtra <= kMaxParams, "kMaxParams räcker inte till alla parametrar");
 struct CoreParams {
     static constexpr int kNumBris = syn::kNumParams;
@@ -95,6 +96,7 @@ struct CoreParams {
     int brisIdx[kMaxParams]{};
     int moodIdx[kMaxParams]{};   // MOOD-ratt (index i effekten) för parametrarna "mo...", annars -1
     int tapeIdx[kMaxParams]{};   // SLITEN-ratt (bandet, index i effekten) för parametrarna "ta...", annars -1
+    int kornIdx[kMaxParams]{};   // KORN-ratt (index i effekten) för parametrarna "kn...", annars -1
     int motIdx[kMaxParams]{};    // motorn (1..kNumMotorer) för motorernas egna rattar (prefix), annars 0
     int motPar[kMaxParams]{};    // rattens index i motorn
     int delad[kMaxParams][kNumMotorer + 1]{};   // BRIS-parametrar som motorerna delar (samma id): index i motor m, annars -1
@@ -103,11 +105,11 @@ struct CoreParams {
     CoreParams() {
         for (int i = 0; i < syn::kNumParams; ++i) {
             if (std::strcmp(syn::kParams[i].id, "hyll") == 0) continue;
-            info[count] = syn::kParams[i]; brisIdx[count] = i; moodIdx[count] = -1; tapeIdx[count] = -1; ++count;
+            info[count] = syn::kParams[i]; brisIdx[count] = i; moodIdx[count] = -1; tapeIdx[count] = -1; kornIdx[count] = -1; ++count;
         }
         for (int i = 0; i < kNumExtra; ++i) {
             info[count] = ParamInfo{kExtra[i].id, kExtra[i].name, kExtra[i].min, kExtra[i].max, kExtra[i].def, kExtra[i].integer, false};
-            brisIdx[count] = -1; moodIdx[count] = -1; tapeIdx[count] = -1;
+            brisIdx[count] = -1; moodIdx[count] = -1; tapeIdx[count] = -1; kornIdx[count] = -1;
             for (int m = 1; m <= kNumMotorer; ++m) {
                 const char* pre = kMotorer[m - 1].prefix; const size_t pl = std::strlen(pre);
                 if (std::strncmp(kExtra[i].id, pre, pl) != 0) continue;
@@ -121,6 +123,9 @@ struct CoreParams {
             if (kExtra[i].id[0] == 't' && kExtra[i].id[1] == 'a' && kExtra[i].id[2] != '\0')
                 for (int j = 0; j < sliten::kNumParams; ++j)
                     if (std::strcmp(sliten::kParams[j].id, kExtra[i].id + 2) == 0) tapeIdx[count] = j;
+            if (kExtra[i].id[0] == 'k' && kExtra[i].id[1] == 'n')
+                for (int j = 0; j < korn::kNumParams; ++j)
+                    if (std::strcmp(korn::kParams[j].id, kExtra[i].id + 2) == 0) kornIdx[count] = j;
             ++count;
         }
         motor = find("motor");
@@ -182,7 +187,8 @@ struct Meters {
 class Core {
 public:
     Core() : rum_(rum::kName, rum::kParams, rum::kNumParams), vibe_(vibe::kName, vibe::kParams, vibe::kNumParams),
-             mood_(mood::kName, mood::kParams, mood::kNumParams), tape_(sliten::kName, sliten::kParams, sliten::kNumParams) {
+             mood_(mood::kName, mood::kParams, mood::kNumParams), tape_(sliten::kName, sliten::kParams, sliten::kNumParams),
+             korn_(korn::kName, korn::kParams, korn::kNumParams) {
         const CoreParams& cp = coreParams();
         for (int i = 0; i < cp.count; ++i) val_[i] = cp.info[i].def;
         // effekternas fasta inställningar
@@ -198,23 +204,24 @@ public:
         iRate_ = cp.find("lrate"); iBendr_ = cp.find("bendr"); iSlm_ = cp.find("slm");
         iArp_ = cp.find("arp"); iArpM_ = cp.find("arpm"); iArpR_ = cp.find("arpr"); iArpO_ = cp.find("arpo"); iArpG_ = cp.find("arpg");
         for (int n = 0; n < 128; ++n) keyOut_[n] = -1;
-        iTape_ = cp.find("tape"); iRec_ = cp.find("tarec"); iVoices_ = cp.find("voices"); iWhold_ = cp.find("whold");
+        iTape_ = cp.find("tape"); iKorn_ = cp.find("korn"); iRec_ = cp.find("tarec"); iVoices_ = cp.find("voices"); iWhold_ = cp.find("whold");
         iChMode_ = cp.find("chmode"); iChBank_ = cp.find("chbank"); iChScale_ = cp.find("chscale"); iChStrum_ = cp.find("chstrum");
         iChDir_ = cp.find("chdir"); iChInv_ = cp.find("chinv"); iChOct_ = cp.find("choct"); iCh7_ = cp.find("ch7"); iChZone_ = cp.find("chzone");
         for (int i = 0; i < cp.count; ++i) if (cp.moodIdx[i] >= 0) mood_.setParam(cp.moodIdx[i], val_[i]);
         for (int i = 0; i < cp.count; ++i) if (cp.tapeIdx[i] >= 0) tape_.setParam(cp.tapeIdx[i], val_[i]);
+        for (int i = 0; i < cp.count; ++i) if (cp.kornIdx[i] >= 0) korn_.setParam(cp.kornIdx[i], val_[i]);
         applyExtra();
     }
 
     void prepare(double sr) {
         sr_ = sr;
-        synth_.prepare(sr); rum_.prepare(sr); vibe_.prepare(sr); mood_.prepare(sr); tape_.prepare(sr); band_.prepare(sr); sfx_.prepare(sr);
+        synth_.prepare(sr); rum_.prepare(sr); vibe_.prepare(sr); mood_.prepare(sr); tape_.prepare(sr); korn_.prepare(sr); band_.prepare(sr); sfx_.prepare(sr);
         og_.prepare(sr); sj_.prepare(sr); sv_.prepare(sr); on_.prepare(sr); kr_.prepare(sr); pu_.prepare(sr); sp_.prepare(sr); forra_ = -1;
         for (int i = 0; i < coreParams().count; ++i) setParam(i, val_[i]);
         seqPos_ = 0; seqStep_ = -1; clearSeqNotes();
     }
     void reset() { allNotesOff(); synth_.reset(); og_.reset(); sj_.reset(); sv_.reset(); on_.reset(); kr_.reset(); pu_.reset(); sp_.reset(); forra_ = -1;
-                   rum_.reset(); vibe_.reset(); mood_.reset(); tape_.reset(); band_.reset(); sfx_.reset(); }
+                   rum_.reset(); vibe_.reset(); mood_.reset(); tape_.reset(); korn_.reset(); band_.reset(); sfx_.reset(); }
 
     // ---------------------------------------------------------------- motorerna
     // 0 = BRIS, 1.. = de hemliga patcharnas motorer (kMotorer). Bara den valda får toner; den förra klingar ut.
@@ -418,6 +425,7 @@ public:
         else if (i == cp.motor) bytMotor((int)v);
         else if (cp.moodIdx[i] >= 0) mood_.setParam(cp.moodIdx[i], v);
         else if (cp.tapeIdx[i] >= 0) tape_.setParam(cp.tapeIdx[i], v);
+        else if (cp.kornIdx[i] >= 0) korn_.setParam(cp.kornIdx[i], v);
         else applyExtra();
         if (arpVar != arpOn()) arpToggled();
         if (glidMode_ > 0 && glidApplied_ > 0.0) applyGlid();   // parametern som glider får glidet ovanpå
@@ -497,7 +505,7 @@ public:
         pattern_.rate = pattern_.rate == 2 ? 2 : 4;
         pattern_.count = std::max(0, std::min(kMaxSeqNotes, pattern_.count));
     }
-    void setTempo(double bpm) { bpm_ = std::min(300.0, std::max(30.0, bpm)); rum_.setTempo(bpm_); vibe_.setTempo(bpm_); mood_.setTempo(bpm_); tape_.setTempo(bpm_); }
+    void setTempo(double bpm) { bpm_ = std::min(300.0, std::max(30.0, bpm)); rum_.setTempo(bpm_); vibe_.setTempo(bpm_); mood_.setTempo(bpm_); tape_.setTempo(bpm_); korn_.setTempo(bpm_); }
     double tempo() const { return bpm_; }
     void setPlaying(bool on) {
         if (on == playing_) return;
@@ -565,6 +573,7 @@ public:
             if (band_.tagSlut()) sfx_.spela(Ljudeffekter::UPP);   // bandet tog slut: knapparna hoppar upp
             tape_.process(L, R, n);
         } else if (band_.lage() != Bandspelare::STOPP || band_.fart() != 0.0) band_.reset();   // av = ljudet orört
+        if (kornOn_) korn_.process(L, R, n);   // KORN (granulärt) efter bandet, före MOOD
         mood_.process(L, R, n);   // alltid: mikrolooper lyssnar även när den är av (båda av = ljudet oförändrat)
         sfx_.process(L, R, n);    // apparatens ljud, torrt
 
@@ -879,6 +888,9 @@ private:
         const bool tape = iTape_ >= 0 && val_[iTape_] > 0.5;
         if (tape && !tapeOn_) tape_.reset();
         tapeOn_ = tape;
+        const bool kornPa = iKorn_ >= 0 && val_[iKorn_] > 0.5;
+        if (kornPa && !kornOn_) korn_.reset();   // slås på: tomt minne, inga gamla korn
+        kornOn_ = kornPa;
         if (iRec_ >= 0) band_.setNiva(val_[iRec_]);
         // VOICES: BRIS och de hemliga synthmotorerna (inte trummaskinen) får 6/8/12 röster, aldrig färre än sina egna
         if (iVoices_ >= 0) {
@@ -951,6 +963,7 @@ private:
     GenEffect<vibe::Dsp> vibe_;
     GenEffect<mood::Dsp> mood_;
     GenEffect<sliten::Dsp> tape_;   // bandet (BLONDA SLITEN), för den hemliga patchen KASSETTEN
+    GenEffect<korn::Dsp> korn_;     // KORN (granulärt) under FX
     Bandspelare band_;              // bandspelaren i KASSETTEN (inspelning och spolning, REC LEVEL)
     Ljudeffekter sfx_;              // apparatens ljud (knappar, lucka, band)
     int iWet_ = -1, iSize_ = -1, iDecay_ = -1, iDrive_ = -1, iOut_ = -1;
@@ -982,8 +995,8 @@ private:
 #if BRIS_MPE
     int uiCh_[128]{}, uiUsed_[16]{}, uiNext_ = 0;   // tangenterna på skärmen: kanal per ton
 #endif
-    bool rvbOn_ = false, driveOn_ = false, tapeOn_ = false;
-    int iTape_ = -1, iRec_ = -1;
+    bool rvbOn_ = false, driveOn_ = false, tapeOn_ = false, kornOn_ = false;
+    int iTape_ = -1, iKorn_ = -1, iRec_ = -1;
     double val_[kMaxParams]{};
     // tangenter, pads, arp, FOLLOW
     int keyOut_[128]{}, keyVel_[128]{}, padVel_[128]{}, voiceRef_[128]{}, nPad_ = 0;

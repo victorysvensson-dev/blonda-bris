@@ -1,0 +1,212 @@
+{
+ "effekt": "korn",
+ "namn": "BLONDA KORN",
+ "kalla": "generator/korn.py",
+ "params": [
+  {
+   "id": "gmix",
+   "name": "Grain Mix",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.35,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "gvol",
+   "name": "Grain Vol",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.8067,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "fb",
+   "name": "Feedback",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.47,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "ofs",
+   "name": "Offset",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.29,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "spray",
+   "name": "Spray",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.33,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "dens",
+   "name": "Density",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.63,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "drnd",
+   "name": "Density Random",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.2,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "size",
+   "name": "Size",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.73,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "srnd",
+   "name": "Size Random",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.39,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "pitch",
+   "name": "Pitch",
+   "min": -24.0,
+   "max": 24.0,
+   "default": -0.3,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "prnd",
+   "name": "Pitch Random",
+   "min": 0.0,
+   "max": 12.0,
+   "default": 1.0,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "fine",
+   "name": "Random Fine",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "gdir",
+   "name": "Grain Direction",
+   "min": 0.0,
+   "max": 2.0,
+   "default": 1.0,
+   "integer": true,
+   "labels": [
+    "FORWARD",
+    "BOTH",
+    "REVERSE"
+   ]
+  },
+  {
+   "id": "shape",
+   "name": "Grain Shape",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.5,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "crush",
+   "name": "Grain Crush",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "width",
+   "name": "Width",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "prate",
+   "name": "Pan Rate",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.4,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "pamt",
+   "name": "Pan Amount",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.8,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "prand",
+   "name": "Random Pan",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "lp",
+   "name": "Tone LP",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 1.0,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "hp",
+   "name": "Tone HP",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "integer": false,
+   "labels": null
+  },
+  {
+   "id": "frz",
+   "name": "Freeze",
+   "min": 0.0,
+   "max": 1.0,
+   "default": 0.0,
+   "integer": true,
+   "labels": [
+    "OFF",
+    "ON"
+   ]
+  }
+ ]
+}

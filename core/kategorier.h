@@ -32,7 +32,7 @@ inline constexpr unsigned char kBrowseOrder[kNumFactory] = {
 };
 
 struct ExtraParam { const char* id; const char* name; double min, max, def; bool integer; };
-constexpr int kNumExtra = 229;
+constexpr int kNumExtra = 252;
 inline constexpr ExtraParam kExtra[kNumExtra] = {
     {"rvb", "Reverb", 0.0, 1.0, 0.2, false},
     {"rsize", "Reverb Size", 0.0, 1.0, 0.55, false},
@@ -263,6 +263,29 @@ inline constexpr ExtraParam kExtra[kNumExtra] = {
     {"choct", "Chords Octave", -2.0, 2.0, 0.0, true},
     {"ch7", "Chords Seventh", 0.0, 1.0, 0.0, true},
     {"chzone", "Chords Zone", 17.0, 89.0, 53.0, true},
+    {"korn", "Korn", 0.0, 1.0, 0.0, true},
+    {"kngmix", "KORN Grain Mix", 0.0, 1.0, 0.35, false},
+    {"kngvol", "KORN Grain Vol", 0.0, 1.0, 0.8067, false},
+    {"knfb", "KORN Feedback", 0.0, 1.0, 0.47, false},
+    {"knofs", "KORN Offset", 0.0, 1.0, 0.29, false},
+    {"knspray", "KORN Spray", 0.0, 1.0, 0.33, false},
+    {"kndens", "KORN Density", 0.0, 1.0, 0.63, false},
+    {"kndrnd", "KORN Density Random", 0.0, 1.0, 0.2, false},
+    {"knsize", "KORN Size", 0.0, 1.0, 0.73, false},
+    {"knsrnd", "KORN Size Random", 0.0, 1.0, 0.39, false},
+    {"knpitch", "KORN Pitch", -24.0, 24.0, -0.3, false},
+    {"knprnd", "KORN Pitch Random", 0.0, 12.0, 1.0, false},
+    {"knfine", "KORN Random Fine", 0.0, 1.0, 0.5, false},
+    {"kngdir", "KORN Grain Direction", 0.0, 2.0, 1.0, true},
+    {"knshape", "KORN Grain Shape", 0.0, 1.0, 0.5, false},
+    {"kncrush", "KORN Grain Crush", 0.0, 1.0, 0.0, false},
+    {"knwidth", "KORN Width", 0.0, 1.0, 1.0, false},
+    {"knprate", "KORN Pan Rate", 0.0, 1.0, 0.4, false},
+    {"knpamt", "KORN Pan Amount", 0.0, 1.0, 0.8, false},
+    {"knprand", "KORN Random Pan", 0.0, 1.0, 1.0, false},
+    {"knlp", "KORN Tone LP", 0.0, 1.0, 1.0, false},
+    {"knhp", "KORN Tone HP", 0.0, 1.0, 0.0, false},
+    {"knfrz", "KORN Freeze", 0.0, 1.0, 0.0, true},
 };
 
 // de hemliga patcharnas motorer (motor = index + 1); fabriksljuden har index efter BRIS

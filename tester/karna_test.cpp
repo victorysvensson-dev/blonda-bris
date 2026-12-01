@@ -317,6 +317,42 @@ int main() {
         KRAV(svans > 1e-9, "inget bandbrus efter tonen");
         KRAV(topp < 2.0 && std::isfinite(topp), "bandet skenar (%.2f)", topp);
     }
+    // ---------------------------------------------------------------- KORN (granulärt under FX)
+    {
+        auto& cp = coreParams();
+        const int ik = cp.find("korn"), ix = cp.find("kngmix"), ifb = cp.find("knfb");
+        KRAV(ik >= 0 && ix >= 0 && ifb >= 0 && cp.kornIdx[ix] >= 0 && cp.kornIdx[ik] < 0, "KORN:s parametrar finns (korn, kn...)");
+        // av: exakt som utan KORN, även med andra KORN-rattar
+        Core a, b; a.prepare(sr); b.prepare(sr);
+        b.setParam(ix, 1.0); b.setParam(ifb, 1.0); b.setParam(cp.find("knpitch"), 12);
+        std::vector<float> L2(B), R2(B); double md = 0;
+        a.noteOn(60, 100); b.noteOn(60, 100);
+        for (int k = 0; k < 300; ++k) {
+            if (k == 100) { a.noteOff(60); b.noteOff(60); }
+            a.process(L.data(), R.data(), B); b.process(L2.data(), R2.data(), B);
+            for (int s2 = 0; s2 < B; ++s2) md = std::max(md, (double)std::fabs(L[s2] - L2[s2]));
+        }
+        KRAV(md == 0.0, "KORN av ändrar ljudet (%.2e)", md);
+        // på (Grainsmear): ljudet ändras, svansen blir längre, inget skenar
+        Core c, d; c.prepare(sr); d.prepare(sr);
+        d.setParam(ik, 1);
+        double ec = 0, diff = 0, sc = 0, sd = 0, topp = 0;
+        c.noteOn(60, 100); d.noteOn(60, 100);
+        for (int k = 0; k < 700; ++k) {
+            if (k == 150) { c.noteOff(60); d.noteOff(60); }
+            c.process(L.data(), R.data(), B); d.process(L2.data(), R2.data(), B);
+            for (int s2 = 0; s2 < B; ++s2) {
+                if (k < 150) { ec += L[s2] * L[s2]; diff += (L[s2] - L2[s2]) * (L[s2] - L2[s2]); }
+                if (k > 450) { sc += L[s2] * L[s2]; sd += L2[s2] * L2[s2]; }
+                topp = std::max(topp, (double)std::fabs(L2[s2]));
+            }
+        }
+        std::printf("KORN: skillnad %.1f dB, svans %.1f dB mot %.1f dB utan, topp %.2f\n",
+                    10 * std::log10(diff / ec + 1e-20), 10 * std::log10(sd + 1e-20), 10 * std::log10(sc + 1e-20), topp);
+        KRAV(diff > ec * 1e-2, "KORN på ändrar inte ljudet");
+        KRAV(sd > sc * 4.0, "KORN ska förlänga svansen");
+        KRAV(topp < 2.0 && std::isfinite(topp), "KORN skenar (%.2f)", topp);
+    }
     // ---------------------------------------------------------------- BANDSPELAREN (KASSETTEN)
     {
         auto& cp = coreParams();

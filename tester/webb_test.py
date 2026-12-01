@@ -213,7 +213,7 @@ with sync_playwright() as p:
                 pg.evaluate("for (let i = 0; i < 5; i++) document.querySelector('header .logo').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
             krav(pg.evaluate("document.querySelectorAll('header .logo span').length") == 6, "BLONDA: bokstäverna var för sig")
             pg.click("[data-tab=fx]"); pg.wait_for_timeout(300)
-            krav(pg.locator(".fxrad:has-text('TAPE')").count() == 0 and pg.locator(".fxrad").count() == 2, "FX: kedjan utan TAPE innan KASSETTEN är hittad")
+            krav(pg.locator(".fxrad:has-text('TAPE')").count() == 0 and pg.locator(".fxrad").count() == 3, "FX: kedjan utan TAPE innan KASSETTEN är hittad")
             pg.click("[data-tab=play]"); pg.wait_for_timeout(200)
             spela_foljd([71, 69, 62, 69])
             krav(not pg.evaluate("__bris.S.hemliga.includes('sjon')") and pg.evaluate("__bris.S.secret") is None, "B-A-D-A utan att appen lyssnar låser inte upp")
@@ -379,13 +379,28 @@ with sync_playwright() as p:
             fx = pg.evaluate("""({ kt: document.querySelector('.fxbox .fxttl span').textContent, kn: [...document.querySelectorAll('.fxbox .knob .lab')].map((e) => e.textContent).join(' '),
                 band: document.querySelectorAll('.fxbox .choice.band .opt').length, pa: document.querySelector('.fxbox .fxpa').classList.contains('on'),
                 rader: [...document.querySelectorAll('.fxrad')].map((r) => r.textContent) })""")
-            krav(fx["kt"] == "TAPE" and fx["band"] == 6 and fx["pa"] and "REC LVL" in fx["kn"] and "FLUTTER" in fx["kn"] and len(fx["rader"]) == 3, f"FX: TAPE i kedjan med av/på, banden och rattarna ({fx})")
+            krav(fx["kt"] == "TAPE" and fx["band"] == 6 and fx["pa"] and "REC LVL" in fx["kn"] and "FLUTTER" in fx["kn"] and len(fx["rader"]) == 4, f"FX: TAPE i kedjan med av/på, banden och rattarna ({fx})")
             pg.screenshot(path=f"{UT}/fx_tape.png")
             pg.click(".fxbox .fxpa"); pg.wait_for_timeout(200)
             av = pg.evaluate("({ tape: __bris.S.v.tape, inn: document.querySelector('.fxbox .fxinn').classList.contains('av'), rad: document.querySelector('.fxrad.vald .fxpa').classList.contains('on') })")
             krav(av["tape"] == 0 and av["inn"] and not av["rad"], f"FX: TAPE av syns (dämpat, OFF i kedjan) ({av})")
             pg.click(".fxrad.vald .fxpa"); pg.wait_for_timeout(200)
             krav(pg.evaluate("__bris.S.v.tape") == 1, "FX: TAPE på igen från kedjan")
+            pg.click(".fxrad.vald .fxpa"); pg.wait_for_timeout(200)
+            # KORN: av från början, på/av, riktning och FREEZE på en rad, MORE visar de andra åtta rattarna
+            pg.click(".fxrad:has-text('KORN') .fxnamn"); pg.wait_for_timeout(300)
+            kn = pg.evaluate("""({ kt: document.querySelector('.fxbox .fxttl span').textContent, v: __bris.S.v.korn, kn: [...document.querySelectorAll('.fxbox .knob .lab')].map((e) => e.textContent).join(' '),
+                inn: document.querySelector('.fxbox .fxinn').classList.contains('av'), dir: document.querySelectorAll('.fxbox .pre.rad .opt').length })""")
+            krav(kn["kt"] == "KORN" and kn["v"] == 0 and kn["inn"] and "GRAIN VOL" in kn["kn"] and "DENSITY" in kn["kn"] and kn["dir"] >= 4, f"FX: KORN i kedjan, av från början ({kn})")
+            pg.click(".fxbox .fxpa"); pg.wait_for_timeout(200)
+            krav(pg.evaluate("__bris.S.v.korn") == 1 and not pg.evaluate("document.querySelector('.fxbox .fxinn').classList.contains('av')"), "FX: KORN på")
+            pg.click(".fxbox .hidb"); pg.wait_for_timeout(250)
+            mer = pg.evaluate("[...document.querySelectorAll('.fxbox .knob .lab')].map((e) => e.textContent).join(' ')")
+            krav("CRUSH" in mer and "PAN RND" in mer and "GRAIN VOL" not in mer, f"FX: KORN MORE visar de andra rattarna ({mer})")
+            pg.screenshot(path=f"{UT}/fx_korn_mer.png")
+            pg.click(".fxbox .hidb"); pg.wait_for_timeout(200)
+            pg.click(".fxbox .fxpa"); pg.wait_for_timeout(200)
+            krav(pg.evaluate("__bris.S.v.korn") == 0, "FX: KORN av igen")
             pg.click("[data-tab=play]"); pg.wait_for_timeout(200)
             # NORRSKEN (F-A-D-E), NATTÅGET (B-A-G-G-A-G-E) och ORGELN (B-A-C-H)
             def hemlig(hid, toner, namn, nr):
@@ -553,7 +568,7 @@ with sync_playwright() as p:
             krav(ut["s"] is None and ut["tape"] == 0 and ut["mowet"] == mo0 and not ut["cls"] and ut["cv"] == "none", f"ett vanligt ljud lämnar den hemliga patchen och stänger av bandet ({ut})")
             krav(pg.evaluate("__bris.S.m.bl") == 0, "att lämna KASSETTEN stannar bandspelaren")
             pg.click("[data-tab=fx]"); pg.wait_for_timeout(300)
-            krav(pg.evaluate("document.querySelector('.fxbox .fxttl span').textContent") == "TAPE" and pg.locator(".fxrad").count() == 3, "FX: TAPE finns kvar i ett vanligt ljud (KASSETTEN är hittad)")
+            krav(pg.locator(".fxrad:has-text('TAPE')").count() == 1 and pg.locator(".fxrad").count() == 4, "FX: TAPE finns kvar i ett vanligt ljud (KASSETTEN är hittad)")
             pg.click("[data-tab=play]"); pg.wait_for_timeout(200)
 
             # AUDIO / MIDI-rutan (fristående appen): egen ruta som går att stänga
@@ -672,6 +687,18 @@ with sync_playwright() as p:
                 pg.screenshot(path=f"{UT}/{namn}_advanced.png")
                 krav(ad["slots"] == 8 and ad["ut"] == 0 and (ad["under"] <= 2 or ad["staende"]), f"{namn}: MOD Advanced får plats ({ad})")
                 pg.click(".matris .hidb"); pg.wait_for_timeout(250)
+            # FX KORN (även MORE): allt till vänster ovanför raden under tangenterna (på iPhone stående ligger det under kedjan)
+            pg.evaluate("__bris.tab('fx')"); pg.wait_for_timeout(250)
+            pg.evaluate("[...document.querySelectorAll('.fxnamn')].find((e) => e.textContent.includes('KORN')).click()"); pg.wait_for_timeout(300)
+            for mer in (False, True):
+                if mer: pg.evaluate("document.querySelector('.fxbox .hidb').click()"); pg.wait_for_timeout(300)
+                ko = pg.evaluate("""(() => { const kb = document.querySelector('#kbar').getBoundingClientRect().top;
+                    const L = [...document.querySelectorAll('#left *')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0);
+                    return { under: Math.round(Math.max(...L.map((r) => r.bottom)) - kb), topp: Math.round(Math.min(...L.map((r) => r.top))),
+                             knobs: document.querySelectorAll('.fxbox .knob').length, staende: innerWidth < innerHeight && innerWidth < 600 }; })()""")
+                krav(ko["knobs"] == 8 and ko["topp"] >= 0 and (ko["under"] <= 2 or ko["staende"]), f"{namn}: FX KORN{' MORE' if mer else ''} får plats ({ko})")
+            pg.evaluate("document.querySelector('.fxbox .hidb').click()"); pg.wait_for_timeout(200)
+            pg.screenshot(path=f"{UT}/{namn}_korn.png")
             pg.evaluate("__bris.tab('play')"); pg.wait_for_timeout(250)
             # padsen över skärmen: alla fyra syns och är stora nog att träffa
             pg.evaluate("__bris.tab('play'); __bris.pads.open(true)"); pg.wait_for_timeout(400)

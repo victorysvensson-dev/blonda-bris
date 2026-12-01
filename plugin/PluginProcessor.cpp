@@ -28,6 +28,11 @@ juce::String valueText(const juce::String& id, float v) {
     if (id.length() == 3 && id[0] == 'm' && juce::CharacterFunctions::isDigit(id[1]) && id[2] == 'a') return (v > 0 ? "+" : "") + juce::String(juce::roundToInt(v * 100.0f)) + " %";
     if (id == "l2wave") { static const char* w[] = {"Sine", "Triangle", "Ramp Up", "Ramp Down", "Square", "S&H"}; return w[juce::jlimit(0, 5, iv)]; }
     if (id == "kbda") return (v > 0 ? "+" : "") + juce::String(juce::roundToInt(v * 100.0f));
+    // KORN (granulärt under FX)
+    if (id == "korn" || id == "knfrz") return iv ? "On" : "Off";
+    if (id == "kngdir") { static const char* d[] = {"Forward", "Both", "Reverse"}; return d[juce::jlimit(0, 2, iv)]; }
+    if (id == "knpitch") return (v > 0 ? "+" : "") + juce::String(v, 1) + " st";
+    if (id == "knprnd") return juce::String(v, 1) + " st";
     return juce::String(juce::roundToInt(v * 100.0f)) + " %";
 }
 

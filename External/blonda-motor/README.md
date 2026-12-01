@@ -42,9 +42,11 @@ Samma GenExpr som BLONDAs Max for Live-effekter, med pluggarnas rattar (namn, in
 | `eko` | BLONDA EKO | eko/delay med ping-pong, wow, mättnad, frys, duck |
 | `rum` | BLONDA RUM | reverb med storlek, efterklang, dämpning, predelay, modulation |
 | `mood` | BLONDA MOOD | atmosfärer i Chase Bliss MOOD MKII:s anda: WET (reverb, delay, slip, freeze), mikrolooper som alltid lyssnar (env, tape, stretch, overdub), klocka i harmoniska steg, routing, spread |
+| `korn` | BLONDA KORN | granulär effekt i Arturia Efx FRAGMENTS anda (standard = Grainsmear): offset/spray, täthet, storlek, tonhöjd med slump, riktning, kornform, crush, panoreringsbana, lp/hp, återkoppling, freeze |
 
-`mood` är skriven direkt här i `generator/mood.py` (det finns ingen Max-plugg för den än); Ableton-chatten kan bygga en
-plugg av `motorer/mood/mood.genexpr`. Rattarna och vad de gör står överst i `generator/mood.py`.
+`mood` och `korn` är skrivna direkt här (`generator/mood.py`, `generator/korn.py`) (det finns ingen Max-plugg för dem än); Ableton-chatten kan bygga en
+plugg av `motorer/mood/mood.genexpr` och `motorer/korn/korn.genexpr`. Rattarna och vad de gör står överst i respektive fil. KORN:s standardvärden är inmätta mot Arturia-fabriksljudet
+Grainsmear (nivåkurva, stereo, torrt/blött och tonhöjdsspridning).
 
 ```cpp
 #include "blonda/effekter.h"
@@ -155,6 +157,9 @@ Kräver CMake 3.16+, en C++17-kompilator, Python 3 och Node (bara för paritetst
 CI kör allt på Linux, macOS och Windows vid varje push.
 
 ## Version
+
+0.16.0 – ny effekt: KORN, granulär i Efx FRAGMENTS anda (upp till 24 korn, ~11 s minne, återkoppling, freeze). Standardvärdena
+låter som Grainsmear. Inget annat ljud ändrat.
 
 0.15.0 – BRIS modulationsmatris: fler mål. CUTOFF, RESONANCE, PITCH (±24 halvtoner), PWM, SUB, VOLUME, PAN och ENV 1
 (filterhöljets mängd); `m1d`..`m8d` går 0..8 (förut 0..2, samma betydelse för 1 och 2). Kablarna räknas per röst och

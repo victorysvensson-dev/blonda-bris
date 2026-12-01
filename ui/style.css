@@ -94,6 +94,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(210p
 .fxinn { transition: opacity .2s; }
 .fxinn.av { opacity: .42; }
 .fxbox .knobs { row-gap: 22px; }
+.fxbox .pre.rad { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 28px; }   /* KORN: riktning och FREEZE på en rad */
 .fxlista { display: flex; flex-direction: column; }
 .fxrad { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid var(--line); min-height: 52px; }
 .fxrad:last-child { border-bottom: 1px solid var(--line); }

@@ -21,6 +21,15 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.28.0
+
+- Ny effekt under FX: KORN, granulärt i Arturia Efx FRAGMENTS anda (blonda-motor v0.16.0). Den startar som fabriksljudet
+  Grainsmear (inmätt mot Victorys clean/fx-filer): långa korn med lite slumpad tonhöjd, återkoppling som smetar ut
+  svansarna och kornen breda i stereo.
+- Åtta rattar (MIX, GRAIN VOL, FDBK, OFFSET, SPRAY, DENSITY, SIZE, PITCH), riktning (FWD/BOTH/REV) och FREEZE; MORE
+  visar PITCH RND, FINE, SHAPE, CRUSH, WIDTH, PAN RND, LP och HP. Av från början, så inga ljud ändras.
+- Alla KORN-rattar finns som parametrar i pluggen (sist, prefix `kn`), med värden som text.
+
 ## 1.27.0
 
 - **MOD ADVANCED:** åtta mål: CUTOFF, RESONANCE, PITCH, PWM, SUB, VOLUME, PAN och ENV 1 (filterhöljets mängd)

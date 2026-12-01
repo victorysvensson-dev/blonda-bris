@@ -77,6 +77,12 @@ EXTRA.append(("chinv", "Chords Inversion", -2.0, 2.0, 0.0, True))
 EXTRA.append(("choct", "Chords Octave", -2.0, 2.0, 0.0, True))
 EXTRA.append(("ch7", "Chords Seventh", 0.0, 1.0, 0.0, True))
 EXTRA.append(("chzone", "Chords Zone", 17.0, 89.0, 53.0, True))
+# KORN (effekten korn ur blonda-motor, granulär à la Efx FRAGMENTS): av/på och alla dess rattar med prefixet "kn",
+# i effektens ordning. Standardvärdena låter som Grainsmear.
+KORN = json.load(open(os.path.join(ROT, "External/blonda-motor/motorer/korn/korn.json"), encoding="utf-8"))
+EXTRA.append(("korn", "Korn", 0.0, 1.0, 0.0, True))
+for _p in KORN["params"]:
+    EXTRA.append(("kn" + _p["id"], "KORN " + _p["name"], _p["min"], _p["max"], _p["default"], _p["integer"]))
 EXTRA = [e if len(e) == 6 else e + (False,) for e in EXTRA]
 
 # Nivåerna (vol i satt) är avstämda så att de hemliga patcharna låter lika starkt som BRIS-ljuden (ca -20 dB för ett

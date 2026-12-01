@@ -188,6 +188,10 @@
     { id: "rum", namn: "SPACE", knobs: [["rvb", "REVERB"], ["rsize", "SIZE"], ["drive", "DRIVE"]], aktiv: (v) => v.rvb > 0.001 || v.drive > 0.001 },
     { id: "tape", namn: "TAPE", av: "tape", las: "kassett", pre: [["b"]], vag: false,
       knobs: [["tarec", "REC LVL"], ["tasat", "SAT"], ["taage", "WEAR"], ["tawow", "WOW"], ["taflut", "FLUTTER"], ["tabrus", "NOISE"], ["taton", "TONE"], ["tawet", "MIX"]] },
+    // KORN: granulärt (Efx FRAGMENTS anda, startar som Grainsmear). MORE visar de andra åtta rattarna.
+    { id: "korn", namn: "KORN", av: "korn", vag: false, rad: true, pre: [["c", "kngdir", ["FWD", "BOTH", "REV"]], ["t", [["knfrz", "FREEZE"]]]],
+      knobs: [["kngmix", "MIX"], ["kngvol", "GRAIN VOL"], ["knfb", "FDBK"], ["knofs", "OFFSET"], ["knspray", "SPRAY"], ["kndens", "DENSITY"], ["knsize", "SIZE"], ["knpitch", "PITCH"]],
+      mer: [["knprnd", "PITCH RND"], ["knfine", "FINE"], ["knshape", "SHAPE"], ["kncrush", "CRUSH"], ["knwidth", "WIDTH"], ["knprand", "PAN RND"], ["knlp", "LP"], ["knhp", "HP"]] },
   ];
   const fxLista = () => FX_KEDJA.filter((f) => !f.las || S.hemliga.includes(f.las));
   // en tydlig av/på-knapp: ON fylld i växtens färg, OFF tom
@@ -202,13 +206,18 @@
     // vänster: den valda effekten
     const kb = el("div", "kbox fxbox");
     const tt = el("div", "ttl fxttl", `<span>${f.namn}</span>`);
+    if (f.mer) {   // MORE: effektens andra rattar
+      const mb = el("button", "hidb" + (S.fxMer ? " on" : ""), S.fxMer ? "BACK" : "MORE");
+      mb.onclick = () => { S.fxMer = !S.fxMer; buildPanels(); };
+      tt.append(mb);
+    }
     if (f.av) tt.append(fxBrytare(f));
     kb.append(tt);
     const inn = el("div", "fxinn");
     if (f.av) bind(f.av, (v) => inn.classList.toggle("av", v <= 0.5));
-    if (f.pre) { const pr = el("div", "pre"); f.pre.forEach((c) => pr.append(item(c))); inn.append(pr); }
+    if (f.pre) { const pr = el("div", "pre" + (f.rad ? " rad" : "")); f.pre.forEach((c) => pr.append(item(c))); inn.append(pr); }
     const kn = el("div", "knobs");
-    f.knobs.forEach(([id, lab]) => { const k = knob(id, lab); kn.append(k); knobEls.push(k); });
+    (f.mer && S.fxMer ? f.mer : f.knobs).forEach(([id, lab]) => { const k = knob(id, lab); kn.append(k); knobEls.push(k); });
     inn.append(kn); kb.append(inn);
     if (f.vag === false && waveCv) { waveCv.parentNode.remove(); waveCv = null; }
     L.append(kb);
@@ -218,7 +227,7 @@
     lista.forEach((x, i) => {
       const r = el("div", "fxrad" + (x === f ? " vald" : ""));
       const nb = el("button", "fxnamn", `<em>${String(i + 1).padStart(2, "0")}</em><span>${x.namn}</span>`);
-      nb.onclick = () => { S.fxVal = x.id; buildPanels(); saveUi(); };
+      nb.onclick = () => { S.fxVal = x.id; S.fxMer = false; buildPanels(); saveUi(); };
       r.append(nb);
       if (x.av) r.append(fxBrytare(x));
       else { const l = el("i", "fxlampa"); r.append(l); x.knobs.forEach(([id]) => bind(id, () => l.classList.toggle("on", !!x.aktiv(S.v)))); }
@@ -232,6 +241,8 @@
     if (id === "uniint") return (v > 0 ? "+" : "") + Math.round(v) + " ST";
     if (id === "bendr") return Math.round(v) + " ST";
     if (id === "kbda") return (v > 0 ? "+" : "") + Math.round(v * 100);
+    if (id === "knpitch") return (v > 0 ? "+" : "") + (Math.round(v * 10) / 10) + " ST";
+    if (id === "knprnd") return (Math.round(v * 10) / 10) + " ST";
     if (p.int) return String(Math.round(v));
     return String(Math.round(((v - p.min) / (p.max - p.min)) * 100));
   }
