@@ -229,3 +229,109 @@ jobs:
           name: skarmdumpar-ios
           path: shots
           if-no-files-found: ignore
+
+  # ------------------------------------------------------------------ TestFlight (iPad/iPhone)
+  # När allt ovan är grönt på main går BRIS till TestFlight av sig själv (den interna gruppen "BLONDA" får nya byggen
+  # automatiskt), som SEQ.3. Kräver App Store Connect-nyckeln i repots secrets ASC_KEY_ID, ASC_ISSUER_ID och ASC_KEY_P8
+  # (samma nyckel som SEQ.3, rollen Admin). Signeringen görs per körning: ett nytt distributionscertifikat och två
+  # App Store-profiler (appen och AUv3-tillägget), som tas bort igen på slutet (tools/asc.py). Byggnumret är datum och
+  # tid (ÅÅÅÅMMDDTTMM), så varje körning blir ett nytt bygge. Utan nyckeln görs bara ett osignerat arkiv med iOS 26-SDK.
+  testflight:
+    needs: [linux, mac, ios]
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26   # App Store Connect tar bara emot appar byggda med iOS 26-SDK eller senare
+    timeout-minutes: 60
+    env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}", P: "${{ secrets.ASC_KEY_P8 }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nyaste Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1); echo "Xcode: $X"; sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version; xcodebuild -showsdks | grep -i iphoneos
+      - name: Nyckeln
+        id: nyckel
+        run: |
+          if [ -z "$K" ] || [ -z "$I" ] || [ -z "$P" ]; then
+            echo "::warning::TestFlight: secrets ASC_KEY_ID, ASC_ISSUER_ID och ASC_KEY_P8 saknas i blonda-bris, så bygget laddas inte upp (bara ett osignerat arkiv görs)"
+            echo "finns=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          mkdir -p ~/.appstoreconnect/private_keys; F=~/.appstoreconnect/private_keys/AuthKey_$K.p8
+          if printf '%s' "$P" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$P" > $F
+          else { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$P" | tr -d ' \r' | grep -v '^$'; echo "-----END PRIVATE KEY-----"; } > $F; fi
+          openssl pkey -in $F -noout 2>/dev/null || { echo "::error::secret ASC_KEY_P8 är ingen giltig .p8-nyckel"; exit 1; }
+          cp $F "$RUNNER_TEMP/asc.p8"
+          python3 -m pip install --break-system-packages -q pyjwt cryptography requests 2>/dev/null || python3 -m pip install -q pyjwt cryptography requests
+          echo "finns=1" >> "$GITHUB_OUTPUT"
+      - name: Signering för den här körningen (nytt certifikat och två App Store-profiler)
+        if: steps.nyckel.outputs.finns == '1'
+        run: |
+          python3 tools/asc.py setup "$RUNNER_TEMP/sign" se.blonda.bris
+          S="$RUNNER_TEMP/sign"
+          openssl x509 -inform der -in "$S/cert.der" -out "$S/cert.pem"
+          openssl pkcs12 -export -legacy -inkey "$S/key.pem" -in "$S/cert.pem" -out "$S/c.p12" -passout pass:ci 2>/dev/null \
+            || openssl pkcs12 -export -inkey "$S/key.pem" -in "$S/cert.pem" -out "$S/c.p12" -passout pass:ci
+          KC="$RUNNER_TEMP/ci.keychain-db"
+          security create-keychain -p ci "$KC" && security set-keychain-settings -lut 3600 "$KC" && security unlock-keychain -p ci "$KC"
+          security import "$S/c.p12" -k "$KC" -P ci -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          for d in app auv3; do
+            U=$(python3 -c "import json;print(next(p['uuid'] for p in json.load(open('$S/ids.json'))['profiler'] if p['del']=='$d'))")
+            cp "$S/$d.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/$U.mobileprovision
+          done
+          security find-identity -v -p codesigning "$KC"
+      - name: Arkiv
+        run: |
+          BUILD=$(date -u +%Y%m%d%H%M); echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          S="$RUNNER_TEMP/sign"
+          if [ "${{ steps.nyckel.outputs.finns }}" = 1 ]; then
+            PA=$(python3 -c "import json;print(next(p['namn'] for p in json.load(open('$S/ids.json'))['profiler'] if p['del']=='app'))")
+            PX=$(python3 -c "import json;print(next(p['namn'] for p in json.load(open('$S/ids.json'))['profiler'] if p['del']=='auv3'))")
+            cmake -B build-tf -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DBRIS_BUILD=$BUILD -DBRIS_TEAM=369Y338GQN \
+              "-DBRIS_PROFIL_APP=$PA" "-DBRIS_PROFIL_AUV3=$PX" > /dev/null
+            SIGN="OTHER_CODE_SIGN_FLAGS=--keychain $RUNNER_TEMP/ci.keychain-db"
+          else
+            cmake -B build-tf -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DBRIS_BUILD=$BUILD > /dev/null
+            SIGN="CODE_SIGNING_ALLOWED=NO"
+          fi
+          set -o pipefail
+          xcodebuild -project build-tf/BLONDA_BRIS.xcodeproj -scheme BlondaBris_Standalone -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath tf.xcarchive "$SIGN" archive > archive.log 2>&1 \
+            || { tail -40 archive.log; grep -E "error:" archive.log | sort -u | head -20 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          tail -2 archive.log
+          APP="tf.xcarchive/Products/Applications/BLONDA BRIS.app"
+          [ -d "$APP" ] && ls "$APP/PlugIns" | grep -q appex || { echo "::error::arkivet saknar appen eller AUv3-tillägget"; exit 1; }
+          echo "app $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($BUILD)"
+      - name: Ladda upp till TestFlight
+        if: steps.nyckel.outputs.finns == '1'
+        run: |
+          S="$RUNNER_TEMP/sign"
+          PA=$(python3 -c "import json;print(next(p['namn'] for p in json.load(open('$S/ids.json'))['profiler'] if p['del']=='app'))")
+          PX=$(python3 -c "import json;print(next(p['namn'] for p in json.load(open('$S/ids.json'))['profiler'] if p['del']=='auv3'))")
+          cat > ExportOptions.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>369Y338GQN</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict>
+              <key>se.blonda.bris</key><string>$PA</string>
+              <key>se.blonda.bris.brisAUv3</key><string>$PX</string>
+            </dict>
+            <key>testFlightInternalTestingOnly</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          P
+          KP=~/.appstoreconnect/private_keys/AuthKey_$K.p8
+          xcodebuild -exportArchive -archivePath tf.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath export \
+            -authenticationKeyPath $KP -authenticationKeyID $K -authenticationKeyIssuerID $I 2>&1 | tee export.log | tail -30
+          grep -q "EXPORT SUCCEEDED\|Upload succeeded\|Uploaded" export.log || { echo "::error::uppladdningen till TestFlight gick inte (se loggen ovan)"; exit 1; }
+          echo "::notice::BLONDA BRIS $(cat VERSION) (bygge $BUILD) är uppladdad till TestFlight"
+      - name: Ta bort körningens certifikat och profiler
+        if: always() && steps.nyckel.outputs.finns == '1'
+        run: python3 tools/asc.py cleanup "$RUNNER_TEMP/sign"; security delete-keychain "$RUNNER_TEMP/ci.keychain-db" 2>/dev/null || true

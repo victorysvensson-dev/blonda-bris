@@ -504,6 +504,13 @@ curl -sL https://raw.githubusercontent.com/victorysvensson-dev/blonda-bris/main/
 
 ## TestFlight (iPad/iPhone)
 
+**Automatiskt:** när alla tester är gröna på `main` bygger CI (jobbet `testflight`, macOS 26) BRIS med app + AUv3,
+signerar med ett nytt certifikat och två App Store-profiler som bara gäller den körningen (`tools/asc.py`) och laddar
+upp till TestFlight. Den interna gruppen BLONDA får bygget automatiskt. Kräver App Store Connect-nyckeln (samma som
+SEQ.3) i repots secrets `ASC_KEY_ID`, `ASC_ISSUER_ID` och `ASC_KEY_P8`; utan dem görs bara ett osignerat arkiv.
+
+**Från Macen** (om CI inte kan):
+
 ```sh
 curl -sL https://raw.githubusercontent.com/victorysvensson-dev/blonda-bris/main/tools/testflight.sh | bash
 ```

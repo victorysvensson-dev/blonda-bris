@@ -86,6 +86,21 @@ juce_add_plugin(BlondaBris
     PLIST_TO_MERGE "<plist><dict><key>ITSAppUsesNonExemptEncryption</key><false/></dict></plist>"
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
+# TestFlight från CI (.github/workflows/bygg.yml, jobbet testflight): App Store-signering med en profil per del
+# (appen och AUv3-tillägget har olika paket-id och därför olika profiler). Tomt = som vanligt (automatisk/osignerad).
+set(BRIS_PROFIL_APP "" CACHE STRING "App Store-profil för appen (CI)")
+set(BRIS_PROFIL_AUV3 "" CACHE STRING "App Store-profil för AUv3-tillägget (CI)")
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT BRIS_PROFIL_APP STREQUAL "")
+    foreach(par "BlondaBris_Standalone;${BRIS_PROFIL_APP}" "BlondaBris_AUv3;${BRIS_PROFIL_AUV3}")
+        list(GET par 0 mal)
+        list(GET par 1 profil)
+        set_target_properties(${mal} PROPERTIES
+            XCODE_ATTRIBUTE_CODE_SIGN_STYLE Manual
+            XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "Apple Distribution"
+            XCODE_ATTRIBUTE_PROVISIONING_PROFILE_SPECIFIER "${profil}")
+    endforeach()
+endif()
+
 target_sources(BlondaBris PRIVATE plugin/PluginProcessor.cpp plugin/PluginEditor.cpp)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     enable_language(OBJCXX)
