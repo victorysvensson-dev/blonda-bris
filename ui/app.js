@@ -246,6 +246,7 @@
     (binds[id] || []).forEach((f) => f(v));
     if (user) Bridge.send({ t: "param", id, v });
     if (id === "cut" || id === "res" || id === "lrate") flower.signals({ [id]: v });
+    if (id === "chmode") { const kb = $("#kbar .chb"); if (kb) kb.classList.toggle("on", S.ch.open || (v | 0) > 0); }   // CHORDS-knappen lyser när CHORDS är på
   }
   const gesture = (id, on) => Bridge.send({ t: "gesture", id, on });
   // modulering (glid/MPE) som visas i reglagen: id -> [uppdatera(värde eller undefined)]
@@ -710,7 +711,7 @@
     if (!on && S.ch.rec) chRec(false);
     $("#chords").classList.toggle("open", S.ch.open);
     document.getElementById("app").classList.toggle("pads-open", S.ch.open || S.pads.open);
-    const kb = $("#kbar .chb"); if (kb) kb.classList.toggle("on", S.ch.open);
+    const kb = $("#kbar .chb"); if (kb) kb.classList.toggle("on", S.ch.open || (S.v.chmode | 0) > 0);   // lyser när CHORDS är på
     const kp = $("#kbar .padsb"); if (kp) kp.classList.toggle("on", S.pads.open || (S.ch.open && getComputedStyle(kb || kp).display === "none"));
     updChords(); saveUi();
   }
@@ -1211,8 +1212,13 @@
     g.fillStyle = "rgba(255,253,252,0.96)"; roundRect(g, bx, 0, bw, bh, br); g.fill();
     g.restore();
     g.save(); roundRect(g, bx, 0, bw, bh, br); g.clip();
+    const chZ = (S.v.chmode | 0) > 0 ? S.v.chzone | 0 : -99;   // CHORDS: zonens tangenter får en svag ton i accentfärgen
     for (const k of L.whites) {
       const v = lv(k.n), x = k.x, kw = k.w;
+      if (k.n >= chZ && k.n < chZ + 24) {
+        const gz = g.createLinearGradient(0, 0, 0, bh); gz.addColorStop(0, `rgba(${rgb},0.10)`); gz.addColorStop(1, `rgba(${rgb},0.02)`);
+        g.fillStyle = gz; g.fillRect(x, 0, kw, bh);
+      }
       if (v > 0) {
         const gr = g.createLinearGradient(0, bh, 0, bh * 0.25);
         gr.addColorStop(0, `rgba(${rgb},${0.26 * v})`); gr.addColorStop(1, `rgba(${rgb},0)`);
@@ -1248,12 +1254,6 @@
     g.restore();
     }
     drawLjus(L, lv);
-    // CHORDS: zonen (24 tangenter som spelar ackord) markeras med en tunn linje i accentfärgen överst
-    if ((S.v.chmode | 0) > 0) {
-      const z = S.v.chzone | 0, iz = L.whites.filter((k) => k.n >= z && k.n < z + 24);
-      if (iz.length) { const x0 = iz[0].x + 3, x1 = iz[iz.length - 1].x + iz[iz.length - 1].w - 3;
-        g.fillStyle = `rgba(${rgb},0.85)`; roundRect(g, x0, 2, Math.max(4, x1 - x0), 3, 1.5); g.fill(); }
-    }
     // glidet: en tunn linje från där fingret tryckte till där det är nu, och en prick som lyser starkare ju högre
     if (S.glid.m > 0) for (const d of gl.values()) {
       if (d.up <= 0.01) continue;
@@ -1476,7 +1476,7 @@
     z.append(el("span", "ttl", "KEYS"), zo, zi);
     const pw = el("div", "choice padsw"), pb = el("button", "opt padsb" + (S.pads.open ? " on" : ""), "<i></i>PADS");
     pb.onclick = () => { if (S.ch.open) oppnaChords(false); else oppnaPads(!S.pads.open); };
-    const cb = el("button", "opt chb" + (S.ch.open ? " on" : ""), '<i></i><span class="l">CHORDS</span><span class="s">CHRD</span>');
+    const cb = el("button", "opt chb" + (S.ch.open || (S.v.chmode | 0) > 0 ? " on" : ""), '<i></i><span class="l">CHORDS</span><span class="s">CHRD</span>');
     cb.onclick = () => oppnaChords(!S.ch.open);
     pw.append(cb, pb);
     bar.append(pw, z);

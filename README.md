@@ -21,6 +21,14 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.26.1
+
+- **Modhjulet RETURN:** effekten glider tillbaka till noll när hjulet står still (cirka 0,2 s), även medan tonen hålls
+  (förut: när tangenterna släpptes). HOLD som förut.
+- **CHORDS:** zonen syns som en svag ton på zonens tangenter i stället för ett streck ovanför pianot, och knappen CHORDS
+  lyser när CHORDS är på.
+- MOD: mellanrum före ADVANCED.
+
 ## 1.26.0
 
 - **MOD ADVANCED** (BRIS): knappen ADVANCED på MOD byter blomman mot en modulationsmatris med kablar (blonda-motor
@@ -40,7 +48,7 @@ På iPad och iPhone får allt plats utan att man skrollar, stående som liggande
   OWN (egna ackord: REC, tryck på en ruta, spela ackordet var som helst och släpp). STRUM, riktning (UP, DOWN, ALT, RND),
   omvändning (INV) och oktav (OCT). Med ARP spelar arpen ackordet, och FOLLOW (PADS) gör att melodin följer ackordet.
   Fungerar med klaviaturer i Live, Logic och appen (också när värdprogrammet skickar MPE), och de egna ackorden sparas
-  med projektet. Zonen syns som en linje ovanför tangenterna.
+  med projektet. Zonen syns på tangenterna.
 
 ## 1.24.0
 
@@ -49,8 +57,8 @@ På iPad och iPhone får allt plats utan att man skrollar, stående som liggande
   kostar mer, särskilt i KÖREN, SPEKTRUM och NORRSKEN på iPhone och webben.
 - **Modhjulet följer SLIDE UP:** hjulet gör samma sak som när man glider uppåt på tangenterna (FILTER, VIBRATO, TREMOLO,
   PWM, WAH, och i de hemliga patcharna deras egna mål). SLIDE UP OFF: hjulet gör det det gjorde förut (ljudets WHEEL-rattar).
-  WHEEL HOLD: hjulet stannar där man lämnar det. RETURN: tillbaka till noll när alla tangenter släppts, med en snabb,
-  mjuk kurva.
+  WHEEL HOLD: hjulet stannar där man lämnar det. RETURN: tillbaka till noll med en snabb, mjuk kurva (från 1.26.1 när
+  hjulet står still).
 
 ## 1.23.1
 

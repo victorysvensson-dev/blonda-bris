@@ -257,16 +257,7 @@ public:
         if (keyDirect_[n]) voiceOff(keyOut_[n]);
         keyOut_[n] = -1; keyDirect_[n] = false;
         if (midiHeld_[n] == 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
-        hjulKoll();
     }
-    // håller något tangenter (skärmen, MIDI, padsen)?
-    bool nagonHalls() const {
-        if (nPad_ > 0 || ackordHalls()) return true;
-        for (int n = 0; n < 128; ++n) if (keyOut_[n] >= 0 || midiHeld_[n] > 0) return true;
-        return false;
-    }
-    // modhjulet i läget RETURN: tillbaka till noll när alla tangenter släppts (utjämningen ger en snabb, mjuk kurva)
-    void hjulKoll() { if (wheelReturn_ && wheel_ > 0.0 && !nagonHalls()) wheel_ = 0.0; }
     // MIDI-toner som går direkt till motorn (MPE: värdprogrammet, t.ex. Ableton Live 12/13, skickar MPE till pluggen,
     // och BRIS MPE tar alltid emot så) hålls också: tangenterna på skärmen lyser för dem som för de andra.
     // Räknas per tonnummer (MPE kan ha samma ton på två kanaler).
@@ -277,7 +268,6 @@ public:
     void heldOff(int n) {
         n &= 127; if (midiHeld_[n] == 0) return;
         if (--midiHeld_[n] == 0 && keyOut_[n] < 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
-        hjulKoll();
     }
     // Ackordpads: padNote lägger till en ton i padens ackord (spelas direkt, eller av arpen), padClear släpper det.
     void padNote(int n, int v) {
@@ -290,7 +280,6 @@ public:
     void padClear() {
         for (int n = 0; n < 128; ++n) if (pad_[n]) { pad_[n] = false; if (!arpOn()) voiceOff(n); }
         nPad_ = 0;
-        hjulKoll();
     }
     // FOLLOW: tangenterna rättas till skalan för det senaste ackordet som spelats på en pad.
     void setFollow(bool on) { follow_ = on; }
@@ -365,7 +354,7 @@ public:
 #if BRIS_MPE
         // BRIS MPE tolkar MPE själv, per ton (brismpe.h)
         if (ty == 0xB0 && d1 == 1) {   // modhjulet: följer SLIDE UP (alla toner), annars till motorn som förut
-            wheel_ = d2 / 127.0;
+            wheel_ = d2 / 127.0; wheelStill_ = 0;
             if (glidMode() > 0) return;
         }
         if (ty == 0x90 && d2 > 0) { ++meters_.noteCount; heldOn(d1); }
@@ -376,7 +365,7 @@ public:
         return;
 #endif
         if (ty == 0xB0 && d1 == 1) {   // modhjulet: glider som fingret mot målet i SLIDE UP, annars till motorn som förut
-            wheel_ = d2 / 127.0;
+            wheel_ = d2 / 127.0; wheelStill_ = 0;
             if (glidMode_ > 0) return;
         }
         if (ty == 0x90 && d2 > 0) {
@@ -553,6 +542,8 @@ public:
             }
             if (arpOn()) chunk = arpRun(chunk);
             syn().process(L + done, R + done, chunk);
+            // modhjulet i läget RETURN: står det still 0,2 s glider effekten tillbaka till noll (räknas med bitens slutliga längd)
+            if (wheelReturn_ && wheel_ > 0.0) { wheelStill_ += chunk; if (wheelStill_ > (int)(0.2 * sr_)) wheel_ = 0.0; }
             done += chunk;
         }
         // motorn som just lämnades klingar ut (den får inga nya toner), tills den har varit tyst en stund
@@ -700,7 +691,6 @@ private:
         else for (int i = 0; i < t.c; ++i) if (t.fired[i]) voiceOff(t.nt[i]);
         t = AckTangent();
         if (keyOut_[n] < 0 && midiHeld_[n] == 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
-        hjulKoll();
     }
     void ackordAllaAv() { for (int k = 0; k < kZon; ++k) if (chKey_[k].held) ackordAv(chZone_ + k); nStrum_ = 0; }
     // strummade toner som väntar: räknas ner, och slås an när det är dags (i bitar om högst 32 sampel)
@@ -907,7 +897,6 @@ private:
             chScale_ = (int)val_[iChScale_]; chStrum_ = val_[iChStrum_]; chDir_ = (int)val_[iChDir_];
             chInv_ = (int)val_[iChInv_]; chOct_ = (int)val_[iChOct_]; ch7_ = val_[iCh7_] > 0.5;
         }
-        if (wheelReturn_ && !nagonHalls()) wheel_ = 0.0;
     }
 
     void advanceStep() {
@@ -984,10 +973,12 @@ private:
     AckTangent chKey_[kZon];
     Strum strum_[kStrumMax]{}; int nStrum_ = 0;
     int egna_[kZon][kAckTon]{}, egnaN_[kZon]{};
-    // modhjulet (CC 1) när SLIDE UP har ett mål: glider som fingret (wheel_ 0..1). wheelReturn_: tillbaka till noll när
-    // alla tangenter släppts (glidets utjämning gör kurvan mjuk). Utan mål går hjulet till motorn som förut.
+    // modhjulet (CC 1) när SLIDE UP har ett mål: glider som fingret (wheel_ 0..1). wheelReturn_ (RETURN): tillbaka till
+    // noll när hjulet har stått still en stund (wheelStill_, sampel sedan det sist rörde sig), även medan tonen hålls;
+    // glidets utjämning gör kurvan snabb och mjuk. Utan mål går hjulet till motorn som förut.
     double wheel_ = 0.0, wheelSm_ = 0.0;
     bool wheelReturn_ = false, wheelDirty_ = false;
+    int wheelStill_ = 0;
 #if BRIS_MPE
     int uiCh_[128]{}, uiUsed_[16]{}, uiNext_ = 0;   // tangenterna på skärmen: kanal per ton
 #endif

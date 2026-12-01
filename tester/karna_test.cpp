@@ -559,7 +559,7 @@ int main() {
         KRAV(b6 == 6 && b8 == 8 && b12 == 12 && o6 == 8 && k12 == 12 && s12 == 12, "VOICES: fel antal röster (%d %d %d, ORGEL %d, KÖR %d, SPEKTRUM %d)", b6, b8, b12, o6, k12, s12);
     }
     // modhjulet följer SLIDE UP (FILTER: hörs), och utan mål går det till motorn som förut. HOLD: hjulet stannar,
-    // RETURN: tillbaka till noll när tangenterna släppts (nästa ton börjar utan glid)
+    // RETURN: tillbaka till noll när hjulet står still (även medan tonen hålls)
     {
         const CoreParams& cp = coreParams();
         auto spela = [&](int cc) {
@@ -576,13 +576,11 @@ int main() {
         const bool tillMotorn = av.synth().dsp().mw > 0.99 && av.meters().glid == 0.0f;
         auto efter = [&](int ret) {
             Core c; c.prepare(sr); c.loadPreset(5); c.setGlid(1, 0.0); c.setParam(cp.find("whold"), ret);
-            c.midi(0x90, 60, 100); c.midi(0xB0, 1, 127);
-            for (int b = 0; b < 30; ++b) c.process(L.data(), R.data(), B);
+            c.midi(0x90, 60, 100);
+            for (int i = 0; i <= 8; ++i) { c.midi(0xB0, 1, i * 127 / 8); c.process(L.data(), R.data(), B); }   // hjulet vrids upp
+            for (int b = 0; b < (int)(0.1 * sr / B); ++b) c.process(L.data(), R.data(), B);
             const float under = c.meters().glid;
-            c.midi(0x80, 60, 0);
-            for (int b = 0; b < (int)(0.3 * sr / B); ++b) c.process(L.data(), R.data(), B);
-            c.midi(0x90, 62, 100);
-            for (int b = 0; b < 4; ++b) c.process(L.data(), R.data(), B);
+            for (int b = 0; b < (int)(0.5 * sr / B); ++b) c.process(L.data(), R.data(), B);   // hjulet står still, tonen hålls
             return std::make_pair(under, c.meters().glid);
         };
         const auto hold = efter(0), ret = efter(1);

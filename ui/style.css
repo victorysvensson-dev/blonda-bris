@@ -410,5 +410,4 @@ html.still .logo.lyssnar span { animation: none; color: var(--a); }
   font: inherit; letter-spacing: inherit; padding: 4px 0; min-width: 0; text-overflow: ellipsis; cursor: pointer; }
 .matris .slot .amt { width: 100%; accent-color: var(--a); }
 .matris .slot .av { text-align: right; font-variant-numeric: tabular-nums; }
-.hidb.advb { margin-left: auto; }
 .adv #left .kbox + .kbox { margin-top: 22px; }
