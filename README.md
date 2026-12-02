@@ -21,6 +21,11 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.29.2
+
+- KNAPPSATSEN (ENTER CODE) i Mac- och iPad-appen: ljuden för fel kod och rätt kod hörs igen, och tangenterna får sina
+  åtta olika klick. Appen släppte bara fram ljud nr 0-7, så de blev ett och samma klick (webben var rätt).
+
 ## 1.29.1
 
 - PADS och CHORDS glider som pianot: glidet börjar där man trycker på paden (nertill = inget, högt upp = mer), och drar

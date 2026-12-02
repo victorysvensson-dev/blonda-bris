@@ -173,7 +173,7 @@ void BrisProcessor::uiBand(int cmd, bool tyst) {
 
 void BrisProcessor::uiSfx(int id, float styrka, float fart) {
     const auto w = noteFifo.write(1);
-    if (w.blockSize1 > 0) noteBuf[(size_t)w.startIndex1] = { (uint8_t)6, (uint8_t)juce::jlimit(0, 7, id), (uint8_t)juce::roundToInt(juce::jlimit(0.0f, 1.0f, styrka) * 255.0f), fart };
+    if (w.blockSize1 > 0) noteBuf[(size_t)w.startIndex1] = { (uint8_t)6, (uint8_t)juce::jlimit(0, blonda::app::Ljudeffekter::kAntal - 1, id), (uint8_t)juce::roundToInt(juce::jlimit(0.0f, 1.0f, styrka) * 255.0f), fart };
 }
 
 void BrisProcessor::uiGlid(int mode, float amount) {

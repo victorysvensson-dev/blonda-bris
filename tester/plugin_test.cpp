@@ -225,6 +225,14 @@ int main() {
         // apparatens ljud ur BinaryData (knappar, lucka, band in) spelas i kärnan
         const double fore = render(p, 0.2); p.uiSfx(4, 1.0f, 1.0f); const double sfx = render(p, 0.5);
         KRAV(sfx > 0.003 && sfx > fore * 30, "apparatens ljud: luckan hörs (rms %.4f, före %.5f)", sfx, fore);
+        // KNAPPSATSEN: fel kod (14, 15) och rätt kod (16) är egna, längre ljud än klicket nr 7 (0,12 s): 0,15-0,23 s efter
+        // klingar de kvar, klicket har tystnat (förr blev de klick nr 7 i appen)
+        render(p, 1.5);
+        auto efter = [&](int id) { p.uiSfx(id, 1.0f, 1.0f); render(p, 0.15); const double r = render(p, 0.08); render(p, 1.5); return r; };
+        const double klick = efter(7), fel0 = efter(14), fel1 = efter(15), ratt = efter(16);
+        KRAV(fel0 > 0.002 && fel0 > klick * 5, "KNAPPSATSEN: fel kod hörs (rms %.4f, klick %.5f)", fel0, klick);
+        KRAV(fel1 > 0.002 && fel1 > klick * 5, "KNAPPSATSEN: fel kod 2 hörs (rms %.4f, klick %.5f)", fel1, klick);
+        KRAV(ratt > 0.002 && ratt > klick * 5, "KNAPPSATSEN: rätt kod hörs (rms %.4f, klick %.5f)", ratt, klick);
         render(p, 1.5);
         BrisProcessor::MeterSnap s5; p.readMeters(s5);
         KRAV(s5.m.peakL >= 0 && s5.m.peakR >= 0, "nivåmätarna för vänster och höger finns");
