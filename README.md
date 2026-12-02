@@ -21,6 +21,11 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.29.1
+
+- PADS och CHORDS glider som pianot: glidet börjar där man trycker på paden (nertill = inget, högt upp = mer), och drar
+  man fingret högt upp vidare till nästa pad börjar den högt i stället för från noll.
+
 ## 1.29.0
 
 - MPE i allt: båda apparna (BRIS och BRIS MPE) spelar på samma MPE-motor. Varje finger har sitt eget glid, också i

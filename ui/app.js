@@ -643,8 +643,10 @@
   }
   const tonNamn = (n) => NOTNAMN[n % 12] + (Math.floor(n / 12) - 1);   // som tangenterna: 48 = C3
   // Fingrar på ett rutnät (pads, ackordrutor): ett finger per ruta, flera samtidigt. h.ner(k) -> true om rutan spelar
-  // (då följs fingret), h.byt(fran, till) när fingret glider in i en annan ruta, h.glid(k, 0..1) när fingret rör sig upp
-  // från där det började (en tredjedel av rutans höjd = fullt), h.upp(k) när fingret släpper.
+  // (då följs fingret), h.byt(fran, till) när fingret glider in i en annan ruta, h.glid(k, 0..1) för glidet, h.upp(k)
+  // när fingret släpper. Glidet räknas som på pianot: det börjar där man trycker i rutan (nedre 40 % = 0, högst upp =
+  // fullt) och följer sedan fingret upp/ner. Glider fingret till en annan ruta börjar den där fingret är i den rutan, så
+  // högst upp i en ruta och vidare till nästa ligger kvar högt.
   function fingrar(grid, sel, h) {
     const f = new Map();
     const ruta = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); const r = t && t.closest(sel); return r && grid.contains(r) ? +r.dataset.k : -1; };
@@ -654,18 +656,25 @@
       const k = +r.dataset.k;
       if (!h.ner(k)) return;
       try { grid.setPointerCapture(e.pointerId); } catch (_) {}
-      f.set(e.pointerId, { k, y0: e.clientY, hh: Math.max(30, r.getBoundingClientRect().height), v: 0 });
+      const d = { k, v: 0 }; f.set(e.pointerId, d);
+      borja(d, r, e.clientY);
     });
+    // glidets start ur var fingret är i rutan (som pianots tangenter)
+    const borja = (d, r, y) => {
+      const b = r.getBoundingClientRect(), hh = Math.max(30, b.height), lo = hh * 0.6, hi = hh * 0.06;
+      d.hh = hh; d.y0 = y; d.s0 = clamp((lo - (y - b.top)) / (lo - hi), 0, 1);
+      d.v = d.s0; if (d.v > 0) h.glid(d.k, d.v);
+    };
+    const rutaEl = (k) => grid.querySelector(`${sel}[data-k="${k}"]`);
     grid.addEventListener("pointermove", (e) => {
       const d = f.get(e.pointerId); if (!d) return;
       const k = ruta(e);
       if (k >= 0 && k !== d.k) {
         if ([...f.values()].some((x) => x !== d && x.k === k)) return;   // ett annat finger håller redan den rutan
-        if (d.v > 0) h.glid(d.k, 0);
         if (!h.byt(d.k, k)) { f.delete(e.pointerId); return; }
-        d.k = k; d.y0 = e.clientY; d.v = 0; return;
+        d.k = k; borja(d, rutaEl(k), e.clientY); return;
       }
-      const v = clamp((d.y0 - e.clientY) / (d.hh / 3), 0, 1);
+      const v = clamp(d.s0 + (d.y0 - e.clientY) / (d.hh * 0.55), 0, 1);
       if (Math.abs(v - d.v) >= 0.004 || (v === 0 && d.v !== 0) || (v === 1 && d.v !== 1)) { d.v = v; h.glid(d.k, v); }
     });
     const slut = (e) => { const d = f.get(e.pointerId); if (!d) return; f.delete(e.pointerId); h.upp(d.k); };

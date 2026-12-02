@@ -98,16 +98,22 @@ with sync_playwright() as p:
             # padsen per finger: upp/ner glider bara den padens ackord, åt sidan till en annan pad spelar den i stället
             pg.evaluate("""(() => { window.__skickat = []; if (!window.__skickO) { window.__skickO = Bridge.send; Bridge.send = (m) => { window.__skickat.push(m); window.__skickO(m); }; } })()""")
             pb0 = pg.locator("#pads .pad").nth(0).bounding_box(); pb1 = pg.locator("#pads .pad").nth(1).bounding_box()
+            # nertill på pad 1, dra upp till toppen, sedan rakt åt sidan till pad 2: pad 2 börjar högt (som pianot)
             cx, cy = pb0["x"] + pb0["width"] / 2, pb0["y"] + pb0["height"] * 0.8
+            ytop = pb0["y"] + pb0["height"] * 0.1
             pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(150)
-            for f in range(1, 6): pg.mouse.move(cx, cy - pb0["height"] / 3 * f / 5); pg.wait_for_timeout(30)
-            for f in range(1, 9): pg.mouse.move(cx + (pb1["x"] + pb1["width"] / 2 - cx) * f / 8, cy + (pb1["y"] + pb1["height"] / 2 - cy) * f / 8); pg.wait_for_timeout(30)
+            start0 = pg.evaluate("window.__skickat.filter((m) => m.t === 'padslide').length")
+            for f in range(1, 8): pg.mouse.move(cx, cy + (ytop - cy) * f / 7); pg.wait_for_timeout(30)
+            for f in range(1, 9): pg.mouse.move(cx + (pb1["x"] + pb1["width"] / 2 - cx) * f / 8, ytop); pg.wait_for_timeout(30)
             pg.wait_for_timeout(150)
             sk = pg.evaluate("window.__skickat.filter((m) => m.t === 'pad' || m.t === 'padslide')")
             pa = pg.evaluate("document.querySelectorAll('#pads .pad.on').length")
             pg.mouse.up(); pg.wait_for_timeout(200)
             glidp = [m["v"] for m in sk if m["t"] == "padslide" and m["p"] == 0]
+            krav(start0 == 0, f"nertill på paden börjar glidet på noll ({start0})")
             krav(glidp and max(glidp) > 0.9, f"padens glid stiger när fingret dras upp ({glidp[-3:] if glidp else glidp})")
+            glid1 = [m["v"] for m in sk if m["t"] == "padslide" and m["p"] == 1]
+            krav(glid1 and glid1[0] > 0.85, f"till nästa pad högt upp: den börjar högt, inte från noll ({glid1[:3]})")
             krav(any(m["t"] == "pad" and m["p"] == 0 and not m["n"] for m in sk) and any(m["t"] == "pad" and m["p"] == 1 and m["n"] for m in sk) and pa == 1,
                  f"fingret dras till nästa pad: den första släpps och den andra spelar ({pa} tänd)")
             krav(pg.evaluate("window.__skickat.some((m) => m.t === 'pad' && m.p === 1 && !m.n.length)") and pg.evaluate("document.querySelectorAll('#pads .pad.on').length") == 0,
@@ -841,9 +847,10 @@ with sync_playwright() as p:
     z = pg.evaluate("__bris.S.v.chzone | 0")
     c1 = pg.locator("#chords .cell").nth(1).bounding_box()
     cx, cy = c0["x"] + c0["width"] / 2, c0["y"] + c0["height"] * 0.8
+    ytop = c0["y"] + c0["height"] * 0.1
     pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(150)
-    for f in range(1, 6): pg.mouse.move(cx, cy - c0["height"] / 3 * f / 5); pg.wait_for_timeout(30)
-    for f in range(1, 9): pg.mouse.move(cx + (c1["x"] + c1["width"] / 2 - cx) * f / 8, cy + (c1["y"] + c1["height"] / 2 - cy) * f / 8); pg.wait_for_timeout(30)
+    for f in range(1, 8): pg.mouse.move(cx, cy + (ytop - cy) * f / 7); pg.wait_for_timeout(30)
+    for f in range(1, 9): pg.mouse.move(cx + (c1["x"] + c1["width"] / 2 - cx) * f / 8, ytop); pg.wait_for_timeout(30)
     pg.wait_for_timeout(150)
     sk = pg.evaluate("window.__skickat.filter((m) => ['note', 'off', 'slide'].includes(m.t))")
     tand = pg.evaluate("[...document.querySelectorAll('#chords .cell')].map((c) => c.classList.contains('on')).slice(0, 2)")
@@ -852,6 +859,8 @@ with sync_playwright() as p:
     krav(gl and max(gl) > 0.9, f"CHORDS: rutans glid stiger när fingret dras upp ({gl[-3:] if gl else gl})")
     krav(any(m["t"] == "off" and m["n"] == z for m in sk) and any(m["t"] == "note" and m["n"] == z + 1 for m in sk) and tand == [False, True],
          f"CHORDS: fingret dras till nästa ruta: den första släpps och den andra spelar ({tand})")
+    gl1 = [m["v"] for m in sk if m["t"] == "slide" and m["n"] == z + 1]
+    krav(gl1 and gl1[0] > 0.85, f"CHORDS: till nästa ruta högt upp: den börjar högt, inte från noll ({gl1[:3]})")
     krav(pg.evaluate(f"window.__skickat.some((m) => m.t === 'off' && m.n === {z + 1})"), "CHORDS: rutan släpps när fingret lyfts")
     try: pg.wait_for_function("__bris.S.m.mask === 0", timeout=8000)
     except Exception: pass
