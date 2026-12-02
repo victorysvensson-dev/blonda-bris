@@ -63,14 +63,15 @@ class BrisProcessor extends AudioWorkletProcessor {
     if (out[1]) R.set(new Float32Array(mem, e.bris_buf_r(), n));
     if (++this.n >= 6) {
       this.n = 0;
-      const m = new Float32Array(mem, e.bris_meters(), 28);
+      const m = new Float32Array(mem, e.bris_meters(), 36);
       const sc = new Float32Array(mem, e.bris_scope(), this.scopeLen);
       const w = m[7] | 0;
       const scope = new Float32Array(this.scopeLen);
       scope.set(sc.subarray(w)); scope.set(sc.subarray(0, w), this.scopeLen - w);   // äldst först
       this.port.postMessage({ t: "m", env: m[0], lfo: m[1], pk: Math.max(m[2], m[3]), pl: m[2], pr: m[3], mask: m[4] | 0, step: m[5] | 0, nc: m[6] | 0, glid: m[8], scope,
         keys: [0, 1, 2, 3].map((k) => (m[9 + 2 * k] | 0) + (m[10 + 2 * k] | 0) * 65536), fr: m[17] | 0, fm: m[18] | 0, an: m[19] | 0,
-        bp: m[20], bf: m[21], bi: m[22], bs: m[23], bl: m[24] | 0, bvl: m[25], bvr: m[26], wp: m[27] });
+        bp: m[20], bf: m[21], bi: m[22], bs: m[23], bl: m[24] | 0, bvl: m[25], bvr: m[26], wp: m[27],
+        ut: [0, 1, 2, 3].map((k) => (m[28 + 2 * k] | 0) + (m[29 + 2 * k] | 0) * 65536) });
     }
     return true;
   }

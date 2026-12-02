@@ -320,15 +320,15 @@ struct RytmDsp {
         double m_chfg = 0.0, m_chfs = 0.0, m_chfv1 = 0.0, m_chfv2 = 0.0, m_chfv3 = 0.0, m_chfx = 0.0, m_chhp = 0.0, m_chm = 0.0;
         double m_chmx = 0.0, m_chpo = 0.0, m_chsrc = 0.0, m_cp = 0.0, m_cpf1 = 0.0, m_cpfg = 0.0, m_cpfv1 = 0.0, m_cpfv2 = 0.0;
         double m_cpfv3 = 0.0, m_cpfx = 0.0, m_cpx = 0.0, m_cq1 = 0.0, m_cq1h = 0.0, m_cq2 = 0.0, m_cq2h = 0.0, m_csp = 0.0;
-        double m_csq = 0.0, m_eB = 0.0, m_gl = 0.0, m_hmC = 0.0, m_hmF = 0.0, m_hmM = 0.0, m_hmO = 0.0, m_hmS = 0.0;
-        double m_mB = 0.0, m_mR = 0.0, m_mask = 0.0, m_mk = 0.0, m_nz = 0.0, m_oL = 0.0, m_oR = 0.0, m_oh = 0.0;
-        double m_ohf1 = 0.0, m_ohfg = 0.0, m_ohfs = 0.0, m_ohfv1 = 0.0, m_ohfv2 = 0.0, m_ohfv3 = 0.0, m_ohfx = 0.0, m_ohhp = 0.0;
-        double m_ohm = 0.0, m_ohmx = 0.0, m_ohsrc = 0.0, m_qN = 0.0, m_rF = 0.0, m_rT = 0.0, m_rdr = 0.0, m_rhp = 0.0;
-        double m_rs = 0.0, m_rsf1 = 0.0, m_rsfg = 0.0, m_rsfv1 = 0.0, m_rsfv2 = 0.0, m_rsfv3 = 0.0, m_rsfx = 0.0, m_rsx = 0.0;
-        double m_sF = 0.0, m_sbody = 0.0, m_sbp = 0.0, m_sd = 0.0, m_sdf1 = 0.0, m_sdfg = 0.0, m_sdfv1 = 0.0, m_sdfv2 = 0.0;
-        double m_sdfv3 = 0.0, m_sdfx = 0.0, m_sdr = 0.0, m_sfq = 0.0, m_shp = 0.0, m_shx = 0.0, m_snz = 0.0, m_sr = 0.0;
-        double m_tfq = 0.0, m_tm = 0.0, m_tmx = 0.0, m_uB = 0.0, m_uR = 0.0, m_xL = 0.0, m_xR = 0.0, m_yL = 0.0;
-        double m_yR = 0.0;
+        double m_csq = 0.0, m_eB = 0.0, m_gl = 0.0, m_hmC = 0.0, m_hmF = 0.0, m_hmG = 0.0, m_hmM = 0.0, m_hmO = 0.0;
+        double m_hmS = 0.0, m_mB = 0.0, m_mR = 0.0, m_mask = 0.0, m_mk = 0.0, m_nz = 0.0, m_oL = 0.0, m_oR = 0.0;
+        double m_oh = 0.0, m_ohf1 = 0.0, m_ohfg = 0.0, m_ohfs = 0.0, m_ohfv1 = 0.0, m_ohfv2 = 0.0, m_ohfv3 = 0.0, m_ohfx = 0.0;
+        double m_ohhp = 0.0, m_ohm = 0.0, m_ohmx = 0.0, m_ohsrc = 0.0, m_qN = 0.0, m_rF = 0.0, m_rT = 0.0, m_rdr = 0.0;
+        double m_rhp = 0.0, m_rs = 0.0, m_rsf1 = 0.0, m_rsfg = 0.0, m_rsfv1 = 0.0, m_rsfv2 = 0.0, m_rsfv3 = 0.0, m_rsfx = 0.0;
+        double m_rsx = 0.0, m_sF = 0.0, m_sbody = 0.0, m_sbp = 0.0, m_sd = 0.0, m_sdf1 = 0.0, m_sdfg = 0.0, m_sdfv1 = 0.0;
+        double m_sdfv2 = 0.0, m_sdfv3 = 0.0, m_sdfx = 0.0, m_sdg = 0.0, m_sdr = 0.0, m_sfq = 0.0, m_shp = 0.0, m_shx = 0.0;
+        double m_snz = 0.0, m_sr = 0.0, m_tfq = 0.0, m_tm = 0.0, m_tmx = 0.0, m_uB = 0.0, m_uR = 0.0, m_xL = 0.0;
+        double m_xR = 0.0, m_yL = 0.0, m_yR = 0.0;
         m_sr = samplerate;
         m_mask = 0.0;
         m_mk = gen::clamp(std::floor(maskin + 0.5), 0.0, 5.0);
@@ -338,6 +338,7 @@ struct RytmDsp {
         m_hmF = (m_mk == 0.0 ? 7200.0 : (m_mk == 1.0 ? 8500.0 : (m_mk == 2.0 ? 9500.0 : (m_mk == 3.0 ? 9000.0 : (m_mk == 4.0 ? 6000.0 : 6500.0)))));
         m_hmC = (m_mk == 0.0 ? 0.008 : (m_mk == 1.0 ? 0.009 : (m_mk == 2.0 ? 0.007 : (m_mk == 3.0 ? 0.006 : (m_mk == 4.0 ? 0.005 : 0.009)))));
         m_hmO = (m_mk == 0.0 ? 0.06 : (m_mk == 1.0 ? 0.08 : (m_mk == 2.0 ? 0.07 : (m_mk == 3.0 ? 0.05 : (m_mk == 4.0 ? 0.04 : 0.07)))));
+        m_hmG = (m_mk == 0.0 ? 1.0 : (m_mk == 1.0 ? 0.668 : (m_mk == 2.0 ? 0.462 : (m_mk == 3.0 ? 0.589 : (m_mk == 4.0 ? 0.313 : 0.617)))));
         if (t0 != m_bd_lt) { m_bd_lt = t0; m_bd_on = 1.0; m_bd_vel = g0; m_bd_ae = 1.0; m_bd_pe = 1.0; m_bd_p2 = 1.0; m_bd_ce = 1.0; m_bd_ph = 0.0; m_bdf_a = 0.0; m_bdf_b = 0.0; }
         m_bd = 0.0;
         if (m_bd_on > 0.0) {
@@ -377,7 +378,7 @@ struct RytmDsp {
           if (m_sd_p2 >= 1.0) { m_sd_p2 = m_sd_p2 - 1.0; }
           m_sd_pe = m_sd_pe * std::exp(-1.0 / (m_sr * (0.012)));
           m_sd_be = m_sd_be * std::exp(-1.0 / (m_sr * ((m_mk == 0.0 ? 0.05 + 0.1 * sddec : (m_mk == 1.0 ? 0.04 + 0.08 * sddec : (m_mk == 2.0 ? 0.05 + 0.09 * sddec : (m_mk == 3.0 ? 0.03 + 0.05 * sddec : (m_mk == 4.0 ? 0.03 + 0.04 * sddec : 0.06 + 0.12 * sddec))))))));
-          m_sd_ne = m_sd_ne * std::exp(-1.0 / (m_sr * ((m_mk == 0.0 ? 0.07 + 0.23 * sddec : (m_mk == 1.0 ? 0.08 + 0.27 * sddec : (m_mk == 2.0 ? 0.12 + 0.28 * sddec : (m_mk == 3.0 ? 0.06 + 0.14 * sddec : (m_mk == 4.0 ? 0.04 + 0.08 * sddec : 0.12 + 0.33 * sddec))))))));
+          m_sd_ne = m_sd_ne * std::exp(-1.0 / (m_sr * ((m_mk == 0.0 ? 0.04 + 0.1 * sddec : (m_mk == 1.0 ? 0.035 + 0.1 * sddec : (m_mk == 2.0 ? 0.04 + 0.1 * sddec : (m_mk == 3.0 ? 0.03 + 0.07 * sddec : (m_mk == 4.0 ? 0.04 + 0.08 * sddec : 0.045 + 0.11 * sddec))))))));
           m_sbody = (std::sin(gen::kTwoPi * m_sd_p1) * 0.65 + std::sin(gen::kTwoPi * m_sd_p2) * 0.35) * m_sd_be;
         m_sdfg = std::tan(gen::kPi * gen::clamp((m_mk == 0.0 ? 6500.0 : (m_mk == 1.0 ? 5000.0 : (m_mk == 2.0 ? 3500.0 : (m_mk == 3.0 ? 6000.0 : (m_mk == 4.0 ? 2500.0 : 3000.0))))) * std::pow(2.0, sdtun - 0.5), 10.0, m_sr * 0.45) / m_sr);
         m_sdfx = m_nz;
@@ -392,7 +393,8 @@ struct RytmDsp {
           m_shx = (m_mk == 0.0 ? 0.8 : (m_mk == 1.0 ? 0.5 : (m_mk == 2.0 ? 0.3 : (m_mk == 3.0 ? 0.6 : (m_mk == 4.0 ? 0.0 : 0.3)))));
           m_snz = (m_shp * m_shx + m_sbp * (1.0 - m_shx)) * m_sd_ne * (m_mk == 0.0 ? 1.0 : (m_mk == 1.0 ? 1.3 : (m_mk == 2.0 ? 1.4 : (m_mk == 3.0 ? 1.1 : (m_mk == 4.0 ? 0.8 : 1.5)))));
           m_sdr = (m_mk == 0.0 ? 0.2 : (m_mk == 1.0 ? 0.6 : (m_mk == 2.0 ? 0.8 : (m_mk == 3.0 ? 0.4 : (m_mk == 4.0 ? 0.1 : 1.2)))));
-          m_sd = std::tanh((m_sbody * (1.2 - 0.8 * sdton) + m_snz * (0.4 + 1.6 * sdton)) * (1.0 + m_sdr)) / std::tanh(1.0 + m_sdr) * m_sd_vel * sdlev;
+          m_sdg = (m_mk == 0.0 ? 0.785 : (m_mk == 1.0 ? 0.785 : (m_mk == 2.0 ? 0.676 : (m_mk == 3.0 ? 0.8 : (m_mk == 4.0 ? 1.0 : 0.75)))));
+          m_sd = std::tanh((m_sbody * (1.2 - 0.8 * sdton) + m_snz * (0.4 + 1.6 * sdton)) * (1.0 + m_sdr)) / std::tanh(1.0 + m_sdr) * m_sd_vel * sdlev * m_sdg;
           if (m_sd_ne < 0.0001 && m_sd_be < 0.0001) { m_sd_on = 0.0; }
           m_mask = m_mask + 2.0;
         }
@@ -473,7 +475,7 @@ struct RytmDsp {
         m_chf_b = 2.0 * m_chfv2 - m_chf_b;
         m_chhp = m_chfx - (1.1) * m_chfv1 - m_chfv2;
           m_ch_e = m_ch_e * std::exp(-1.0 / (m_sr * (m_hmC * std::pow(14.0, chdec))));
-          m_ch = m_chhp * m_ch_e * m_ch_vel * chlev * 1.8;
+          m_ch = m_chhp * m_ch_e * m_ch_vel * chlev * 1.8 * m_hmG;
           if (m_ch_e < 0.0001) { m_ch_on = 0.0; }
           m_mask = m_mask + 16.0;
         }
@@ -506,7 +508,7 @@ struct RytmDsp {
         m_ohf_b = 2.0 * m_ohfv2 - m_ohf_b;
         m_ohhp = m_ohfx - (1.1) * m_ohfv1 - m_ohfv2;
           m_oh_e = m_oh_e * (m_oh_ck > 0.0 ? std::exp(-1.0 / (m_sr * (0.006))) : std::exp(-1.0 / (m_sr * (m_hmO * std::pow(18.0, ohdec)))));
-          m_oh = m_ohhp * m_oh_e * m_oh_vel * ohlev * 1.8;
+          m_oh = m_ohhp * m_oh_e * m_oh_vel * ohlev * 1.8 * m_hmG;
           if (m_oh_e < 0.0001) { m_oh_on = 0.0; }
           m_mask = m_mask + 32.0;
         }

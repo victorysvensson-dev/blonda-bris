@@ -1259,7 +1259,7 @@
     const L = keyLayout(), rgb = hexRgb(cssVar("--a"));
     // tonerna som hålls just nu: fingrarna, klaviaturen (MIDI) och arpens ton. De lyser fullt och klingar av först
     // när de släpps (tidigare klingade MIDI-tonerna av redan i samma bildruta som de tändes).
-    const held = keys.held = new Set(keys.lit);
+    let held = keys.held = new Set(keys.lit);
     if (S.m.keys) for (let w = 0; w < 4; w++) { const k = S.m.keys[w] >>> 0; if (k) for (let b = 0; b < 32; b++) if ((k >>> b) & 1) held.add(w * 32 + b); }
     // anslagen: nya tangenter sedan förra bildrutan (fingrarna och klaviaturen). De kan låsa upp en hemlig patch
     // (en tonföljd), och i en hemlig patch får scenen dem (SJÖN: en droppe). Med arpen igång är det arpens slag
@@ -1277,14 +1277,18 @@
     // en hemlig patch med arpen igång: ljuset följer arpen. Arpens ton lyser fullt och klingar av när nästa tar över;
     // de hållna tangenterna lyser svagt (KR_HALL) så att man ser ackordet arpen spelar.
     const krArp = !!S.secret && S.v.arp > 0.5;
+    // FOLLOW: tangenterna utanför ackordets skala tonas ner, grundtonen får en prick, och en tangent utanför skalan
+    // lyser där tonen faktiskt klingar (som ljudkärnans snap: närmaste ton i skalan, uppåt först)
+    const fm = S.pads.follow && S.m.fm ? S.m.fm : 0, iSkala = (n) => !fm || ((fm >> (n % 12)) & 1);
+    const fsnap = (n) => { for (let d = 1; d < 12; d++) { if ((fm >> ((n + d) % 12)) & 1) return Math.min(127, n + d); if ((fm >> ((n - d + 120) % 12)) & 1) return Math.max(0, n - d); } return n; };
+    const hallna = held;
+    held = new Set([...hallna].map((n) => (iSkala(n) ? n : fsnap(n))));
     if (!krArp) for (const n of held) keys.lvl.set(n, 1);
     else for (const n of held) if (!keys.lvl.has(n)) keys.lvl.set(n, KR_HALL);
     if (S.m.an >= 0) {   // arpens ton
       if (krArp) keys.lvl.set(S.m.an, 1);
       else { held.add(S.m.an); keys.lvl.set(S.m.an, Math.max(keys.lvl.get(S.m.an) || 0, 0.7)); }
     }
-    // FOLLOW: tangenterna utanför ackordets skala tonas ner, grundtonen får en prick
-    const fm = S.pads.follow && S.m.fm ? S.m.fm : 0, iSkala = (n) => !fm || ((fm >> (n % 12)) & 1);
     const tnu = performance.now(), kdt = Math.min(0.5, Math.max(0, (tnu - (keys.t || tnu)) / 1000)); keys.t = tnu;
     const kner = S.motion ? Math.exp(-kdt / 0.13) : 0;   // tangentens sken klingar av efter tid, inte bildrutor
     if (krArp) for (const [n, v] of keys.lvl) {
@@ -1985,7 +1989,8 @@
     // bandspelaren (KASSETTEN): plats 0..1, fart, inspelat, sekunder, läge (+8 = paus), nivån på bandet
     S.m.bp = m.bp || 0; S.m.bf = m.bf || 0; S.m.bi = m.bi || 0; S.m.bs = m.bs || 0; S.m.bl = m.bl | 0; S.m.bvl = m.bvl || 0; S.m.bvr = m.bvr || 0;
     if (S.pads.armed >= 0 && m.keys) for (let w = 0; w < 4; w++) for (let b = 0; b < 32; b++) if ((m.keys[w] >>> b) & 1) padLagg(w * 32 + b);
-    if (m.keys) S.m.keys = m.keys.slice();   // tangenterna som hålls (även från en klaviatur) lyser
+    if (m.keys) S.m.keys = m.keys.slice();
+    if (m.ut) S.m.ut = m.ut.slice();   // tonerna motorn spelar (efter FOLLOW): för testerna   // tangenterna som hålls (även från en klaviatur) lyser
     if (S.ch.armed >= 0 && m.keys) { const h = new Set(); for (let w = 0; w < 4; w++) for (let b = 0; b < 32; b++) if ((m.keys[w] >>> b) & 1) h.add(w * 32 + b); chFanga(h); }
     if (S.ch.open) updChords();
     flower.signals({ env: m.env, lfo: m.lfo, pk: m.pk, mask: m.mask, nc: m.nc });

@@ -143,6 +143,17 @@ with sync_playwright() as p:
             pg.screenshot(path=f"{UT}/pads_hold_follow.png")
             pg.click("#pads .pad >> nth=2"); pg.wait_for_timeout(300)
             krav(pg.evaluate("__bris.S.pads.active") == -1, "HOLD: samma pad igen släpper")
+            # det som hörs, med PADS stängd (pianot syns): skalan ligger kvar efter C-paden. C# (61) på pianot spelas som
+            # D (62) i C-dur, och det är D som lyser (C# tonas ner)
+            pg.click("#pads .stang"); pg.wait_for_timeout(300)
+            pg.evaluate("__bris.note(61, 100)")
+            try: pg.wait_for_function("(__bris.keys.lvl.get(62) || 0) > 0.9 && ((__bris.S.m.ut || [])[1] >>> 30) & 1", timeout=3000)   # mätarna kommer med ljudtråden
+            except Exception: pass
+            fu = pg.evaluate("""(() => { const s = []; const u = __bris.S.m.ut || []; for (let w = 0; w < 4; w++) for (let b = 0; b < 32; b++) if ((u[w] >>> b) & 1) s.push(w * 32 + b);
+                return { ut: s, lysD: __bris.keys.lvl.get(62) || 0, lysCiss: __bris.keys.lvl.get(61) || 0 }; })()""")
+            pg.evaluate("__bris.off(61)"); pg.wait_for_timeout(200)
+            krav(fu["ut"] == [62] and fu["lysD"] > 0.9 and fu["lysCiss"] < 0.1, f"FOLLOW: C# spelas som D och D lyser på pianot ({fu})")
+            pg.click("#kbar .padsb"); pg.wait_for_timeout(400)
             # REC: tryck REC, välj pad 4, spela D-moll på tangenterna, tryck paden igen
             pg.click("#pads .pbar .follow"); pg.click("#pads .pbar .rec"); pg.click("#pads .pad >> nth=3")
             for n in (62, 65, 69): pg.evaluate(f"__bris.note({n}, 100)"); pg.wait_for_timeout(120); pg.evaluate(f"__bris.off({n})")

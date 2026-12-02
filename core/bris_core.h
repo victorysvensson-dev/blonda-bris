@@ -169,6 +169,7 @@ struct Meters {
     float glid = 0;         // glidets värde just nu 0..1 (tangenterna eller MPE-slide), för reglagen som följer med
     float wpos = 0;         // SPEKTRUM: läget i tabellen för den senast anslagna tonen 0..1 (scenens ljusa streck)
     uint32_t keys[4]{};     // tangenter som hålls just nu (skärmen och MIDI, före FOLLOW) – för inspelning av pads
+    uint32_t spelar[4]{};   // toner som motorn spelar just nu (efter FOLLOW, ARP, ackord), utan släppens svans
     int followRoot = -1;    // FOLLOW: ackordets grundton 0..11 (-1 = inget ackord än)
     int followMask = 0;     // FOLLOW: skalans toner (bit 0..11, absoluta tonklasser)
     int arpNote = -1;       // tonen arpen spelar nu (-1 = ingen)
@@ -511,6 +512,8 @@ public:
         meters_.step = playing_ ? seqStep_ : -1;
         { double sl = 0; medMpe([&](auto& m) { sl = m.slideNow(); }); meters_.glid = (float)sl; }
         meters_.followRoot = fRoot_; meters_.followMask = fMask_; meters_.arpNote = arpNote_;
+        for (auto& w : meters_.spelar) w = 0;
+        for (int c = 0; c < Synth::kChannels; ++c) for (int o = 0; o < 128; ++o) if (ref_[c][o] > 0) meters_.spelar[o >> 5] |= 1u << (o & 31);
         meters_.bandPos = (float)band_.position(); meters_.bandFart = (float)band_.fart(); meters_.bandInsp = (float)band_.inspelat();
         meters_.bandSek = (float)band_.sekunder(); meters_.bandVuL = band_.vuL(); meters_.bandVuR = band_.vuR();
         meters_.bandLage = band_.lage() + (band_.paus() ? 8 : 0);

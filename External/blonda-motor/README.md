@@ -158,6 +158,10 @@ CI kör allt på Linux, macOS och Windows vid varje push.
 
 ## Version
 
+0.16.2 – RYTM: virveln låg 2-7 dB över bastrumman och hade en lång, ljus brussvans. Nu kortare svans (ca 250-350 ms
+till -30 dB) och en nivå per maskin så att virveln ligger strax under bastrumman; hihattarna får samma balans i alla
+maskiner som i 808 (öppen ca 7 dB, stängd ca 14 dB under bastrumman). Facit för RYTM uppdaterat.
+
 0.16.1 – MPE: 32 kanaler (16-31 bara för appar, t.ex. fingrar, pads och ackord på en skärm, så de aldrig krockar med
 MPE via MIDI), och samma ton på olika kanaler får var sin röst. Utan kanaler (BRIS) och via MIDI låter allt som förut.
 

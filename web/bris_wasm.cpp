@@ -13,7 +13,7 @@ Core* core = nullptr;
 float bufL[128], bufR[128];
 Pattern pend;
 // mätare som worklet läser direkt ur minnet: env, lfo, peakL, peakR, voiceMask, step, noteCount, scopeWrite
-float meters[28];   // 0-8 som förut, 9-16 tangenterna (8 x 16 bitar), 17 FOLLOW-grundton, 18 FOLLOW-skala, 19 arpens ton,
+float meters[36];   // 0-8 som förut, 9-16 tangenterna (8 x 16 bitar), 17 FOLLOW-grundton, 18 FOLLOW-skala, 19 arpens ton,
                     // 20-26 bandspelaren: position, fart, inspelat, sekunder, läge, VU vänster, VU höger,
                     // 27 SPEKTRUM: läget i tabellen
 float* sfxBuf[blonda::app::Ljudeffekter::kAntal] {};   // apparatens ljud (worklet fyller dem), ägs här
@@ -36,6 +36,7 @@ EXPORT(bris_process) void bris_process(int n) {
     meters[17] = (float)m.followRoot; meters[18] = (float)m.followMask; meters[19] = (float)m.arpNote;
     meters[20] = m.bandPos; meters[21] = m.bandFart; meters[22] = m.bandInsp; meters[23] = m.bandSek; meters[24] = (float)m.bandLage;
     meters[25] = m.bandVuL; meters[26] = m.bandVuR; meters[27] = m.wpos;
+    for (int k = 0; k < 8; ++k) meters[28 + k] = (float)((m.spelar[k >> 1] >> ((k & 1) * 16)) & 0xFFFF);   // tonerna motorn spelar
 }
 EXPORT(bris_meters) float* bris_meters() { return meters; }
 EXPORT(bris_scope) const float* bris_scope() { return core->meters().scope; }

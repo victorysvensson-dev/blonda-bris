@@ -21,6 +21,14 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.29.3
+
+- KNAPPSATSEN: trumseten låter mjukare (RYTM i blonda-motor v0.16.2). Virveln var upp till 7 dB starkare än
+  bastrumman med en lång, skarp brussvans; nu ligger den strax under bastrumman med kortare svans, och hihattarna har
+  samma balans i alla maskiner.
+- FOLLOW: pianot visar tonen som faktiskt klingar. Spelar man C# när ackordet är C-dur lyser D (förut lyste C#,
+  fast det var D som hördes, så det såg ut som att FOLLOW inte rättade).
+
 ## 1.29.2
 
 - KNAPPSATSEN (ENTER CODE) i Mac- och iPad-appen: ljuden för fel kod och rätt kod hörs igen, och tangenterna får sina
