@@ -26,7 +26,9 @@ class BrisProcessor extends AudioWorkletProcessor {
       case "tempo": e.bris_set_tempo(m.bpm); break;
       case "play": e.bris_set_playing(m.on ? 1 : 0); break;
       case "glid": e.bris_set_glid(m.m | 0, +m.v || 0); break;
-      case "pad": e.bris_pad_clear(); for (const n of (m.n || [])) e.bris_pad_note(n | 0, m.v | 0 || 100); break;
+      case "pad": e.bris_pad_off(m.p | 0); for (const n of (m.n || [])) e.bris_pad_lagg(m.p | 0, n | 0, m.v | 0 || 100); break;
+      case "padslide": e.bris_pad_slide(m.p | 0, +m.v || 0); break;
+      case "slide": e.bris_ui_slide(m.n | 0, +m.v || 0); break;
       case "follow": e.bris_set_follow(m.on ? 1 : 0); break;
       case "ackord": {   // CHORDS: egna ackord, 24 tangenter
         const buf = new Int32Array(e.memory.buffer, e.bris_ack_buf(), 6);

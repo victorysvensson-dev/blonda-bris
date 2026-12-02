@@ -16,11 +16,9 @@
 #include "blonda/effekt.h"
 #include "bris/bris.h"
 #ifndef BRIS_MPE
-#define BRIS_MPE 0   // 1 = BLONDA BRIS MPE (motorn brismpe: egen böj, slide och tryck per ton)
+#define BRIS_MPE 0   // 1 = appen BLONDA BRIS MPE (eget namn); ljudet och kärnan är desamma i båda apparna
 #endif
-#if BRIS_MPE
 #include "brismpe/brismpe.h"
-#endif
 #include "mood/mood_ljud.h"
 #include "korn/korn_ljud.h"
 #include "one/one.h"
@@ -44,13 +42,10 @@
 
 namespace blonda::app {
 
-#if BRIS_MPE
+// Båda apparna spelar BRIS på MPE-motorn (brismpe: samma rattar och ljud som BRIS plus slide-målet slm; utan uttryck
+// låter den exakt som BRIS), så att varje finger, pad och ackord kan ha sitt eget glid.
 namespace syn = blonda::brismpe;
 using Synth = brismpe::BrisMpe;
-#else
-namespace syn = blonda::bris;
-using Synth = bris::Bris;
-#endif
 // De hemliga motorerna är alltid MPE-varianterna (samma rattar och ljud plus slide-målet; utan uttryck låter de exakt
 // som ORGEL, SLÖJA, STAV, ONE, KÖR och SPEKTRUM). I BRIS MPE får varje finger sin egen slide, i BRIS blir glidet slide för alla
 // toner, så att glidet gör samma sak i båda (KÖR: FILTER flyttar vokalen, ORGEL: PWM ger svävning ...).
@@ -200,10 +195,8 @@ public:
         rum_.setParam(rum_.findParam("lowc"), 0.2);
         iWet_ = rum_.findParam("wet"); iSize_ = rum_.findParam("size"); iDecay_ = rum_.findParam("decay");
         iDrive_ = vibe_.findParam("drive"); iOut_ = vibe_.findParam("outdb");
-        for (int k = 0; k < kNumGlid; ++k) glidIdx_[k] = cp.find(kGlid[k].param);
-        iRate_ = cp.find("lrate"); iBendr_ = cp.find("bendr"); iSlm_ = cp.find("slm");
+        iSlm_ = cp.find("slm");
         iArp_ = cp.find("arp"); iArpM_ = cp.find("arpm"); iArpR_ = cp.find("arpr"); iArpO_ = cp.find("arpo"); iArpG_ = cp.find("arpg");
-        for (int n = 0; n < 128; ++n) keyOut_[n] = -1;
         iTape_ = cp.find("tape"); iKorn_ = cp.find("korn"); iRec_ = cp.find("tarec"); iVoices_ = cp.find("voices"); iWhold_ = cp.find("whold");
         iChMode_ = cp.find("chmode"); iChBank_ = cp.find("chbank"); iChScale_ = cp.find("chscale"); iChStrum_ = cp.find("chstrum");
         iChDir_ = cp.find("chdir"); iChInv_ = cp.find("chinv"); iChOct_ = cp.find("choct"); iCh7_ = cp.find("ch7"); iChZone_ = cp.find("chzone");
@@ -244,164 +237,110 @@ public:
     void sfx(int id, double styrka, double fart) { sfx_.spela(id, styrka, fart); }
 
     // ---------------------------------------------------------------- toner / MIDI
-    // En tangent (skärmen eller MIDI) trycks/släpps. FOLLOW rättar tonen till ackordets skala; med ARP blir
-    // tangenterna arpens toner (om ingen pad hålls – då spelar tangenterna vanligt ovanpå padens arp).
-    void noteOn(int n, int v) {
-        if (n < 0 || n > 127) return;
-        if (ackordTangent(n)) { ackordPa(n, v); return; }   // CHORDS: zonens tangenter spelar ackord
-        if (keyOut_[n] >= 0) noteOff(n);
-        const int o = (follow_ && fRoot_ >= 0) ? snap(n) : n;
-        keyOut_[n] = o; keyVel_[n] = std::max(1, std::min(127, v));
+    // Båda apparna spelar på MPE-motorerna (BRIS MPE utan uttryck låter exakt som BRIS). Kanaler (mpe_motor.h):
+    // 0-15 = MIDI, 16-31 = appens egna. Skärmens tangenter får en egen appkanal per ton (fingrets glid gäller bara den
+    // tonen), varje pad och varje ackord en egen appkanal för alla sina toner (fingret rör hela ackordet), och toner
+    // från MIDI spelas på sin MIDI-kanal (MPE: tonens böj, slide och tryck följer med, även för ett ackord som en
+    // MPE-tangent spelar). Så krockar aldrig uttrycket mellan fingrar, pads, ackord och MIDI.
+    static constexpr int kSkarm = -1;   // "kanal" för skärmens tangenter: en ny appkanal per ton
+
+    // En tangent (skärmen, ch = kSkarm, eller MIDI-kanal 0..15) trycks/släpps. FOLLOW rättar tonen till skalan; med
+    // ARP blir tangenterna arpens toner (om ingen pad hålls – då spelar tangenterna vanligt ovanpå padens arp).
+    void noteOn(int n, int v) { noteOnCh(kSkarm, n, v); }
+    void noteOff(int n) { noteOffCh(kSkarm, n); }
+    void noteOnCh(int ch, int n, int v) {
+        if (n < 0 || n > 127 || ch > 15) return;
+        if (ackordTangent(n)) { ackordPa(n, v, ch); return; }   // CHORDS: zonens tangenter spelar ackord
+        Tangent& t = tangent(ch, n);
+        if (t.ut >= 0) noteOffCh(ch, n);
+        t.ut = (follow_ && fRoot_ >= 0) ? snap(n) : n;
+        t.vel = std::max(1, std::min(127, v));
+        t.direkt = !(arpOn() && nPad_ == 0);
+        t.kanal = -1;
+        if (t.direkt) spelaTangent(t, ch);
         meters_.keys[n >> 5] |= 1u << (n & 31);
-        keyDirect_[n] = !(arpOn() && nPad_ == 0);
-        if (keyDirect_[n]) voiceOn(o, keyVel_[n]);
         ++meters_.noteCount;
     }
-    void noteOff(int n) {
-        if (n < 0 || n > 127) return;
-        { const int k = n - chZone_; if (k >= 0 && k < kZon && chKey_[k].held) { ackordAv(n); return; } }
-        if (keyOut_[n] < 0) return;
-        if (keyDirect_[n]) voiceOff(keyOut_[n]);
-        keyOut_[n] = -1; keyDirect_[n] = false;
-        if (midiHeld_[n] == 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
+    void noteOffCh(int ch, int n) {
+        if (n < 0 || n > 127 || ch > 15) return;
+        { const int k = n - chZone_; if (k >= 0 && k < kZon && chKey_[k].held && chKey_[k].kalla == ch) { ackordAv(n); return; } }
+        Tangent& t = tangent(ch, n);
+        if (t.ut < 0) return;
+        if (t.direkt) slappTangent(t, ch);
+        t = Tangent();
+        slackOmFri(n);
     }
-    // MIDI-toner som går direkt till motorn (MPE: värdprogrammet, t.ex. Ableton Live 12/13, skickar MPE till pluggen,
-    // och BRIS MPE tar alltid emot så) hålls också: tangenterna på skärmen lyser för dem som för de andra.
-    // Räknas per tonnummer (MPE kan ha samma ton på två kanaler).
-    void heldOn(int n) {
-        n &= 127; if (midiHeld_[n] < 255) ++midiHeld_[n];
-        meters_.keys[n >> 5] |= 1u << (n & 31);
-    }
-    void heldOff(int n) {
-        n &= 127; if (midiHeld_[n] == 0) return;
-        if (--midiHeld_[n] == 0 && keyOut_[n] < 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
-    }
-    // Ackordpads: padNote lägger till en ton i padens ackord (spelas direkt, eller av arpen), padClear släpper det.
-    void padNote(int n, int v) {
-        if (n < 0 || n > 127 || pad_[n]) return;
-        pad_[n] = true; padVel_[n] = std::max(1, std::min(127, v)); ++nPad_;
-        if (!arpOn()) voiceOn(n, padVel_[n]);
+    // Ackordpads: pad p (0-3 skärmens pads, 4 = padNote/padClear, 5 = CHORDS med ARP) spelar ett ackord på en egen
+    // appkanal: padSlide flyttar bara den padens toner. Flera pads kan hållas samtidigt; arpen spelar alla padtoner.
+    static constexpr int kPads = 6, kPadTon = 8;
+    void padLagg(int p, int n, int v) {
+        if (p < 0 || p >= kPads || n < 0 || n > 127) return;
+        Pad& d = pads_[p];
+        for (int i = 0; i < d.c; ++i) if (d.nt[i] == n) return;
+        if (d.c >= kPadTon) return;
+        if (d.kanal < 0) d.kanal = nyKanal();
+        d.nt[d.c] = n; d.vel[d.c] = std::max(1, std::min(127, v)); ++d.c;
+        if (padN_[n]++ == 0) ++nPad_;
+        padVel_[n] = d.vel[d.c - 1]; padSist_ = p;
+        if (!arpOn()) voiceOn(n, d.vel[d.c - 1], d.kanal);
         ++meters_.noteCount;
         deriveScale();
     }
-    void padClear() {
-        for (int n = 0; n < 128; ++n) if (pad_[n]) { pad_[n] = false; if (!arpOn()) voiceOff(n); }
-        nPad_ = 0;
+    void padOff(int p) {
+        if (p < 0 || p >= kPads) return;
+        Pad& d = pads_[p];
+        for (int i = 0; i < d.c; ++i) {
+            const int n = d.nt[i];
+            if (!arpOn()) voiceOff(n, d.kanal);
+            if (padN_[n] > 0 && --padN_[n] == 0) --nPad_;
+        }
+        if (d.kanal >= 0) slappKanal(d.kanal);
+        d = Pad();
     }
-    // FOLLOW: tangenterna rättas till skalan för det senaste ackordet som spelats på en pad.
+    void padSlide(int p, double v) {
+        if (p < 0 || p >= kPads || pads_[p].kanal < 0) return;
+        const int k = pads_[p].kanal;
+        medMpe([&](auto& m) { m.channelSlide(k, v); });
+    }
+    void padNote(int n, int v) { padLagg(4, n, v); }
+    void padClear() { padOff(4); }
+    // FOLLOW: tangenterna rättas till skalan för det senaste ackordet som spelats på en pad eller i CHORDS.
     void setFollow(bool on) { follow_ = on; }
     bool follow() const { return follow_; }
 
-#if BRIS_MPE
-    // Tangenterna på skärmen i BRIS MPE: varje ton får en egen MPE-kanal (2-16), så att fingrets slide (uiSlide)
-    // bara påverkar den tonen.
-    // motorn som spelar, om den har uttryck per ton (alla utom trummaskinen RYTM): f får den
-    template <class F> bool medMpe(F&& f) {
-        switch (mot_) {
-            case 1: f(og_); return true;
-            case 2: f(sj_); return true;
-            case 3: f(sv_); return true;
-            case 4: f(on_); return true;
-            case 5: f(kr_); return true;
-            case 6: return false;
-            case 7: f(sp_); return true;
-            default: f(synth_); return true;
-        }
-    }
-    void synthOn(int n, int v) {
-        if (n < 0 || n > 127) return;
-        if (uiCh_[n] > 0) medMpe([&](auto& m) { m.noteOffCh(uiCh_[n], n); });
-        int ch = -1;
-        for (int k = 0; k < 15 && ch < 0; ++k) { const int c = 1 + (uiNext_ + k) % 15; if (uiUsed_[c] == 0) ch = c; }
-        if (ch < 0) ch = 1 + uiNext_ % 15;
-        const bool ok = medMpe([&](auto& m) { m.channelBend(ch, 0); m.channelSlide(ch, 0); m.channelPressure(ch, 0); m.noteOnCh(ch, n, v); });
-        if (!ok) { syn().noteOn(n, v); return; }
-        uiNext_ = ch % 15;
-        if (uiCh_[n] <= 0) ++uiUsed_[ch]; else { --uiUsed_[uiCh_[n]]; ++uiUsed_[ch]; }
-        uiCh_[n] = ch;
-    }
-    void synthOff(int n) {
-        if (n < 0 || n > 127) return;
-        if (uiCh_[n] <= 0) { syn().noteOff(n); return; }
-        const int ch = uiCh_[n];
-        if (!medMpe([&](auto& m) { m.noteOffCh(ch, n); })) syn().noteOff(n);
-        --uiUsed_[ch]; uiCh_[n] = 0;
-    }
+    // fingrets glid på en tangent som hålls (skärmen): bara den tonen, eller hela ackordet om tangenten spelar ett
     void uiSlide(int n, double v) {
-        if (n < 0 || n > 127 || keyOut_[n] < 0) return;
-        const int o = keyOut_[n];
-        if (uiCh_[o] > 0) medMpe([&](auto& m) { m.channelSlide(uiCh_[o], v); });
+        if (n < 0 || n > 127) return;
+        { const int k = n - chZone_; if (k >= 0 && k < kZon && chKey_[k].held && chKey_[k].kalla == kSkarm) {
+            const int c = chKey_[k].kanal; if (c >= 0) medMpe([&](auto& m) { m.channelSlide(c, v); }); return; } }
+        const Tangent& t = skarm_[n];
+        if (t.ut >= 0 && t.kanal >= 0) { const int c = t.kanal; medMpe([&](auto& m) { m.channelSlide(c, v); }); }
     }
-#else
-    void synthOn(int n, int v) { syn().noteOn(n, v); }
-    void synthOff(int n) { syn().noteOff(n); }
-    void uiSlide(int, double) {}   // bara BRIS MPE har slide per ton
-#endif
     void allNotesOff() {
-        synth_.allNotesOff(); og_.allNotesOff(); sj_.allNotesOff(); sv_.allNotesOff(); on_.allNotesOff(); kr_.allNotesOff(); pu_.allNotesOff(); sp_.allNotesOff(); clearSeqNotes(); clearExpr();
-        for (int n = 0; n < 128; ++n) { keyOut_[n] = -1; keyDirect_[n] = false; pad_[n] = false; voiceRef_[n] = 0; midiHeld_[n] = 0; }
+        synth_.allNotesOff(); og_.allNotesOff(); sj_.allNotesOff(); sv_.allNotesOff(); on_.allNotesOff(); kr_.allNotesOff(); pu_.allNotesOff(); sp_.allNotesOff(); clearSeqNotes();
+        for (auto& t : skarm_) t = Tangent();
+        for (auto& c : midiT_) for (auto& t : c) t = Tangent();
+        for (auto& d : pads_) d = Pad();
+        for (int n = 0; n < 128; ++n) padN_[n] = 0;
+        for (auto& c : ref_) for (auto& r : c) r = 0;
+        for (auto& u : kanalAnv_) u = 0;
         for (auto& t : chKey_) t = AckTangent();
         nStrum_ = 0;
-        nPad_ = 0; arpNote_ = -1; arpPos_ = 0.0; arpOff_ = 0.0; arpIdx_ = -1; arpDir_ = 1;
+        nPad_ = 0; arpNote_ = -1; arpKanal_ = -1; arpPos_ = 0.0; arpOff_ = 0.0; arpIdx_ = -1; arpDir_ = 1;
         for (auto& k : meters_.keys) k = 0;
-#if BRIS_MPE
-        for (int n = 0; n < 128; ++n) uiCh_[n] = 0;
-        for (int c = 0; c < 16; ++c) uiUsed_[c] = 0;
-#endif
     }
-    // MIDI, med MPE: varje ton på en egen kanal (2-16, kanal 1 = huvudkanal). Motorn har ett filter och en böj för
-    // alla röster, så uttrycket per ton slås ihop: slide (CC74) styr glidet (högsta slide bland tonerna som hålls),
-    // tryck blir aftertouch (högsta trycket), och böj på tonkanalerna följer den senast spelade tonen
-    // (MPE:s böjomfång, 48 halvtoner om inget annat skickas med RPN 0). Vanliga klaviaturer på kanal 1 som förut.
+    // MIDI: varje kanal för sig (MPE). Toner går genom FOLLOW, ARP och CHORDS som tangenterna och spelas på sin kanal;
+    // böj, tryck och slide (CC74) går till motorn per kanal (huvudkanalens böj och tryck gäller alla toner). Modhjulet
+    // följer SLIDE UP (alla toner) när glidet har ett mål, annars går det till motorn som förut.
     void midi(uint8_t s, uint8_t d1, uint8_t d2) {
         const int ch = s & 15, ty = s & 0xF0;
-        // CHORDS: zonens tangenter spelar ackord, på alla kanaler och även när värdprogrammet skickar MPE
-        if (ty == 0x90 && d2 > 0 && ackordTangent(d1)) { ackordPa(d1, d2); return; }
-        if ((ty == 0x80 || (ty == 0x90 && d2 == 0)) && d1 >= chZone_ && d1 < chZone_ + kZon && chKey_[d1 - chZone_].held) { ackordAv(d1); return; }
-#if BRIS_MPE
-        // BRIS MPE tolkar MPE själv, per ton (brismpe.h)
-        if (ty == 0xB0 && d1 == 1) {   // modhjulet: följer SLIDE UP (alla toner), annars till motorn som förut
+        if (ty == 0x90 && d2 > 0) { noteOnCh(ch, d1 & 127, d2); return; }
+        if (ty == 0x80 || ty == 0x90) { noteOffCh(ch, d1 & 127); return; }
+        if (ty == 0xB0 && d1 == 1) {
             wheel_ = d2 / 127.0; wheelStill_ = 0;
             if (glidMode() > 0) return;
         }
-        if (ty == 0x90 && d2 > 0) { ++meters_.noteCount; heldOn(d1); }
-        else if (ty == 0x80 || ty == 0x90) heldOff(d1);
-        else if (ty == 0xB0 && (d1 == 120 || d1 == 123)) for (int n = 0; n < 128; ++n) if (midiHeld_[n]) { midiHeld_[n] = 1; heldOff(n); }
-        (void)ch;
-        syn().midi(s, d1, d2);
-        return;
-#endif
-        if (ty == 0xB0 && d1 == 1) {   // modhjulet: glider som fingret mot målet i SLIDE UP, annars till motorn som förut
-            wheel_ = d2 / 127.0; wheelStill_ = 0;
-            if (glidMode_ > 0) return;
-        }
-        if (ty == 0x90 && d2 > 0) {
-            ++chNotes_[ch]; lastCh_ = ch;
-            if (ch != 0) { mpe_ = true; applyBend(ch); }   // MPE skickar tonens böj före tonen: använd den
-            if (!mpe_) { noteOn(d1, d2); return; }          // vanlig klaviatur: som tangenterna (FOLLOW, ARP)
-            ++meters_.noteCount; heldOn(d1);
-        } else if (ty == 0x80 || ty == 0x90) {
-            if (chNotes_[ch] > 0 && --chNotes_[ch] == 0) { slide_[ch] = 0; press_[ch] = 0; }
-            updExpr();
-            if (keyOut_[d1 & 127] >= 0) { noteOff(d1); return; }
-            heldOff(d1);
-        } else if (ty == 0xB0 && d1 == 74) {          // MPE slide (eller ljushet på vanliga klaviaturer)
-            slide_[ch] = d2 / 127.0; updExpr(); return;
-        } else if (ty == 0xB0 && (d1 == 101 || d1 == 100)) {
-            (d1 == 101 ? rpnMsb_ : rpnLsb_)[ch] = d2; return;
-        } else if (ty == 0xB0 && d1 == 6 && rpnMsb_[ch] == 0 && rpnLsb_[ch] == 0) {
-            bendRange_[ch] = std::max(1, (int)d2);
-            if (ch != 0) mpe_ = true;
-            return;
-        } else if (ty == 0xD0 && mpe_ && ch != 0) {   // tryck per ton (MPE); på kanal 1 som vanlig aftertouch
-            press_[ch] = d1 / 127.0; updExpr(); return;
-        } else if (ty == 0xE0 && mpe_ && ch != 0) {
-            bend_[ch] = ((((int)d2 << 7) | d1) - 8192) / 8192.0;
-            if (ch == lastCh_) applyBend(ch);
-            return;
-        } else if (ty == 0xB0 && (d1 == 120 || d1 == 123)) {
-            allNotesOff();
-        }
+        if (ty == 0xB0 && (d1 == 120 || d1 == 123)) allNotesOff();
         syn().midi(s, d1, d2);
     }
 
@@ -428,7 +367,6 @@ public:
         else if (cp.kornIdx[i] >= 0) korn_.setParam(cp.kornIdx[i], v);
         else applyExtra();
         if (arpVar != arpOn()) arpToggled();
-        if (glidMode_ > 0 && glidApplied_ > 0.0) applyGlid();   // parametern som glider får glidet ovanpå
     }
 
     // ---------------------------------------------------------------- glid på tangenterna
@@ -437,23 +375,11 @@ public:
     // mode: 0 av, 1 FILTER, 2 VIBRATO, 3 TREMOLO, 4 PWM, 5 WAH
     void setGlid(int mode, double amount) {
         mode = std::max(0, std::min(kNumGlid, mode));
-#if BRIS_MPE
-        // BRIS MPE: läget är motorns slide-mål (parametern slm), mängden kommer per ton (uiSlide / MPE)
+        // läget är motorns slide-mål (parametern slm), mängden kommer per finger (uiSlide, padSlide) eller per MIDI-kanal
         (void)amount;
         if (iSlm_ >= 0 && (int)val_[iSlm_] != mode) { setParam(iSlm_, mode); syn().modWheel(mode > 0 ? 0.0 : wheel_); }
-        return;
-#endif
-        if (mode != glidMode_) {
-            glidRestore(); glidMode_ = mode; glidApplied_ = 0.0; glidSm_ = 0.0;
-            syn().modWheel(mode > 0 ? 0.0 : wheel_);   // hjulet går till målet i SLIDE UP, eller till motorn (OFF)
-        }
-        glidTarget_ = mode > 0 ? std::min(1.0, std::max(0.0, amount)) : 0.0;
     }
-#if BRIS_MPE
     int glidMode() const { return iSlm_ >= 0 ? (int)val_[iSlm_] : 0; }
-#else
-    int glidMode() const { return glidMode_; }
-#endif
 
     // Räknar ut alla parametrars värden efter att fabriksljud `index` valts, utgående från `current`
     // (samma regler som Max-pluggen: allt som ljudet inte nämner får standardvärdet, utom volym/böjomfång).
@@ -520,17 +446,7 @@ public:
         int done = 0;
         while (done < n) {
             int chunk = strumKor(n - done);   // CHORDS: strummade toner som väntar
-            // glidet utjämnas och läggs på i bitar om 32 sampel (ingen hackig filtersvepning)
-            const double tgt = glidMode_ > 0 ? std::max(std::max(glidTarget_, midiSlide_), wheel_) : 0.0;
-            const bool glid = glidMode_ > 0 && (glidSm_ > 1e-5 || tgt > 0.0);
-            if (glid) {
-                chunk = std::min(chunk, 32);
-                glidSm_ += (tgt - glidSm_) * (1.0 - std::exp(-chunk / (sr_ * 0.025)));
-                if (tgt <= 0.0 && glidSm_ < 1e-4) glidSm_ = 0.0;
-                applyGlid();
-            }
-#if BRIS_MPE
-            // modhjulet som slide för alla toner, utjämnat på samma sätt (ingen hackig kurva)
+            // modhjulet som slide för alla toner, utjämnat (ingen hackig kurva), när glidet har ett mål
             {
                 const double wt = glidMode() > 0 ? wheel_ : 0.0;
                 if (wheelSm_ != wt || wheelDirty_) {
@@ -541,7 +457,6 @@ public:
                     wheelDirty_ = false;
                 }
             }
-#endif
             if (playing_) {
                 const double stepLen = sr_ * 60.0 / bpm_ / pattern_.rate;
                 if (seqPos_ <= 0.0) { advanceStep(); seqPos_ += stepLen; }
@@ -594,11 +509,7 @@ public:
         else { meters_.env = (float)synth_.envelope(); meters_.lfo = (float)synth_.lfo(); meters_.voiceMask = synth_.voiceMask(); }
         meters_.wpos = (float)sp_.extra();
         meters_.step = playing_ ? seqStep_ : -1;
-#if BRIS_MPE
         { double sl = 0; medMpe([&](auto& m) { sl = m.slideNow(); }); meters_.glid = (float)sl; }
-#else
-        meters_.glid = (float)glidSm_;
-#endif
         meters_.followRoot = fRoot_; meters_.followMask = fMask_; meters_.arpNote = arpNote_;
         meters_.bandPos = (float)band_.position(); meters_.bandFart = (float)band_.fart(); meters_.bandInsp = (float)band_.inspelat();
         meters_.bandSek = (float)band_.sekunder(); meters_.bandVuL = band_.vuL(); meters_.bandVuR = band_.vuR();
@@ -610,16 +521,68 @@ public:
     Synth& synth() { return synth_; }
 
 private:
-    // ---------------------------------------------------------------- röster (tangenter, pads, arp delar på dem)
-    void voiceOn(int o, int v) {
-        if (o < 0 || o > 127) return;
-        if (voiceRef_[o]++ > 0) synthOff(o);   // samma ton igen: starta om
-        synthOn(o, v);
+    // ---------------------------------------------------------------- röster och kanaler
+    // motorn som spelar, om den har uttryck per ton (alla utom trummaskinen RYTM): f får den
+    template <class F> bool medMpe(F&& f) {
+        switch (mot_) {
+            case 1: f(og_); return true;
+            case 2: f(sj_); return true;
+            case 3: f(sv_); return true;
+            case 4: f(on_); return true;
+            case 5: f(kr_); return true;
+            case 6: return false;
+            case 7: f(sp_); return true;
+            default: f(synth_); return true;
+        }
     }
-    void voiceOff(int o) {
-        if (o < 0 || o > 127 || voiceRef_[o] <= 0) return;
-        if (--voiceRef_[o] == 0) synthOff(o);
+    static constexpr int kApp0 = Synth::kAppKanal, kAppN = Synth::kChannels - Synth::kAppKanal;   // appens kanaler 16..31
+    // en ledig appkanal (den som använts minst och längst sedan), med böj, slide och tryck nollställda
+    int nyKanal() {
+        int bast = -1;
+        for (int k = 0; k < kAppN; ++k) {
+            const int c = kApp0 + (kanalNasta_ + k) % kAppN;
+            if (bast < 0 || kanalAnv_[c - kApp0] < kanalAnv_[bast - kApp0]) bast = c;
+            if (kanalAnv_[c - kApp0] == 0) break;
+        }
+        ++kanalAnv_[bast - kApp0]; kanalNasta_ = (bast - kApp0 + 1) % kAppN;
+        medMpe([&](auto& m) { m.channelBend(bast, 0); m.channelSlide(bast, 0); m.channelPressure(bast, 0); });
+        return bast;
     }
+    void slappKanal(int c) { if (c >= kApp0 && c < kApp0 + kAppN && kanalAnv_[c - kApp0] > 0) --kanalAnv_[c - kApp0]; }
+    // en röst på kanal c (räknas per kanal och ton: samma ton igen på samma kanal startar om tonen)
+    void voiceOn(int o, int v, int c) {
+        if (o < 0 || o > 127 || c < 0 || c >= Synth::kChannels) return;
+        if (ref_[c][o]++ > 0) synthOff(o, c);
+        synthOn(o, v, c);
+    }
+    void voiceOff(int o, int c) {
+        if (o < 0 || o > 127 || c < 0 || c >= Synth::kChannels || ref_[c][o] <= 0) return;
+        if (--ref_[c][o] == 0) synthOff(o, c);
+    }
+    void synthOn(int o, int v, int c) { if (!medMpe([&](auto& m) { m.noteOnCh(c, o, v); })) syn().noteOn(o, v); }
+    void synthOff(int o, int c) { if (!medMpe([&](auto& m) { m.noteOffCh(c, o); })) syn().noteOff(o); }
+    // en tangent som spelar själv (inte via arpen): skärmen får en ny appkanal, MIDI spelar på sin kanal
+    struct Tangent { int ut = -1, vel = 100, kanal = -1; bool direkt = false; };
+    Tangent& tangent(int ch, int n) { return ch < 0 ? skarm_[n] : midiT_[ch][n]; }
+    void spelaTangent(Tangent& t, int ch) { t.kanal = ch < 0 ? nyKanal() : ch; voiceOn(t.ut, t.vel, t.kanal); }
+    void slappTangent(Tangent& t, int ch) {
+        if (t.kanal < 0) return;
+        voiceOff(t.ut, t.kanal);
+        if (ch < 0) slappKanal(t.kanal);
+        t.kanal = -1;
+    }
+    template <class F> void allaTangenter(F&& f) {
+        for (int n = 0; n < 128; ++n) if (skarm_[n].ut >= 0) f(skarm_[n], kSkarm);
+        for (int c = 0; c < 16; ++c) for (int n = 0; n < 128; ++n) if (midiT_[c][n].ut >= 0) f(midiT_[c][n], c);
+    }
+    // tangent n lyser så länge något håller den (skärmen, en MIDI-kanal eller ett ackord)
+    bool hallsTangent(int n) const {
+        if (skarm_[n].ut >= 0) return true;
+        for (int c = 0; c < 16; ++c) if (midiT_[c][n].ut >= 0) return true;
+        const int k = n - chZone_;
+        return k >= 0 && k < kZon && chKey_[k].held;
+    }
+    void slackOmFri(int n) { if (!hallsTangent(n)) meters_.keys[n >> 5] &= ~(1u << (n & 31)); }
 
     // ---------------------------------------------------------------- CHORDS (BLONDA CHORDS / CHR.1)
     // Tangenterna i zonen (24 tangenter från chzone) spelar ackord i zonens oktav, alltid samma oktav för samma tangent,
@@ -640,7 +603,9 @@ public:
     // tonerna som tangent n spelar just nu (för tester och gränssnittet), antal
     int ackordToner(int n, int* nt) const { const int k = n - chZone_; if (k < 0 || k >= kZon) return 0; for (int i = 0; i < chKey_[k].c; ++i) nt[i] = chKey_[k].nt[i]; return chKey_[k].c; }
 private:
-    struct AckTangent { bool held = false; int c = 0, nt[kAckTon]{}; bool fired[kAckTon]{}; int vel = 100; bool arp = false; };
+    // kalla = varifrån ackordet spelas (kSkarm eller MIDI-kanalen), kanal = kanalen alla dess toner spelar på (skärmen: en
+    // egen appkanal, så att fingret rör hela ackordet; MIDI: tangentens kanal, så att MPE-tangentens uttryck följer med)
+    struct AckTangent { bool held = false; int c = 0, nt[kAckTon]{}; bool fired[kAckTon]{}; int vel = 100; bool arp = false; int kalla = kSkarm, kanal = -1; };
     struct Strum { int k, i, left; };
     static int skalaTon(int note, int scale) {
         if (scale <= 0) return note;
@@ -650,7 +615,7 @@ private:
         for (int d = 0; d <= 2; ++d) { if (note - d >= 0 && i(note - d)) return note - d; if (note + d <= 127 && i(note + d)) return note + d; }
         return note;
     }
-    void ackordPa(int n, int vel) {
+    void ackordPa(int n, int vel, int kalla) {
         const int k = n - chZone_;
         ackordAv(n);
         int nt[kAckTon], c = 0;
@@ -674,16 +639,17 @@ private:
         if (ner) std::reverse(ord, ord + c);
         if (chDir_ == 3) for (int i = c - 1; i > 0; --i) { chRng_ ^= chRng_ << 13; chRng_ ^= chRng_ >> 17; chRng_ ^= chRng_ << 5; std::swap(ord[i], ord[chRng_ % (uint32_t)(i + 1)]); }
         AckTangent& t = chKey_[k];
-        t.held = true; t.c = 0; t.vel = std::max(1, std::min(127, vel)); t.arp = arpOn();
+        t.held = true; t.c = 0; t.vel = std::max(1, std::min(127, vel)); t.arp = arpOn(); t.kalla = kalla;
+        t.kanal = t.arp ? -1 : (kalla < 0 ? nyKanal() : kalla);
         const int strum = (int)std::lround(chStrum_ * 0.001 * sr_);
         int rang = 0;
         for (int r = 0; r < c; ++r) {
             const int x = nt[ord[r]] + 12 * chOct_;
             if (x < 0 || x > 127) continue;
             const int i = t.c++; t.nt[i] = x; t.fired[i] = false;
-            if (t.arp) { padNote(x, t.vel); t.fired[i] = true; continue; }
+            if (t.arp) { padLagg(5, x, t.vel); t.fired[i] = true; continue; }
             const int d = rang++ * strum;
-            if (d <= 0) { voiceOn(x, t.vel); t.fired[i] = true; }
+            if (d <= 0) { voiceOn(x, t.vel, t.kanal); t.fired[i] = true; }
             else if (nStrum_ < kStrumMax) strum_[nStrum_++] = {k, i, d};
         }
         if (c > 1 && !t.arp) skala(t.nt, t.c);   // FOLLOW: melodin följer ackordet (med ARP gör padens ackord det)
@@ -696,10 +662,13 @@ private:
         AckTangent& t = chKey_[k];
         if (!t.held) return;
         for (int j = 0; j < nStrum_;) { if (strum_[j].k == k) strum_[j] = strum_[--nStrum_]; else ++j; }
-        if (t.arp) { bool annan = false; for (int j = 0; j < kZon; ++j) if (j != k && chKey_[j].held && chKey_[j].arp) annan = true; if (!annan) padClear(); }
-        else for (int i = 0; i < t.c; ++i) if (t.fired[i]) voiceOff(t.nt[i]);
+        if (t.arp) { bool annan = false; for (int j = 0; j < kZon; ++j) if (j != k && chKey_[j].held && chKey_[j].arp) annan = true; if (!annan) padOff(5); }
+        else {
+            for (int i = 0; i < t.c; ++i) if (t.fired[i]) voiceOff(t.nt[i], t.kanal);
+            if (t.kalla < 0 && t.kanal >= 0) slappKanal(t.kanal);
+        }
         t = AckTangent();
-        if (keyOut_[n] < 0 && midiHeld_[n] == 0) meters_.keys[n >> 5] &= ~(1u << (n & 31));
+        slackOmFri(n);
     }
     void ackordAllaAv() { for (int k = 0; k < kZon; ++k) if (chKey_[k].held) ackordAv(chZone_ + k); nStrum_ = 0; }
     // strummade toner som väntar: räknas ner, och slås an när det är dags (i bitar om högst 32 sampel)
@@ -710,7 +679,7 @@ private:
             Strum& st = strum_[j];
             if ((st.left -= chunk) <= 0) {
                 AckTangent& t = chKey_[st.k];
-                if (t.held && st.i < t.c && !t.fired[st.i]) { voiceOn(t.nt[st.i], t.vel); t.fired[st.i] = true; }
+                if (t.held && st.i < t.c && !t.fired[st.i]) { voiceOn(t.nt[st.i], t.vel, t.kanal); t.fired[st.i] = true; }
                 strum_[j] = strum_[--nStrum_];
             } else ++j;
         }
@@ -723,25 +692,32 @@ private:
     // Arpens toner: padens ackord om en pad hålls, annars tangenterna som inte spelar direkt. Stigande ordning.
     int arpSource(int* nt, int* vel) const {
         int c = 0;
-        if (nPad_ > 0) { for (int n = 0; n < 128; ++n) if (pad_[n]) { nt[c] = n; vel[c++] = padVel_[n]; } }
+        if (nPad_ > 0) { for (int n = 0; n < 128; ++n) if (padN_[n] > 0) { nt[c] = n; vel[c++] = padVel_[n]; } }
         else {
             bool used[128]{}; int uv[128]{};
-            for (int k = 0; k < 128; ++k) if (keyOut_[k] >= 0 && !keyDirect_[k]) { used[keyOut_[k]] = true; uv[keyOut_[k]] = keyVel_[k]; }
+            const_cast<Core*>(this)->allaTangenter([&](const Tangent& t, int) { if (!t.direkt) { used[t.ut] = true; uv[t.ut] = t.vel; } });
             for (int n = 0; n < 128; ++n) if (used[n]) { nt[c] = n; vel[c++] = uv[n]; }
         }
         return c;
     }
-    void arpStop() { if (arpNote_ >= 0) { voiceOff(arpNote_); arpNote_ = -1; } }
+    // arpens kanal: padens (den senast tryckta) när pads hålls, så att padens finger rör arpen, annars en egen
+    int arpKanal() {
+        if (nPad_ > 0 && padSist_ >= 0 && pads_[padSist_].kanal >= 0) return pads_[padSist_].kanal;
+        if (arpEgen_ < 0) arpEgen_ = nyKanal();
+        return arpEgen_;
+    }
+    void arpStop() { if (arpNote_ >= 0) { voiceOff(arpNote_, arpKanal_); arpNote_ = -1; } }
+    void arpSlappEgen() { if (arpEgen_ >= 0) { slappKanal(arpEgen_); arpEgen_ = -1; } }
     // ARP slogs på/av medan något hölls: tonerna byter mellan att spelas direkt och av arpen
     void arpToggled() {
         if (arpOn()) {
-            for (int n = 0; n < 128; ++n) if (pad_[n]) voiceOff(n);
-            if (nPad_ == 0) for (int k = 0; k < 128; ++k) if (keyOut_[k] >= 0 && keyDirect_[k]) { voiceOff(keyOut_[k]); keyDirect_[k] = false; }
+            for (auto& d : pads_) for (int i = 0; i < d.c; ++i) voiceOff(d.nt[i], d.kanal);
+            if (nPad_ == 0) allaTangenter([&](Tangent& t, int ch) { if (t.direkt) { slappTangent(t, ch); t.direkt = false; } });
             arpPos_ = 0.0; arpIdx_ = -1; arpDir_ = 1;
         } else {
-            arpStop();
-            for (int n = 0; n < 128; ++n) if (pad_[n]) voiceOn(n, padVel_[n]);
-            for (int k = 0; k < 128; ++k) if (keyOut_[k] >= 0 && !keyDirect_[k]) { voiceOn(keyOut_[k], keyVel_[k]); keyDirect_[k] = true; }
+            arpStop(); arpSlappEgen();
+            for (auto& d : pads_) for (int i = 0; i < d.c; ++i) voiceOn(d.nt[i], d.vel[i], d.kanal);
+            allaTangenter([&](Tangent& t, int ch) { if (!t.direkt) { spelaTangent(t, ch); t.direkt = true; } });
         }
     }
     // Kör arpen fram till nästa händelse (steg eller släpp) och returnerar hur många sampel som får renderas nu.
@@ -749,7 +725,7 @@ private:
         static const double kDiv[6] = {1.0, 2.0, 3.0, 4.0, 6.0, 8.0};   // 1/4 1/8 1/8T 1/16 1/16T 1/32
         int nt[128], vel[128];
         const int cnt = arpSource(nt, vel);
-        if (cnt == 0) { arpStop(); arpPos_ = 0.0; arpIdx_ = -1; arpDir_ = 1; return chunk; }   // nästa ton direkt när något hålls
+        if (cnt == 0) { arpStop(); arpSlappEgen(); arpPos_ = 0.0; arpIdx_ = -1; arpDir_ = 1; return chunk; }   // nästa ton direkt när något hålls
         const double stepLen = sr_ * 60.0 / bpm_ / kDiv[std::max(0, std::min(5, (int)val_[iArpR_]))];
         if (arpNote_ >= 0 && arpOff_ <= 0.0) arpStop();
         if (arpPos_ <= 0.0) {
@@ -768,7 +744,7 @@ private:
             }
             const int note = std::min(127, nt[arpIdx_ % cnt] + 12 * (arpIdx_ / cnt));
             arpStop();
-            voiceOn(note, vel[arpIdx_ % cnt]); arpNote_ = note; ++meters_.noteCount;
+            arpKanal_ = arpKanal(); voiceOn(note, vel[arpIdx_ % cnt], arpKanal_); arpNote_ = note; ++meters_.noteCount;
             arpPos_ += stepLen;
             arpOff_ = std::max(1.0, std::min(1.0, val_[iArpG_]) * stepLen);
         }
@@ -778,10 +754,10 @@ private:
         return c;
     }
 
-    // ---------------------------------------------------------------- FOLLOW: skalan ur padens ackord
+    // ---------------------------------------------------------------- FOLLOW: skalan ur den senast tryckta padens ackord
     void deriveScale() {
         int nt[128], c = 0;
-        for (int n = 0; n < 128; ++n) if (pad_[n]) nt[c++] = n;
+        if (padSist_ >= 0) { const Pad& d = pads_[padSist_]; for (int i = 0; i < d.c; ++i) nt[c++] = d.nt[i]; std::sort(nt, nt + c); }
         skala(nt, c);
     }
     // skalan för ett ackord (tonerna i stigande ordning): FOLLOW rättar tangenterna till den
@@ -811,67 +787,6 @@ private:
             if ((fMask_ >> ((pc - d + 12) % 12)) & 1) return std::max(0, n - d);
         }
         return n;
-    }
-
-    void updExpr() {
-        double sl = 0, pr = 0;
-        for (int c = 0; c < 16; ++c) if (chNotes_[c] > 0) { sl = std::max(sl, slide_[c]); if (c != 0) pr = std::max(pr, press_[c]); }
-        midiSlide_ = sl;
-        if (mpe_ && std::fabs(pr - pressOut_) > 1e-9) { pressOut_ = pr; syn().aftertouch(pr); }
-    }
-    void clearExpr() {
-        for (int c = 0; c < 16; ++c) { chNotes_[c] = 0; slide_[c] = 0; press_[c] = 0; }
-        midiSlide_ = 0; if (pressOut_ > 0.0) { pressOut_ = 0; syn().aftertouch(0); }
-    }
-    void applyBend(int ch) {
-        const double semis = bend_[ch] * bendRange_[ch];
-        const double br = std::max(1.0, iBendr_ >= 0 ? val_[iBendr_] : 2.0);
-        syn().pitchBend(std::min(1.0, std::max(-1.0, semis / br)));
-    }
-
-    // glidet som slide för alla toner i den hemliga motorn (BRIS: tonerna spelas på kanal 0), med motorns slide-mål
-    template <class F> void medMotor(F&& f) {
-        switch (mot_) {
-            case 1: f(og_); break;
-            case 2: f(sj_); break;
-            case 3: f(sv_); break;
-            case 4: f(on_); break;
-            case 5: f(kr_); break;
-            case 7: f(sp_); break;
-            default: break;
-        }
-    }
-    void motorSlide(double v) {
-        medMotor([&](auto& m) {
-            const int j = m.findParam("slm");
-            if (j >= 0 && (int)m.getParam(j) != glidMode_) m.setParam(j, glidMode_);
-            m.channelSlide(0, v);
-        });
-    }
-    void applyGlid() {
-        const CoreParams& cp = coreParams();
-        if (mot_ > 0) {
-            motorSlide(glidSm_); glidApplied_ = glidSm_;
-            return;
-        }
-        const GlidInfo& g = kGlid[glidMode_ - 1];
-        const int i = glidIdx_[glidMode_ - 1];
-        if (i < 0) return;
-        const ParamInfo& p = cp.info[i];
-        synth_.setParam(cp.brisIdx[i], std::min(p.max, std::max(p.min, val_[i] + glidSm_ * g.depth * (p.max - p.min))));
-        if (g.rate && iRate_ >= 0) {
-            const double base = val_[iRate_], to = std::max(base, kGlidRate);
-            synth_.setParam(cp.brisIdx[iRate_], base + (to - base) * std::min(1.0, glidSm_ * 4.0));
-        }
-        glidApplied_ = glidSm_;
-    }
-    void glidRestore() {
-        if (glidMode_ <= 0) return;
-        const CoreParams& cp = coreParams();
-        if (mot_ > 0) { motorSlide(0.0); return; }
-        const int i = glidIdx_[glidMode_ - 1];
-        if (i >= 0) synth_.setParam(cp.brisIdx[i], val_[i]);
-        if (iRate_ >= 0) synth_.setParam(cp.brisIdx[iRate_], val_[iRate_]);
     }
 
     void applyExtra() {
@@ -947,16 +862,14 @@ private:
     void bytMotor(int m) {
         m = std::max(0, std::min(kNumMotorer, m));
         if (m == mot_) return;
-        glidRestore();
         Motor& gammal = syn();
         gammal.allNotesOff(); gammal.pitchBend(0); gammal.aftertouch(0); gammal.modWheel(0);
         if (forra_ >= 0 && forra_ != m) motorRef(forra_).reset();   // en tredje motor klingade fortfarande: tyst
         forra_ = mot_; forraTyst_ = 0;
         mot_ = m;
-        wheelDirty_ = true;   // BRIS MPE: den nya motorn får hjulets slide
+        wheelDirty_ = true;   // den nya motorn får hjulets slide
         nActive_ = 0;
-        for (int n = 0; n < 128; ++n) voiceRef_[n] = 0;
-        glidApplied_ = 0.0;
+        for (auto& c : ref_) for (auto& x : c) x = 0;   // tonerna som hålls spelar inte i den nya motorn
     }
 
     Synth synth_;
@@ -977,15 +890,7 @@ private:
     Bandspelare band_;              // bandspelaren i KASSETTEN (inspelning och spolning, REC LEVEL)
     Ljudeffekter sfx_;              // apparatens ljud (knappar, lucka, band)
     int iWet_ = -1, iSize_ = -1, iDecay_ = -1, iDrive_ = -1, iOut_ = -1;
-    int glidIdx_[kNumGlid]{}, iRate_ = -1, glidMode_ = 0;
-    double glidTarget_ = 0.0, glidSm_ = 0.0, glidApplied_ = 0.0;
-    // MPE / uttryck per kanal
-    int chNotes_[16]{}, rpnMsb_[16]{127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127},
-        rpnLsb_[16]{127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127},
-        bendRange_[16]{2, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48}, lastCh_ = 0, iBendr_ = -1;
-    double slide_[16]{}, press_[16]{}, bend_[16]{}, midiSlide_ = 0.0, pressOut_ = 0.0;
-    bool mpe_ = false;
-    int iSlm_ = -1;   // BRIS MPE: slide-målet
+    int iSlm_ = -1;   // slide-målet (glidets mål, GLIDE)
     int iVoices_ = -1, iWhold_ = -1;
     // CHORDS
     int iChMode_ = -1, iChBank_ = -1, iChScale_ = -1, iChStrum_ = -1, iChDir_ = -1, iChInv_ = -1, iChOct_ = -1, iCh7_ = -1, iChZone_ = -1;
@@ -1003,16 +908,19 @@ private:
     double wheel_ = 0.0, wheelSm_ = 0.0;
     bool wheelReturn_ = false, wheelDirty_ = false;
     int wheelStill_ = 0;
-#if BRIS_MPE
-    int uiCh_[128]{}, uiUsed_[16]{}, uiNext_ = 0;   // tangenterna på skärmen: kanal per ton
-#endif
     bool rvbOn_ = false, driveOn_ = false, tapeOn_ = false, kornOn_ = false;
     int iTape_ = -1, iKorn_ = -1, iRec_ = -1;
     double val_[kMaxParams]{};
     // tangenter, pads, arp, FOLLOW
-    int keyOut_[128]{}, keyVel_[128]{}, padVel_[128]{}, voiceRef_[128]{}, nPad_ = 0;
-    uint8_t midiHeld_[128]{};   // MIDI-toner som gick direkt till motorn (MPE) och hålls
-    bool keyDirect_[128]{}, pad_[128]{}, follow_ = false;
+    Tangent skarm_[128];        // skärmens tangenter
+    Tangent midiT_[16][128];    // MIDI-toner per kanal
+    struct Pad { int c = 0, nt[kPadTon]{}, vel[kPadTon]{}, kanal = -1; };
+    Pad pads_[kPads];
+    int padN_[128]{}, padVel_[128]{}, nPad_ = 0, padSist_ = -1;   // hur många pads som håller en ton, antal padtoner, senaste paden
+    int ref_[Synth::kChannels][128]{};                           // röster per kanal och ton
+    int kanalAnv_[Synth::kChannels - Synth::kAppKanal]{}, kanalNasta_ = 0;   // appkanalernas användning
+    int arpKanal_ = -1, arpEgen_ = -1;                           // kanalen arpens ton spelar på, arpens egen appkanal
+    bool follow_ = false;
     int fRoot_ = -1, fMask_ = 0;
     int iArp_ = -1, iArpM_ = -1, iArpR_ = -1, iArpO_ = -1, iArpG_ = -1, arpNote_ = -1, arpIdx_ = -1, arpDir_ = 1;
     double arpPos_ = 0.0, arpOff_ = 0.0;

@@ -145,14 +145,9 @@ int main() {
     KRAV(hi > lo * 1.3, "automation når ljudet (cutoff 0.05: %.3f, 0.95: %.3f)", lo, hi);
     // glid på tangenterna (gränssnittets meddelande) når ljudet utan att ändra parametern
     {
-#if BRIS_MPE
-        // BRIS MPE: fingrets slide på sin ton (tangenterna på skärmen)
+        // fingrets slide på sin ton (tangenterna på skärmen); båda apparna har glid per finger
         auto rmsGlid = [&](float v) { p.setParamFromUi(iCut, 0.05); p.uiGlid(1, 0.0f); p.uiNote(true, 48, 100);
             render(p, 0.2); p.uiSlide(48, v); const double r = render(p, 0.5); p.uiNote(false, 48, 0); render(p, 3); return r; };
-#else
-        auto rmsGlid = [&](float v) { p.setParamFromUi(iCut, 0.05); p.uiGlid(1, v); juce::MidiBuffer m; m.addEvent(juce::MidiMessage::noteOn(1, 48, (juce::uint8)100), 0);
-            render(p, 0.2, &m); const double r = render(p, 0.5); juce::MidiBuffer o; o.addEvent(juce::MidiMessage::allNotesOff(1), 0); p.uiGlid(1, 0.0f); render(p, 3, &o); return r; };
-#endif
         const double g0 = rmsGlid(0.0f), g1 = rmsGlid(1.0f);
         KRAV(g1 > g0 * 1.3, "glid FILTER når ljudet (%.3f -> %.3f)", g0, g1);
         KRAV(std::abs(p.paramValue(iCut) - 0.05) < 1e-6, "glidet ändrar inte cutoff-parametern (%.3f)", p.paramValue(iCut));
@@ -193,6 +188,18 @@ int main() {
         render(p, 4); const double frys = render(p, 0.5);
         KRAV(frys > 0.003, "MOOD FREEZE håller ljudet (rms %.4f)", frys);
         p.setParamFromUi(p.findParam("mofrz"), 0); p.setParamFromUi(p.findParam("mowet"), 0); p.uiFollow(false);
+        render(p, 4);
+        // två pads samtidigt på egna kanaler (samma ton i båda = två röster), och padens glid når bara den paden
+        juce::Array<juce::var> a1 { 60, 64 }, a2 { 60, 67 };
+        p.uiPad(juce::var(a1), 100, 0); p.uiPad(juce::var(a2), 100, 1); render(p, 0.1); p.readMeters(s4);
+        int roster = 0; for (int m = s4.m.voiceMask; m; m &= m - 1) ++roster;
+        KRAV(roster == 4, "två pads samtidigt: fyra röster (%d)", roster);
+        p.uiPad(juce::var(juce::Array<juce::var>()), 100, 0); render(p, 0.1); p.readMeters(s4);
+        KRAV(s4.m.voiceMask != 0, "pad 2 spelar kvar när pad 1 släpps");
+        p.uiPadSlide(1, 0.8); render(p, 0.3); p.readMeters(s4);
+        KRAV(s4.m.glid > 0.5, "padens glid når motorn (%.2f)", s4.m.glid);
+        p.uiPad(juce::var(juce::Array<juce::var>()), 100, 1); render(p, 4); p.readMeters(s4);
+        KRAV(s4.m.voiceMask == 0, "båda padsen tystnar (%d)", s4.m.voiceMask);
     }
 
     // bandet (KASSETTEN): parametrarna finns i pluggen, ljudet går igenom med brus efter tonen, av = tyst igen

@@ -21,6 +21,19 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.29.0
+
+- MPE i allt: båda apparna (BRIS och BRIS MPE) spelar på samma MPE-motor. Varje finger har sitt eget glid, också i
+  vanliga BRIS: dra fingret upp på en tangent så glider bara den tonen (glidets mål väljs som förut ovanför tangenterna).
+- PADS och CHORDS spelar på egna kanaler, skilt från tangenterna: samma ton på en pad och på pianot är två röster,
+  och glid eller MPE på det ena rör inte det andra. Flera pads och ackordrutor kan hållas samtidigt.
+- Dra fingret upp på en pad eller ackordruta så glider just det ackordet. Dra fingret åt sidan till en annan pad eller
+  ruta så spelar den i stället.
+- MPE-styrning: ett ackord som spelas från en MPE-tangent (CHORDS, FOLLOW) följer den tangentens slide, tryck och
+  böjning. FOLLOW gäller också toner från MIDI och MPE.
+- ARP spelar på padens kanal, så padens glid hörs i arpen.
+- Gamla projekt: glidet sparat i ett projekt förs över till det nya glidet per finger.
+
 ## 1.28.3
 
 - CHORDS: FOLLOW (samma som i PADS) gör att resten av pianot följer ackordet som spelas, och i NOTE den valda skalan

@@ -7,6 +7,8 @@
 // varje ton har sin egen böj (MPE:s omfång, 48 halvtoner om inget annat skickas med RPN 0), sitt eget tryck och
 // sin egen slide (CC74). En vanlig klaviatur på kanal 1 spelar som förut (CC74 där blir slide för alla toner).
 // Utan MIDI: noteOnCh/channelBend/channelSlide/channelPressure (t.ex. en app där varje finger får en egen kanal).
+// Kanal 0-15 är MIDI-kanalerna, kanal 16-31 finns bara för appar (kAppKanal): fingrar på en skärm, pads och ackord
+// kan få egna kanaler där utan att krocka med MPE som kommer via MIDI samtidigt.
 #pragma once
 #include <algorithm>
 #include <cstdio>
@@ -25,7 +27,8 @@ protected:
 
 public:
     using Base::kVoices;
-    static constexpr int kChannels = 16;
+    static constexpr int kChannels = 32;    // 0-15 MIDI, 16-31 bara för appen (se ovan)
+    static constexpr int kAppKanal = 16;    // första kanalen som aldrig kommer från MIDI
 
     MpeMotor() {
         char nm[8];
@@ -75,7 +78,7 @@ public:
 
     // ---------------------------------------------------------------- MIDI med MPE
     void midi(uint8_t s, uint8_t d1, uint8_t d2) override {
-        const int ty = s & 0xF0, ch = s & 0x0F;
+        const int ty = s & 0xF0, ch = s & 0x0F;   // MIDI når bara kanal 0-15
         if (ty == 0x90 && d2 > 0) { noteOnCh(ch, d1, d2); return; }
         if (ty == 0x80 || ty == 0x90) { noteOffCh(ch, d1); return; }
         if (ty == 0xE0 && ch != 0) { channelBend(ch, ((((int)d2 << 7) | d1) - 8192) / 8192.0 * range_[ch]); return; }
@@ -86,7 +89,7 @@ public:
             if (d1 == 100) { rpnLsb_[ch] = d2; return; }
             if (d1 == 6 && rpnMsb_[ch] == 0 && rpnLsb_[ch] == 0) {   // böjomfång (RPN 0)
                 if (ch == 0) { this->setParam(T::kBendr, d2); }     // huvudkanalen: motorns böjomfång
-                else for (int c = 1; c < kChannels; ++c) range_[c] = std::max(1, (int)d2);   // tonkanalerna
+                else for (int c = 1; c < kAppKanal; ++c) range_[c] = std::max(1, (int)d2);   // tonkanalerna
                 return;
             }
             if (d1 == 120 || d1 == 123) { Base::midi(s, d1, d2); clearExpr(); return; }

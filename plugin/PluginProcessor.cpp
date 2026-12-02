@@ -177,21 +177,13 @@ void BrisProcessor::uiSfx(int id, float styrka, float fart) {
 }
 
 void BrisProcessor::uiGlid(int mode, float amount) {
-#if BRIS_MPE
-    (void)amount;   // mängden kommer per ton (uiSlide); läget är parametern slm (sparas och kan automatiseras)
+    (void)amount;   // mängden kommer per finger (uiSlide/uiPadSlide); läget är parametern slm (sparas och kan automatiseras)
     if (const int i = findParam("slm"); i >= 0) setParamFromUi(i, mode);
-#else
-    glidMode.store(mode); glidAmount.store(amount);
-#endif
 }
 
 int BrisProcessor::getGlidMode() const {
-#if BRIS_MPE
     const int i = findParam("slm");
     return i >= 0 ? (int)std::lround(paramValue(i)) : 0;
-#else
-    return glidMode.load();
-#endif
 }
 
 juce::File BrisProcessor::userPresetFile() {
@@ -234,16 +226,23 @@ juce::var BrisProcessor::getEgnaAckord() const {
     return ut;
 }
 
-void BrisProcessor::uiPad(const juce::var& notes, int vel) {
-    // 4 = släpp padens ackord, 3 = en ton i det nya ackordet (allt läses i samma block i ljudtråden)
+void BrisProcessor::uiPad(const juce::var& notes, int vel, int pad) {
+    // pad (0-3 skärmens pads, 4 = den gamla enda paden): 4 = släpp padens ackord, 3 = en ton i det nya ackordet
+    // (padens nummer i f; allt läses i samma block i ljudtråden)
     const auto* arr = notes.getArray();
-    const int n = arr != nullptr ? std::min(16, arr->size()) : 0;
+    const int n = arr != nullptr ? std::min(8, arr->size()) : 0;
+    const float p = (float)juce::jlimit(0, 4, pad);
     const auto w = noteFifo.write(1 + n);
     auto put = [&](int k, NoteEv e) { noteBuf[(size_t)(k < w.blockSize1 ? w.startIndex1 + k : w.startIndex2 + k - w.blockSize1)] = e; };
     if (w.blockSize1 + w.blockSize2 < 1 + n) return;   // kön full: hoppa över (nästa tryckning kommer fram)
-    put(0, { (uint8_t)4, 0, 0 });
+    put(0, { (uint8_t)4, 0, 0, p });
     for (int k = 0; k < n; ++k)
-        put(1 + k, { (uint8_t)3, (uint8_t)juce::jlimit(0, 127, (int)(*arr)[k]), (uint8_t)juce::jlimit(1, 127, vel) });
+        put(1 + k, { (uint8_t)3, (uint8_t)juce::jlimit(0, 127, (int)(*arr)[k]), (uint8_t)juce::jlimit(1, 127, vel), p });
+}
+
+void BrisProcessor::uiPadSlide(int pad, float v) {
+    const auto w = noteFifo.write(1);
+    if (w.blockSize1 > 0) noteBuf[(size_t)w.startIndex1] = { (uint8_t)7, (uint8_t)juce::jlimit(0, 4, pad), (uint8_t)juce::roundToInt(juce::jlimit(0.0f, 1.0f, v) * 255.0f) };
 }
 
 void BrisProcessor::setPattern(const juce::var& pv) {
@@ -295,9 +294,6 @@ void BrisProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
     seqPlaying.store(core.playing());
     if (panic.exchange(false)) core.allNotesOff();
     core.setFollow(follow.load());
-#if !BRIS_MPE
-    core.setGlid(glidMode.load(), glidAmount.load());   // BRIS MPE: slide-målet är en parameter, mängden per ton
-#endif
     // toner från gränssnittet
     {
         const auto r = noteFifo.read(noteFifo.getNumReady());
@@ -307,8 +303,9 @@ void BrisProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
                 if (e.on == 2) core.uiSlide(e.note, e.vel / 255.0);   // slide (0..255)
                 else if (e.on == 5) core.bandKommando(e.note, e.vel == 0);   // bandspelarens knappar (vel 1 = tyst)
                 else if (e.on == 6) core.sfx(e.note, e.vel / 255.0, e.f > 0.0f ? e.f : 1.0);   // apparatens ljud
-                else if (e.on == 3) core.padNote(e.note, e.vel);
-                else if (e.on == 4) core.padClear();
+                else if (e.on == 3) core.padLagg((int)e.f, e.note, e.vel);
+                else if (e.on == 4) core.padOff((int)e.f);
+                else if (e.on == 7) core.padSlide(e.note, e.vel / 255.0);   // padens glid (0..255)
                 else if (e.on) core.noteOn(e.note, e.vel);
                 else core.noteOff(e.note);
             }
@@ -360,7 +357,6 @@ void BrisProcessor::getStateInformation(juce::MemoryBlock& destData) {
     xml->setAttribute("preset", preset.load());
     xml->setAttribute("tempo", uiTempo.load());
     xml->setAttribute("ui", uiState);
-    xml->setAttribute("glid", glidMode.load());
     xml->setAttribute("follow", follow.load() ? 1 : 0);
     xml->setAttribute("pattern", juce::JSON::toString(patternVar, true));
     xml->setAttribute("ackord", juce::JSON::toString(getEgnaAckord(), true));   // CHORDS: egna ackord
@@ -373,13 +369,16 @@ void BrisProcessor::setStateInformation(const void* data, int sizeInBytes) {
     preset.store(juce::jlimit(0, blonda::app::kNumAllPresets - 1, xml->getIntAttribute("preset", 65)));
     uiTempo.store(xml->getDoubleAttribute("tempo", 120.0));
     uiState = xml->getStringAttribute("ui");
-    glidMode.store(juce::jlimit(0, blonda::app::kNumGlid, xml->getIntAttribute("glid", 1)));
     follow.store(xml->getIntAttribute("follow", 0) != 0);   // BRIS MPE: parametern slm
     const auto pat = juce::JSON::parse(xml->getStringAttribute("pattern"));
     if (pat.isObject()) setPattern(pat);
     const auto ack = juce::JSON::parse(xml->getStringAttribute("ackord"));
     if (ack.isArray()) setEgnaAckord(ack);
+    // ett projekt från BRIS före 1.29 sparade glidets läge utanför parametrarna: det blir parametern slm
+    const bool harSlm = xml->getChildByAttribute("id", "slm") != nullptr;
     apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    if (!harSlm && xml->hasAttribute("glid"))
+        if (const int i = findParam("slm"); i >= 0) setParamFromUi(i, juce::jlimit(0, blonda::app::kNumGlid, xml->getIntAttribute("glid", 1)));
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new BrisProcessor(); }

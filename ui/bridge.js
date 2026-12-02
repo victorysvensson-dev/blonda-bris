@@ -118,7 +118,9 @@ const Bridge = (() => {
       case "play": post({ t: "play", on: m.on }); break;
       case "tempo": st.tempo = m.bpm; post({ t: "tempo", bpm: m.bpm }); save(); break;
       case "glid": post({ t: "glid", m: m.m, v: m.v }); break;
-      case "pad": post({ t: "pad", n: m.n || [], v: m.v || 100 }); break;
+      case "pad": post({ t: "pad", p: m.p == null ? 4 : m.p | 0, n: m.n || [], v: m.v || 100 }); break;
+      case "padslide": post({ t: "padslide", p: m.p | 0, v: +m.v || 0 }); break;
+      case "slide": post({ t: "slide", n: m.n | 0, v: +m.v || 0 }); break;   // fingrets glid på sin ton
       case "follow": st.follow = !!m.on; post({ t: "follow", on: !!m.on }); save(); break;
       case "ackord": st.ackord = m.lista || []; post({ t: "ackord", lista: st.ackord }); save(); break;   // CHORDS: egna ackord
       case "ackrec": post({ t: "ackrec", on: !!m.on }); break;

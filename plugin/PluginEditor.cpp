@@ -108,7 +108,7 @@ void BrisEditor::sendState() {
     o->setProperty("preset", proc.currentPreset());
     o->setProperty("glid", proc.getGlidMode());
     o->setProperty("follow", proc.getFollow());
-    o->setProperty("mpe", (bool)BRIS_MPE);   // BRIS MPE: varje finger får egen slide
+    o->setProperty("mpe", (bool)BRIS_MPE);   // appen BRIS MPE (namnet); glidet är per finger i båda
     o->setProperty("user", proc.loadUserPresets());
     o->setProperty("pattern", proc.getPattern());
     o->setProperty("ackord", proc.getEgnaAckord());
@@ -157,7 +157,9 @@ void BrisEditor::onMessage(const juce::var& m) {
     } else if (t == "slide") {
         proc.uiSlide((int)m.getProperty("n", 60), (float)(double)m.getProperty("v", 0.0));
     } else if (t == "pad") {
-        proc.uiPad(m.getProperty("n", {}), (int)m.getProperty("v", 100));
+        proc.uiPad(m.getProperty("n", {}), (int)m.getProperty("v", 100), (int)m.getProperty("p", 4));
+    } else if (t == "padslide") {
+        proc.uiPadSlide((int)m.getProperty("p", 0), (float)(double)m.getProperty("v", 0.0));
     } else if (t == "ackord") {
         proc.setEgnaAckord(m.getProperty("lista", {}));
     } else if (t == "ackrec") {

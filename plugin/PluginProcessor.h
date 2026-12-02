@@ -58,7 +58,8 @@ public:
     juce::var loadUserPresets() const;
     void saveUserPresets(const juce::var& list) const;
     void uiSlide(int note, float v);       // BRIS MPE: ett fingers slide på sin ton (gränssnittet -> ljudtråden)
-    void uiPad(const juce::var& notes, int vel);   // ackordpad: tonerna (tom = släpp)
+    void uiPad(const juce::var& notes, int vel, int pad = 4);   // ackordpad nr pad (0-3, 4 = den gamla enda): tonerna (tom = släpp)
+    void uiPadSlide(int pad, float v);                       // padens glid (fingret upp/ner på paden)
     void uiFollow(bool on) { follow.store(on); }    // FOLLOW: tangenterna följer padens skala
     // CHORDS: egna ackord (OWN), 24 tangenter med högst sex toner, och REC (zonen spelar vanliga toner under inspelning)
     void setEgnaAckord(const juce::var& lista);   // [[toner], ...] (24)
@@ -96,8 +97,6 @@ private:
     std::array<NoteEv, 256> noteBuf {};
     std::atomic<bool> panic { false };
     std::atomic<bool> follow { false };          // sparas i projektet
-    std::atomic<int> glidMode { 1 };            // 1 = FILTER (som gränssnittets standard); sparas i projektet          // glid på tangenterna (gränssnittet -> ljudtråden)
-    std::atomic<float> glidAmount { 0.0f };
 
     // apparatens ljud (knappar, lucka, band), avkodade ur BinaryData i konstruktorn; kärnan får pekare
     std::vector<float> sfxData[blonda::app::Ljudeffekter::kAntal];

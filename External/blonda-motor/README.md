@@ -158,6 +158,9 @@ CI kör allt på Linux, macOS och Windows vid varje push.
 
 ## Version
 
+0.16.1 – MPE: 32 kanaler (16-31 bara för appar, t.ex. fingrar, pads och ackord på en skärm, så de aldrig krockar med
+MPE via MIDI), och samma ton på olika kanaler får var sin röst. Utan kanaler (BRIS) och via MIDI låter allt som förut.
+
 0.16.0 – ny effekt: KORN, granulär i Efx FRAGMENTS anda (upp till 24 korn, ~11 s minne, återkoppling, freeze). Standardvärdena
 låter som Grainsmear. Inget annat ljud ändrat.
 

@@ -50,6 +50,10 @@ EXPORT(bris_ack_buf) int* bris_ack_buf() { return ackBuf; }
 EXPORT(bris_set_ackord) void bris_set_ackord(int k, int n) { core->setEgetAckord(k, ackBuf, n); }
 EXPORT(bris_ackord_rec) void bris_ackord_rec(int on) { core->setAckordRec(on != 0); }
 EXPORT(bris_pad_clear) void bris_pad_clear() { core->padClear(); }
+EXPORT(bris_pad_lagg) void bris_pad_lagg(int p, int n, int v) { core->padLagg(p, n, v); }   // pad p (0-3 skärmen, 4 = den gamla)
+EXPORT(bris_pad_off) void bris_pad_off(int p) { core->padOff(p); }
+EXPORT(bris_pad_slide) void bris_pad_slide(int p, double v) { core->padSlide(p, v); }
+EXPORT(bris_ui_slide) void bris_ui_slide(int n, double v) { core->uiSlide(n, v); }   // fingrets glid på sin ton
 EXPORT(bris_set_follow) void bris_set_follow(int on) { core->setFollow(on != 0); }
 EXPORT(bris_midi) void bris_midi(int s, int d1, int d2) { core->midi((uint8_t)s, (uint8_t)d1, (uint8_t)d2); }
 EXPORT(bris_all_off) void bris_all_off() { core->allNotesOff(); }

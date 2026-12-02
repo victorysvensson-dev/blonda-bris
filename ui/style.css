@@ -125,7 +125,7 @@ main { position: relative; }
 #pads .pbar .opt { font-size: 10.5px; letter-spacing: .26em; }
 #pads .pbar .stang { width: 30px; height: 30px; display: grid; place-items: center; opacity: .55; margin-left: 4px; }
 #pads .pbar .stang .ic { width: 15px; height: 15px; }
-#pads .pgrid { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; width: min(92cqw, calc((100cqh - 76px) * 4 + 42px), 920px); }
+#pads .pgrid { touch-action: none; flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; width: min(92cqw, calc((100cqh - 76px) * 4 + 42px), 920px); }
 @container (max-aspect-ratio: 8/5) { #pads .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(92cqw, calc(100cqh - 76px), 560px); } }
 .pad { aspect-ratio: 1; min-width: 0; border-radius: 22px; background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .75); box-shadow: 0 12px 40px rgba(60, 40, 30, .07);
   display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; padding: 12px 14px 11px; text-align: left; touch-action: none; transition: background .14s, color .14s, transform .1s; }
@@ -154,9 +154,9 @@ main { position: relative; }
 #chords .cst .val { min-width: 2.6em; text-align: center; }
 #chords .cst .pil { width: 22px; height: 26px; display: grid; place-items: center; opacity: .55; font-size: 14px; }
 #chords .cst .pil:hover { opacity: 1; }
-#chords .cgrid { flex: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; width: min(96cqw, 1100px); }
+#chords .cgrid { touch-action: none; flex: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; width: min(96cqw, 1100px); }
 #chords.av .cgrid { opacity: .4; }
-#chords .cell { min-width: 0; aspect-ratio: 1 / 1.15; border-radius: 14px; background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .75);
+#chords .cell { touch-action: none; min-width: 0; aspect-ratio: 1 / 1.15; border-radius: 14px; background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .75);
   box-shadow: 0 8px 26px rgba(60, 40, 30, .06); display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 8px 4px; }
 #chords .cell.svart { background: rgba(255, 255, 255, .28); }
 #chords .cell .tn { font-size: 8px; letter-spacing: .14em; color: var(--mute); }

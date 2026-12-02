@@ -2,7 +2,7 @@
 """BLONDA BRIS – växterna och kategorierna för alla fabriksljud.
 
 Den enda sanningen för vilken växt varje ljud är, färgerna, effekternas startvärden per växt och
-standardfraserna i rullen. Läser parametrar och ljud ur blonda-motor (External/blonda-motor/motorer/bris/bris.json)
+standardfraserna i rullen. Läser parametrar och ljud ur blonda-motor (External/blonda-motor/motorer/brismpe/brismpe.json)
 och skriver:
   core/kategorier.h   (C++: växt per ljud, effekter per växt, extra parametrar)
   ui/data.js          (gränssnittet: parametrar, ljud, växter, fraser)
@@ -16,7 +16,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ackord_banker import BANKER
 
 ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BRIS = json.load(open(os.path.join(ROT, "External/blonda-motor/motorer/bris/bris.json"), encoding="utf-8"))
+# Båda apparna spelar BRIS på MPE-motorn (brismpe): samma ljud, rattar och fabriksljud som bris.json plus slide-målet slm,
+# så parameterlistan (och dess ordning, som kärnan och webben använder) kommer därifrån.
+BRIS = json.load(open(os.path.join(ROT, "External/blonda-motor/motorer/brismpe/brismpe.json"), encoding="utf-8"))
 
 # Extra parametrar i pluggen utöver BRIS (läggs sist, ändra aldrig ordningen – bara lägg till i slutet).
 EXTRA = [

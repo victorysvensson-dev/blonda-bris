@@ -155,38 +155,7 @@ int main() {
         std::printf("vanlig MIDI på kanal 1: största skillnad mot motorn %.2e\n", md);
         KRAV(md == 0.0, "vanlig MIDI på kanal 1 låter annorlunda än motorn (%.2e)", md);
     }
-#if !BRIS_MPE
-    // BRIS: glidet på tangenterna i en hemlig patch blir motorns slide (för alla toner) med motorns egna slide-mål,
-    // som i BRIS MPE (KÖR: FILTER flyttar vokalen ...). Varje mål hörs, och utan glid låter motorn som förut.
-    {
-        const CoreParams& cp = coreParams();
-        for (int m = 1; m <= kNumMotorer; ++m) {
-            if (m == 6) continue;   // trummaskinen RYTM har inget glid (trumljuden klingar ut av sig själva)
-            for (int mal = 1; mal <= 5; ++mal) {
-                if (m == 4 && mal == 4) continue;   // ONE-ljudet har sågvåg: PWM hörs bara på puls (testas i blonda-motor)
-                Core c, d2;
-                for (Core* q : {&c, &d2}) { q->prepare(sr); q->loadPreset(kMotorer[m - 1].firstPreset + 1); q->setParam(cp.find("rvb"), 0);
-                    q->setGlid(mal, 0.0); q->noteOn(57, 100); q->noteOn(64, 100); }
-                std::vector<float> L2(B), R2(B); double diff = 0, ref = 0;
-                for (int b = 0; b < 120; ++b) {
-                    c.setGlid(mal, 1.0);
-                    c.process(L.data(), R.data(), B); d2.process(L2.data(), R2.data(), B);
-                    if (b >= 20) for (int s2 = 0; s2 < B; ++s2) { diff += std::fabs(L[s2] - L2[s2]); ref += std::fabs(L2[s2]); }
-                }
-                auto& mo = c.motorRef(m); const int slm = mo.findParam("slm");
-                KRAV(slm >= 0 && (int)mo.getParam(slm) == mal, "%s: glidet sätter inte slide-målet %d", kMotorer[m - 1].id, mal);
-                if (mal == 1) std::printf("%s: glid FILTER ändrar ljudet %.0f %%\n", kMotorer[m - 1].id, 100 * diff / std::max(1e-9, ref));
-                KRAV(diff > 0.05 * ref, "%s: glid-mål %d hörs inte (%.3f)", kMotorer[m - 1].id, mal, diff / std::max(1e-9, ref));
-                // släpp glidet: slide tillbaka till 0, samma ljud som utan glid
-                c.setGlid(mal, 0.0); for (int b = 0; b < 60; ++b) { c.process(L.data(), R.data(), B); d2.process(L2.data(), R2.data(), B); }
-                c.setGlid(0, 0.0); c.process(L.data(), R.data(), B);
-                KRAV(static_cast<blonda::Motor&>(mo).getParam(slm) == mal, "%s: slide-målet ändras när glidet stängs av", kMotorer[m - 1].id);
-            }
-        }
-    }
-#endif
-#if BRIS_MPE
-    // BRIS MPE: alla hemliga motorer (ORGEL, SLÖJA, STAV, ONE, KÖR, SPEKTRUM MPE) har också uttryck per ton: fingrets slide går
+    // båda apparna (MPE-motorerna): alla hemliga motorer (ORGEL, SLÖJA, STAV, ONE, KÖR, SPEKTRUM MPE) har också uttryck per ton: fingrets slide går
     // bara till dess ton, slide-målet (FILTER, VIBRATO ...) följer BRIS, och slide hörs
     {
         const CoreParams& cp = coreParams();
@@ -247,7 +216,67 @@ int main() {
         bool ny0 = false; for (int i = 0; i < 6; ++i) if (n2[i] == 67 && es2[i] == 0.0 && d.g0 + d.g1 + d.g2 > 0) ny0 = true;
         KRAV(ny0, "en ny ton börjar inte utan slide");
     }
-#endif
+
+    // ---------------------------------------------------------------- PADS OCH CHORDS PER FINGER (MPE-kanaler)
+    {
+        const CoreParams& cp = coreParams();
+        auto kor = [&](Core& c, double sek) { for (int b = 0; b < (int)(sek * sr / B); ++b) c.process(L.data(), R.data(), B); };
+        // slide per ton: (ton, slide) för rösterna som klingar
+        auto sl = [](Core& c) {
+            auto& d = c.synth().dsp();
+            const double n[6] = {d.n0, d.n1, d.n2, d.n3, d.n4, d.n5}, g[6] = {d.g0, d.g1, d.g2, d.g3, d.g4, d.g5},
+                         e[6] = {d.es0, d.es1, d.es2, d.es3, d.es4, d.es5};
+            std::vector<std::pair<int, double>> v; for (int i = 0; i < 6; ++i) if (g[i] > 0) v.push_back({(int)n[i], e[i]});
+            std::sort(v.begin(), v.end()); return v;
+        };
+        auto txt = [](const std::vector<std::pair<int, double>>& v) { std::string t; char b[24]; for (auto& x : v) { std::snprintf(b, sizeof b, "%d:%.1f ", x.first, x.second); t += b; } return t; };
+        // en pad och en tangent på samma ton: två röster
+        { Core c; c.prepare(sr); c.padLagg(0, 60, 100); c.noteOn(60, 100);
+          KRAV(str(klingar(c)) == "60 60 ", "pad och tangent på samma ton ska vara två röster (%s)", str(klingar(c)).c_str()); }
+        // två pads samtidigt, bara den ena glider
+        { Core c; c.prepare(sr);
+          for (int n : {60, 64, 67}) c.padLagg(0, n, 100);
+          for (int n : {62, 65}) c.padLagg(1, n, 100);
+          c.padSlide(0, 0.7);
+          const auto v = sl(c);
+          std::printf("två pads, pad 1 glider: %s\n", txt(v).c_str());
+          KRAV(txt(v) == "60:0.7 62:0.0 64:0.7 65:0.0 67:0.7 ", "padens glid ska bara gå till padens toner (%s)", txt(v).c_str());
+          c.padOff(0);
+          KRAV(str(klingar(c)) == "62 65 ", "pad 1 av ska bara släppa sina toner (%s)", str(klingar(c)).c_str());
+          c.padOff(1); KRAV(klingar(c).empty(), "pad 2 av släpper inte"); }
+        // ett ackord på skärmen: fingret flyttar hela ackordet, inte en fri tangent
+        { Core c; c.prepare(sr); c.setParam(cp.find("chmode"), 2);   // PALETTE
+          c.noteOn(53, 100); c.noteOn(40, 100); kor(c, 0.25);   // strum: tonerna kommer en i taget
+          c.uiSlide(53, 0.6);
+          const auto v = sl(c);
+          std::printf("ackord på skärmen glider, fri ton 40 inte: %s\n", txt(v).c_str());
+          bool ok = !v.empty();
+          for (auto& x : v) ok &= x.first == 40 ? x.second == 0.0 : std::fabs(x.second - 0.6) < 1e-9;
+          KRAV(ok && v.size() >= 4, "ackordets glid ska gå till ackordets toner (%s)", txt(v).c_str()); }
+        // ett ackord från en MPE-tangent (kanal 3) följer den tangentens slide; en annan MPE-ton (kanal 5) och en
+        // skärmton påverkas inte, och tangentens släpp släpper ackordet
+        { Core c; c.prepare(sr); c.setParam(cp.find("chmode"), 2);
+          c.midi(0x92, 53, 100); c.midi(0x94, 40, 100); c.noteOn(84, 100); kor(c, 0.25);
+          c.midi(0xB2, 74, 127);
+          const auto v = sl(c);
+          std::printf("ackord från MPE-kanal 3 glider: %s\n", txt(v).c_str());
+          bool ok = v.size() >= 5;
+          for (auto& x : v) ok &= (x.first == 40 || x.first == 84) ? x.second == 0.0 : x.second == 1.0;
+          KRAV(ok, "ackordet från en MPE-tangent ska följa tangentens slide (%s)", txt(v).c_str());
+          c.midi(0x82, 53, 0); kor(c, 0.02);
+          KRAV(str(klingar(c)) == "40 84 ", "MPE-tangentens släpp ska släppa ackordet (%s)", str(klingar(c)).c_str()); }
+        // MPE via MIDI krockar aldrig med appens kanaler: slide på alla 16 MIDI-kanaler når inte skärmens ton
+        { Core c; c.prepare(sr); c.noteOn(70, 100); c.midi(0x91, 50, 100);
+          for (int ch = 0; ch < 16; ++ch) c.midi((uint8_t)(0xB0 | ch), 74, 127);
+          const auto v = sl(c);
+          KRAV(txt(v) == "50:1.0 70:0.0 ", "MIDI-slide når skärmens ton (%s)", txt(v).c_str()); }
+        // ARP med en pad: arpen spelar på padens kanal, så padens glid rör arpen
+        { Core c; c.prepare(sr); c.setParam(cp.find("arp"), 1);
+          for (int n : {60, 64, 67}) c.padLagg(2, n, 100);
+          c.padSlide(2, 0.5); kor(c, 0.3);
+          const auto v = sl(c);
+          KRAV(v.size() == 1 && std::fabs(v[0].second - 0.5) < 1e-9, "arpen ska spela på padens kanal (%s)", txt(v).c_str()); }
+    }
 
     // ---------------------------------------------------------------- MOOD
     {
@@ -469,15 +498,17 @@ int main() {
         KRAV(str(klingar(c)) == "48 55 ", "ARP av: tangenterna som hålls ska klinga (%s)", str(klingar(c)).c_str());
         c.noteOff(48); c.noteOff(55); c.process(L.data(), R.data(), 64);
         KRAV(klingar(c).empty(), "tangenterna släpps inte efter ARP av (%s)", str(klingar(c)).c_str());
-#if !BRIS_MPE
-        // MIDI från en vanlig klaviatur går samma väg (FOLLOW och ARP); BRIS MPE skickar MIDI direkt till motorn
+        // MIDI går samma väg som tangenterna (FOLLOW och ARP), både från en vanlig klaviatur och MPE
         c.setFollow(true);
         c.midi(0x90, 61, 100); c.process(L.data(), R.data(), 64);
         KRAV(str(klingar(c)) == "60 " || str(klingar(c)) == "62 ", "MIDI följer inte skalan (%s)", str(klingar(c)).c_str());
         c.midi(0x80, 61, 0); c.process(L.data(), R.data(), 64);
         KRAV(klingar(c).empty(), "MIDI-tonen släpps inte (%s)", str(klingar(c)).c_str());
+        c.midi(0x93, 61, 100); c.process(L.data(), R.data(), 64);   // MPE-ton på kanal 4
+        KRAV(str(klingar(c)) == "60 " || str(klingar(c)) == "62 ", "MPE-tonen följer inte skalan (%s)", str(klingar(c)).c_str());
+        c.midi(0x83, 61, 0); c.process(L.data(), R.data(), 64);
+        KRAV(klingar(c).empty(), "MPE-tonen släpps inte (%s)", str(klingar(c)).c_str());
         c.setFollow(false);
-#endif
     }
     // MOTORERNA (ORGEL, SLÖJA, STAV): varje fabriksljud väljer sin motor och låter, BRIS-ljud tar tillbaka BRIS,
     // effekter och volym delas med BRIS, och byter man motor medan något klingar så klingar det ut

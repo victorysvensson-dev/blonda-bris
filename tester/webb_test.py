@@ -95,6 +95,38 @@ with sync_playwright() as p:
             pg.mouse.up(); pg.wait_for_timeout(500)
             krav(pg.evaluate("__bris.S.m.an") == -1 and pg.evaluate("__bris.S.pads.active") == -1, "paden släpps när fingret lyfts (utan HOLD)")
             pg.click("#pads .pbar .arpb"); krav(pg.evaluate("__bris.S.v.arp") == 0, "ARP av i padsens rad")
+            # padsen per finger: upp/ner glider bara den padens ackord, åt sidan till en annan pad spelar den i stället
+            pg.evaluate("""(() => { window.__skickat = []; if (!window.__skickO) { window.__skickO = Bridge.send; Bridge.send = (m) => { window.__skickat.push(m); window.__skickO(m); }; } })()""")
+            pb0 = pg.locator("#pads .pad").nth(0).bounding_box(); pb1 = pg.locator("#pads .pad").nth(1).bounding_box()
+            cx, cy = pb0["x"] + pb0["width"] / 2, pb0["y"] + pb0["height"] * 0.8
+            pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(150)
+            for f in range(1, 6): pg.mouse.move(cx, cy - pb0["height"] / 3 * f / 5); pg.wait_for_timeout(30)
+            for f in range(1, 9): pg.mouse.move(cx + (pb1["x"] + pb1["width"] / 2 - cx) * f / 8, cy + (pb1["y"] + pb1["height"] / 2 - cy) * f / 8); pg.wait_for_timeout(30)
+            pg.wait_for_timeout(150)
+            sk = pg.evaluate("window.__skickat.filter((m) => m.t === 'pad' || m.t === 'padslide')")
+            pa = pg.evaluate("document.querySelectorAll('#pads .pad.on').length")
+            pg.mouse.up(); pg.wait_for_timeout(200)
+            glidp = [m["v"] for m in sk if m["t"] == "padslide" and m["p"] == 0]
+            krav(glidp and max(glidp) > 0.9, f"padens glid stiger när fingret dras upp ({glidp[-3:] if glidp else glidp})")
+            krav(any(m["t"] == "pad" and m["p"] == 0 and not m["n"] for m in sk) and any(m["t"] == "pad" and m["p"] == 1 and m["n"] for m in sk) and pa == 1,
+                 f"fingret dras till nästa pad: den första släpps och den andra spelar ({pa} tänd)")
+            krav(pg.evaluate("window.__skickat.some((m) => m.t === 'pad' && m.p === 1 && !m.n.length)") and pg.evaluate("document.querySelectorAll('#pads .pad.on').length") == 0,
+                 "paden släpps när fingret lyfts")
+            # två fingrar på två pads samtidigt: båda spelar (egna kanaler), och båda släpps var för sig
+            pg.evaluate("""(() => { const pd = [...document.querySelectorAll('#pads .pad')];
+                pd[0].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 21, pointerType: 'touch', clientX: pd[0].getBoundingClientRect().left + 5, clientY: pd[0].getBoundingClientRect().top + 5 }));
+                pd[2].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 22, pointerType: 'touch', clientX: pd[2].getBoundingClientRect().left + 5, clientY: pd[2].getBoundingClientRect().top + 5 })); })()""")
+            pg.wait_for_timeout(300)
+            tva = pg.evaluate("({ on: document.querySelectorAll('#pads .pad.on').length, mask: __bris.S.m.mask })")
+            pg.evaluate("""(() => { const pd = [...document.querySelectorAll('#pads .pad')];
+                pd[0].dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 21, pointerType: 'touch' })); })()""")
+            pg.wait_for_timeout(100); en = pg.evaluate("document.querySelectorAll('#pads .pad.on').length")
+            pg.evaluate("""(() => { const pd = [...document.querySelectorAll('#pads .pad')];
+                pd[2].dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 22, pointerType: 'touch' })); })()""")
+            pg.wait_for_timeout(100)
+            krav(tva["on"] == 2 and bin(tva["mask"]).count("1") >= 6 and en == 1 and pg.evaluate("document.querySelectorAll('#pads .pad.on').length") == 0,
+                 f"två pads samtidigt spelar båda och släpps var för sig ({tva}, {en})")
+            pg.wait_for_timeout(1500)
             pg.click("#pads .pbar .hold"); pg.click("#pads .pad >> nth=1"); pg.wait_for_timeout(500)
             krav(pg.evaluate("__bris.S.pads.active") == 1 and pg.evaluate("__bris.S.m.mask") != 0, "HOLD: paden ligger kvar efter tryck")
             pg.click("#pads .pad >> nth=2"); pg.wait_for_timeout(200)
@@ -635,9 +667,8 @@ with sync_playwright() as p:
             krav(h1 > h0 + 40 and st >= 150, f"tangenterna blir högre när man drar i strecket ({h0:.0f} -> {h1:.0f}, blomman {st:.0f})")
             pg.screenshot(path=f"{UT}/tangenter_hoga.png")
             pg.locator("#kgrip").dblclick(); pg.evaluate("__bris.setZoom(1)")
-            # BRIS MPE-läget (som i MPE-appen): varje finger skickar sin egen slide för sin ton, inget gemensamt glid
-            pg.evaluate("""(() => { window.__skickat = []; const o = Bridge.send; Bridge.send = (m) => { window.__skickat.push(m); o(m); };
-                __bris.S.mpe = true; })()""")
+            # glid per finger (båda apparna): varje finger skickar sin egen slide för sin ton, inget gemensamt glid
+            pg.evaluate("""(() => { window.__skickat = []; const o = Bridge.send; Bridge.send = (m) => { window.__skickat.push(m); o(m); }; })()""")
             x1 = kb["x"] + 34 + (kb["width"] - 34) / round((kb["width"] - 34) / 56) * 0.5
             pg.mouse.move(x1, kb["y"] + kb["height"] * 0.9); pg.mouse.down(); pg.wait_for_timeout(100)
             for f in range(1, 6): pg.mouse.move(x1, kb["y"] + kb["height"] * (0.9 - 0.1 * f)); pg.wait_for_timeout(40)
@@ -646,8 +677,7 @@ with sync_playwright() as p:
             nt = pg.evaluate("[...__bris.keys.down.values()][0].n")
             pg.mouse.up()
             krav(any(m["t"] == "slide" and m["n"] == nt and m["v"] > 0.5 for m in sk) and not any(m["t"] == "glid" for m in sk),
-                 f"MPE-läget: fingret skickar slide för sin ton ({len(sk)} meddelanden)")
-            pg.evaluate("__bris.S.mpe = false")
+                 f"fingret skickar slide för sin ton ({len(sk)} meddelanden)")
             pg.click("#kbar .opt[data-m='2']")
             krav(pg.evaluate("__bris.S.glid.m") == 2, "välja VIBRATO i raden ovanför tangenterna")
             o0 = pg.evaluate("__bris.S.oct"); pg.mouse.click(kb["x"] + 10, kb["y"] + kb["height"] * 0.12)
@@ -806,6 +836,25 @@ with sync_playwright() as p:
     pg.mouse.up(); pg.wait_for_timeout(300)
     pg.screenshot(path=f"{UT}/chords.png")
     krav(bin(ch1["mask"]).count("1") == 5 and ch1["namn"] == "Cmaj9" and ch1["on"], f"CHORDS: PALETTE, F3 spelar Cmaj9 med fem röster ({ch1})")
+    # ackordrutorna per finger: upp/ner glider bara den rutans ackord, åt sidan till en annan ruta spelar den i stället
+    pg.evaluate("""(() => { window.__skickat = []; if (!window.__skickO) { window.__skickO = Bridge.send; Bridge.send = (m) => { window.__skickat.push(m); window.__skickO(m); }; } })()""")
+    z = pg.evaluate("__bris.S.v.chzone | 0")
+    c1 = pg.locator("#chords .cell").nth(1).bounding_box()
+    cx, cy = c0["x"] + c0["width"] / 2, c0["y"] + c0["height"] * 0.8
+    pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(150)
+    for f in range(1, 6): pg.mouse.move(cx, cy - c0["height"] / 3 * f / 5); pg.wait_for_timeout(30)
+    for f in range(1, 9): pg.mouse.move(cx + (c1["x"] + c1["width"] / 2 - cx) * f / 8, cy + (c1["y"] + c1["height"] / 2 - cy) * f / 8); pg.wait_for_timeout(30)
+    pg.wait_for_timeout(150)
+    sk = pg.evaluate("window.__skickat.filter((m) => ['note', 'off', 'slide'].includes(m.t))")
+    tand = pg.evaluate("[...document.querySelectorAll('#chords .cell')].map((c) => c.classList.contains('on')).slice(0, 2)")
+    pg.mouse.up(); pg.wait_for_timeout(300)
+    gl = [m["v"] for m in sk if m["t"] == "slide" and m["n"] == z]
+    krav(gl and max(gl) > 0.9, f"CHORDS: rutans glid stiger när fingret dras upp ({gl[-3:] if gl else gl})")
+    krav(any(m["t"] == "off" and m["n"] == z for m in sk) and any(m["t"] == "note" and m["n"] == z + 1 for m in sk) and tand == [False, True],
+         f"CHORDS: fingret dras till nästa ruta: den första släpps och den andra spelar ({tand})")
+    krav(pg.evaluate(f"window.__skickat.some((m) => m.t === 'off' && m.n === {z + 1})"), "CHORDS: rutan släpps när fingret lyfts")
+    try: pg.wait_for_function("__bris.S.m.mask === 0", timeout=8000)
+    except Exception: pass
     pg.click("#chords .cmode .opt[data-m='4']"); pg.wait_for_timeout(200)
     pg.click("#chords .crec"); pg.wait_for_timeout(150)
     ar = pg.evaluate("({ a: __bris.S.ch.armed, t: document.querySelectorAll('#chords .cell .ak')[0].textContent })")

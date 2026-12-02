@@ -59,7 +59,9 @@ public:
             return;
         }
         int k = -1;
-        for (int i = 0; i < nv_; ++i) if (vo_[i].note == n && (vo_[i].on || vo_[i].sus)) { k = i; break; }
+        // samma ton igen på samma kanal: samma röst (startas om). Olika kanaler (MPE: två fingrar, eller en pad och en
+        // tangent på samma ton) får var sin röst. Utan kanaler (BRIS, kanal 0) som förut.
+        for (int i = 0; i < nv_; ++i) if (vo_[i].note == n && vo_[i].ch == curCh_ && (vo_[i].on || vo_[i].sus)) { k = i; break; }
         if (k < 0) for (int i = 0; i < nv_; ++i)
             if (!vo_[i].on && !vo_[i].sus && (k < 0 || vo_[i].age < vo_[k].age)) k = i;
         if (k < 0) { k = 0; for (int i = 1; i < nv_; ++i) if (vo_[i].age < vo_[k].age) k = i; }

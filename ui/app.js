@@ -642,13 +642,51 @@
     return NOTNAMN[bas] + "…";
   }
   const tonNamn = (n) => NOTNAMN[n % 12] + (Math.floor(n / 12) - 1);   // som tangenterna: 48 = C3
+  // Fingrar på ett rutnät (pads, ackordrutor): ett finger per ruta, flera samtidigt. h.ner(k) -> true om rutan spelar
+  // (då följs fingret), h.byt(fran, till) när fingret glider in i en annan ruta, h.glid(k, 0..1) när fingret rör sig upp
+  // från där det började (en tredjedel av rutans höjd = fullt), h.upp(k) när fingret släpper.
+  function fingrar(grid, sel, h) {
+    const f = new Map();
+    const ruta = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); const r = t && t.closest(sel); return r && grid.contains(r) ? +r.dataset.k : -1; };
+    grid.addEventListener("pointerdown", (e) => {
+      const r = e.target.closest(sel); if (!r) return;
+      e.preventDefault(); ensureAudio();
+      const k = +r.dataset.k;
+      if (!h.ner(k)) return;
+      try { grid.setPointerCapture(e.pointerId); } catch (_) {}
+      f.set(e.pointerId, { k, y0: e.clientY, hh: Math.max(30, r.getBoundingClientRect().height), v: 0 });
+    });
+    grid.addEventListener("pointermove", (e) => {
+      const d = f.get(e.pointerId); if (!d) return;
+      const k = ruta(e);
+      if (k >= 0 && k !== d.k) {
+        if ([...f.values()].some((x) => x !== d && x.k === k)) return;   // ett annat finger håller redan den rutan
+        if (d.v > 0) h.glid(d.k, 0);
+        if (!h.byt(d.k, k)) { f.delete(e.pointerId); return; }
+        d.k = k; d.y0 = e.clientY; d.v = 0; return;
+      }
+      const v = clamp((d.y0 - e.clientY) / (d.hh / 3), 0, 1);
+      if (Math.abs(v - d.v) >= 0.004 || (v === 0 && d.v !== 0) || (v === 1 && d.v !== 1)) { d.v = v; h.glid(d.k, v); }
+    });
+    const slut = (e) => { const d = f.get(e.pointerId); if (!d) return; f.delete(e.pointerId); h.upp(d.k); };
+    grid.addEventListener("pointerup", slut); grid.addEventListener("pointercancel", slut);
+  }
+  const chAktiva = new Map();   // ackordrutor som hålls: ruta -> tonen som spelades (zonen kan flyttas under tiden)
+  // Varje pad spelar på sin egen kanal (flera kan hållas samtidigt): fingret upp/ner glider bara den padens ackord
+  // (glidets mål, som tangenterna), och drar man fingret till en annan pad tar den över.
+  const padAktiva = new Set();
   function padSpela(k) {
     const nt = S.pads.list[k] || [];
-    S.pads.active = k;
-    Bridge.send({ t: "pad", n: nt, v: 100 });
+    padAktiva.add(k); S.pads.active = k;
+    Bridge.send({ t: "pad", p: k, n: nt, v: 100 });
     updPads();
   }
-  function padSlapp() { if (S.pads.active < 0) return; S.pads.active = -1; Bridge.send({ t: "pad", n: [] }); updPads(); }
+  function padSlappEn(k) {
+    if (!padAktiva.has(k)) return;
+    padAktiva.delete(k); if (S.pads.active === k) S.pads.active = padAktiva.size ? [...padAktiva].pop() : -1;
+    Bridge.send({ t: "pad", p: k, n: [] }); updPads();
+  }
+  function padSlapp() { for (const k of [...padAktiva]) padSlappEn(k); S.pads.active = -1; }
   function padRec(k) {   // REC-läget: tryck på en pad för att spela in i den, tryck igen för att sluta
     if (S.pads.armed === k) { S.pads.armed = -1; S.pads.rec = false; saveUi(); updPads(); return; }
     S.pads.armed = k; S.pads.list[k] = []; updPads();
@@ -685,17 +723,19 @@
     const grid = el("div", "pgrid");
     for (let k = 0; k < 4; k++) {
       const p = el("button", "pad", `<span class="nr">${String(k + 1).padStart(2, "0")}</span><span class="ak"></span><span class="tn"></span>`); p.dataset.k = k;
-      p.addEventListener("pointerdown", (e) => {
-        e.preventDefault(); ensureAudio();
-        if (S.pads.rec) { padRec(k); return; }
-        if (!(S.pads.list[k] || []).length) return;
-        if (S.pads.hold) { if (S.pads.active === k) padSlapp(); else padSpela(k); return; }
-        p.setPointerCapture(e.pointerId); padSpela(k);
-      });
-      const upp = () => { if (!S.pads.hold && !S.pads.rec && S.pads.active === k) padSlapp(); };
-      p.addEventListener("pointerup", upp); p.addEventListener("pointercancel", upp);
       grid.append(p);
     }
+    fingrar(grid, ".pad", {
+      ner: (k) => {
+        if (S.pads.rec) { padRec(k); return false; }
+        if (!(S.pads.list[k] || []).length) return false;
+        if (S.pads.hold) { if (padAktiva.has(k)) padSlappEn(k); else { padSlapp(); padSpela(k); } return false; }   // HOLD: en pad ligger kvar, en annan byter
+        padSpela(k); return true;
+      },
+      byt: (fran, till) => { padSlappEn(fran); if ((S.pads.list[till] || []).length) { padSpela(till); return true; } return false; },
+      glid: (k, v) => Bridge.send({ t: "padslide", p: k, v: +v.toFixed(4) }),
+      upp: (k) => { if (!S.pads.hold) padSlappEn(k); },
+    });
     o.append(bar, grid);
     $("#main").append(o);
     o.classList.toggle("open", S.pads.open);
@@ -788,18 +828,20 @@
     dir.onclick = () => { const v = ((S.v.chdir | 0) + 1) % 4; gesture("chdir", true); setParam("chdir", v, true); gesture("chdir", false); updChords(); };
     steg("inv", "INV", "chinv", -2, 2); steg("okt", "OCT", "choct", -2, 2); steg("zon", "ZONE", "chzone", 17, 89, 12);
     const grid = el("div", "cgrid");
+    // varje ruta som hålls spelar sitt ackord på en egen kanal: fingret upp/ner glider bara det ackordet, och drar man
+    // fingret till en annan ruta spelar den i stället
     for (let k = 0; k < 24; k++) {
       const c = el("button", "cell", '<span class="tn"></span><span class="ak"></span><span class="nl"></span>'); c.dataset.k = k;
-      c.addEventListener("pointerdown", (e) => {
-        e.preventDefault(); ensureAudio();
-        if (S.ch.rec) { chArm(k); return; }
-        if (!(S.v.chmode | 0)) return;
-        c.setPointerCapture(e.pointerId); S.ch.spelar = k; uiNot((S.v.chzone | 0) + k, 100); updChords();
-      });
-      const upp = () => { if (S.ch.spelar === k) { uiOff((S.v.chzone | 0) + k); S.ch.spelar = -1; updChords(); } };
-      c.addEventListener("pointerup", upp); c.addEventListener("pointercancel", upp);
       grid.append(c);
     }
+    const chPa = (k) => { chAktiva.set(k, (S.v.chzone | 0) + k); S.ch.spelar = k; uiNot((S.v.chzone | 0) + k, 100); updChords(); };
+    const chAv = (k) => { if (!chAktiva.has(k)) return; uiOff(chAktiva.get(k)); chAktiva.delete(k); if (S.ch.spelar === k) S.ch.spelar = -1; updChords(); };
+    fingrar(grid, ".cell", {
+      ner: (k) => { if (S.ch.rec) { chArm(k); return false; } if (!(S.v.chmode | 0)) return false; chPa(k); return true; },
+      byt: (fran, till) => { chAv(fran); chPa(till); return true; },
+      glid: (k, v) => { if (chAktiva.has(k)) Bridge.send({ t: "slide", n: chAktiva.get(k), v: +v.toFixed(4) }); },
+      upp: (k) => chAv(k),
+    });
     o.append(top, rad, grid);
     $("#main").append(o);
     o.classList.toggle("open", S.ch.open);
@@ -828,7 +870,7 @@
       c.querySelector(".nl").textContent = rec && f.length ? f.slice().sort((a, b) => a - b).map(tonNamn).join(" ") : "";
       c.classList.toggle("vantar", rec && !f.length);
       c.classList.toggle("svart", [1, 3, 6, 8, 10].includes((z + k) % 12));
-      c.classList.toggle("on", !S.ch.rec && (S.ch.spelar === k || (S.m.keys && ((S.m.keys[(z + k) >> 5] >>> ((z + k) & 31)) & 1) === 1)));   // under REC tänds bara rutan som spelar in
+      c.classList.toggle("on", !S.ch.rec && (chAktiva.has(k) || (S.m.keys && ((S.m.keys[(z + k) >> 5] >>> ((z + k) & 31)) & 1) === 1)));   // under REC tänds bara rutan som spelar in
       c.classList.toggle("armed", S.ch.armed === k);
       c.classList.toggle("tom", !namn && S.ch.armed !== k);
     });
@@ -844,7 +886,7 @@
       const k = +p.dataset.k, nt = S.pads.list[k] || [];
       p.querySelector(".ak").textContent = nt.length ? ackordNamn(nt) : (S.pads.armed === k ? "PLAY KEYS" : "EMPTY");
       p.querySelector(".tn").textContent = nt.map(tonNamn).join("  ");
-      p.classList.toggle("on", S.pads.active === k);
+      p.classList.toggle("on", padAktiva.has(k));
       p.classList.toggle("armed", S.pads.armed === k);
       p.classList.toggle("tom", !nt.length);
     });
@@ -1126,7 +1168,7 @@
     f.append(vo, wh);
     if (S.standalone) { const b = el("button", "", "AUDIO / MIDI SETTINGS"); b.onclick = () => { closeMenu(); oppnaDev(); }; f.append(b); }
     if (S.web) f.append(el("span", "", S.midi.length ? "MIDI IN · " + S.midi.join(", ").toUpperCase() : "MIDI IN · CONNECT A KEYBOARD"));
-    const pan = el("button", "", "ALL NOTES OFF"); pan.onclick = () => { Bridge.send({ t: "panic" }); S.pads.active = -1; updPads(); }; f.append(pan);
+    const pan = el("button", "", "ALL NOTES OFF"); pan.onclick = () => { Bridge.send({ t: "panic" }); padAktiva.clear(); chAktiva.clear(); S.pads.active = -1; S.ch.spelar = -1; updPads(); updChords(); }; f.append(pan);
     f.append(el("span", "", `BLONDA ${S.name || "BRIS"} ${D.version} · ${D.presets.length} SOUNDS`));
   }
   // ---------------------------------------------------------------- AUDIO / MIDI (fristående appen): egen ruta
@@ -1494,12 +1536,14 @@
     S.glid.v = S.glid.m > 0 ? v : 0;
   }
   function sendGlid() {
-    if (S.mpe) {   // BRIS MPE: varje finger har sin egen slide på sin ton
-      for (const d of keys.down.values()) if (d.dirty) { d.dirty = false; Bridge.send({ t: "slide", n: d.n, v: +d.up.toFixed(4) }); }
-      return;
+    // varje finger har sitt eget glid på sin ton (båda apparna spelar på MPE-motorn)
+    // S.glid.sent = det högsta som skickats för fingrarna som hålls (0 när inget finger hålls)
+    let hog = 0;
+    for (const d of keys.down.values()) {
+      if (d.dirty) { d.dirty = false; d.skickat = +d.up.toFixed(4); Bridge.send({ t: "slide", n: d.n, v: d.skickat }); }
+      hog = Math.max(hog, d.skickat || 0);
     }
-    if (Math.abs(S.glid.v - S.glid.sent) < 0.004 && !(S.glid.v === 0 && S.glid.sent !== 0)) return;
-    S.glid.sent = S.glid.v; Bridge.send({ t: "glid", m: S.glid.m, v: +S.glid.v.toFixed(4) });
+    S.glid.sent = hog;
   }
   function setGlidMode(m) {
     S.glid.m = m; S.glid.sent = -1; updGlid();
@@ -1561,9 +1605,9 @@
       const d = { n: k.n, x: k.x, w: k.w, black: !!k.black, y0: y, y, s0: upStart(k, y), up: 0 };
       d.up = d.s0; d.dirty = d.up > 0;
       keys.down.set(pid, d);
-      if (!S.mpe && d.up > 0) { updGlid(); sendGlid(); }   // BRIS: glidet fram före tonen, så att den börjar där
       uiNot(k.n, v); keys.lit.add(k.n); padLagg(k.n);
-      if (S.mpe && d.up > 0) sendGlid();                   // BRIS MPE: slide per ton, efter tonen (den får sin kanal)
+      updGlid();
+      if (d.up > 0) sendGlid();                            // glid per ton, efter tonen (den får sin kanal)
     };
     cv.addEventListener("pointerdown", (e) => {
       const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -1909,7 +1953,7 @@
     if (Array.isArray(st.ackord)) S.ch.egna = Array.from({ length: 24 }, (_, k) => (Array.isArray(st.ackord[k]) ? st.ackord[k].filter((n) => n >= 0 && n <= 127).slice(0, 6) : []));
     S.ch.rec = false; S.ch.armed = -1; S.ch.spelar = -1;
     buildChords();
-    buildKbar(); S.glid.sent = -1; updGlid(); if (S.mpe) Bridge.send({ t: "glid", m: S.glid.m, v: 0 }); else sendGlid(); applyKeysHeight();
+    buildKbar(); S.glid.sent = -1; updGlid(); Bridge.send({ t: "glid", m: S.glid.m, v: 0 }); applyKeysHeight();
     S.tempo = st.tempo || 120; S.hostTempo = !!st.hostTempo;
     // mönstret spelar bara i KNAPPSATSEN (rullen finns inte längre: i alla andra ljud är den stoppad)
     if (S.secret === "knappsatsen") { KP.spelar = !!st.playing; KP.lage = "spel"; kpSkicka(); } else { KP.spelar = false; Bridge.send({ t: "play", on: false }); }
