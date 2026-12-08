@@ -966,31 +966,42 @@ with sync_playwright() as p:
     pg.goto(URL); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(900); pg.click("#start"); pg.wait_for_timeout(700)
     pg.evaluate("__bris.selectPreset(1)"); pg.wait_for_timeout(300)
     pg.evaluate("__bris.tab('filter')"); pg.wait_for_timeout(300)
-    o1 = pg.evaluate("""(() => { const cs = (q) => getComputedStyle(document.querySelector(q));
-        return { op1: document.documentElement.classList.contains('op1'), ring: cs('#menuBtn').boxShadow, flik: cs('#tabs button:not(.on)').color, pa: cs('#tabs button.on').color,
-                 bla: !!document.querySelector('[data-pid="cut"].op1-bla'), gra: !!document.querySelector('[data-pid="res"].op1-gra') }; })()""")
+    o1 = pg.evaluate("""(() => { const cs = (q) => getComputedStyle(document.querySelector(q)), fore = (q) => getComputedStyle(document.querySelector(q), '::before');
+        return { op1: document.documentElement.classList.contains('op1'), ring: cs('#menuBtn').boxShadow, ljud: fore('.browser').borderTopColor, flikar: fore('#tabs').borderTopColor,
+                 pa: getComputedStyle(document.querySelector('#tabs button.on'), '::before').backgroundColor,
+                 bla: !!document.querySelector('[data-pid="cut"].op1-bla') && fore('[data-pid="cut"]').borderTopColor,
+                 ockra: !!document.querySelector('[data-pid="res"].op1-ockra') && fore('[data-pid="res"]').borderTopColor }; })()""")
     pg.screenshot(path=f"{UT}/op1.png")
-    krav(o1["op1"] and "201, 154, 46" in o1["ring"] and "238, 106, 42" in o1["flik"] and "238, 106, 42" in o1["pa"] and o1["bla"] and o1["gra"],
-         f"OP-1: inkopplad ger ockra ring runt menyn, orange flikar, blå cutoff och grå resonans ({o1})")
-    # blå ratt relativt: cutoff upp; grå: resonans upp; och CC 1 är inte modhjulet (glidet rörs inte)
+    krav(o1["op1"] and "240, 100, 31" in o1["ring"] and "240, 100, 31" in o1["ljud"] and "127, 134, 142" in o1["flikar"] and "127, 134, 142" in o1["pa"]
+         and "47, 111, 220" in (o1["bla"] or "") and "208, 154, 30" in (o1["ockra"] or ""),
+         f"OP-1: färgen markerar platsen: ljudväljaren och menyn orange, flikarna grå, cutoff blå, resonansen ockra ({o1})")
+    # blå ratt relativt: cutoff upp; ockra: resonans upp; och CC 1 är inte modhjulet (glidet rörs inte)
     c0 = pg.evaluate("__bris.S.v.cut"); r0 = pg.evaluate("__bris.S.v.res")
     for _ in range(10): pg.evaluate("__midiIn([0xB0, 1, 1])")
-    for _ in range(6): pg.evaluate("__midiIn([0xB0, 3, 1])")
+    for _ in range(6): pg.evaluate("__midiIn([0xB0, 2, 1])")
     pg.wait_for_timeout(200)
     c1 = pg.evaluate("__bris.S.v.cut"); r1 = pg.evaluate("__bris.S.v.res")
-    krav(c1 > c0 + 0.05 and r1 > r0 + 0.03, f"OP-1: blå ratt styr cutoff och grå resonansen ({c0:.3f} -> {c1:.3f}, {r0:.3f} -> {r1:.3f})")
-    # ockra: nästa ljud; orange: nästa sida; pressen på ockra öppnar och stänger ljudmenyn
-    p0 = pg.evaluate("__bris.S.preset"); pg.evaluate("__midiIn([0xB0, 2, 1])"); pg.wait_for_timeout(300)
+    krav(c1 > c0 + 0.05 and r1 > r0 + 0.03, f"OP-1: blå ratt styr cutoff och ockra resonansen ({c0:.3f} -> {c1:.3f}, {r0:.3f} -> {r1:.3f})")
+    # orange: nästa ljud; grå: nästa sida; pressen på orange öppnar och stänger ljudmenyn
+    p0 = pg.evaluate("__bris.S.preset"); pg.evaluate("__midiIn([0xB0, 4, 1])"); pg.wait_for_timeout(300)
     p1 = pg.evaluate("__bris.S.preset")
-    t0 = pg.evaluate("__bris.S.tab"); pg.evaluate("__midiIn([0xB0, 4, 1])"); pg.wait_for_timeout(300)
-    t1 = pg.evaluate("__bris.S.tab"); pg.evaluate("__midiIn([0xB0, 4, 127])"); pg.wait_for_timeout(300)
+    t0 = pg.evaluate("__bris.S.tab"); pg.evaluate("__midiIn([0xB0, 3, 1])"); pg.wait_for_timeout(300)
+    t1 = pg.evaluate("__bris.S.tab"); pg.evaluate("__midiIn([0xB0, 3, 127])"); pg.wait_for_timeout(300)
     t2 = pg.evaluate("__bris.S.tab")
-    krav(p1 != p0 and t1 != t0 and t2 == t0, f"OP-1: ockra byter ljud ({p0} -> {p1}), orange byter sida fram och tillbaka ({t0} -> {t1} -> {t2})")
-    pg.evaluate("__midiIn([0xB0, 67, 127]); __midiIn([0xB0, 67, 0])"); pg.wait_for_timeout(300)
+    krav(p1 != p0 and t1 != t0 and t2 == t0, f"OP-1: orange byter ljud ({p0} -> {p1}), grå byter sida fram och tillbaka ({t0} -> {t1} -> {t2})")
+    pg.evaluate("__midiIn([0xB0, 69, 127]); __midiIn([0xB0, 69, 0])"); pg.wait_for_timeout(300)
     m1 = pg.evaluate("document.querySelector('#menu').classList.contains('open')")
-    pg.evaluate("__midiIn([0xB0, 67, 127]); __midiIn([0xB0, 67, 0])"); pg.wait_for_timeout(300)
+    pg.evaluate("__midiIn([0xB0, 69, 127]); __midiIn([0xB0, 69, 0])"); pg.wait_for_timeout(300)
     m2 = pg.evaluate("document.querySelector('#menu').classList.contains('open')")
-    krav(m1 and not m2, f"OP-1: pressen på ockra öppnar och stänger ljudmenyn ({m1}, {m2})")
+    krav(m1 and not m2, f"OP-1: pressen på orange öppnar och stänger ljudmenyn ({m1}, {m2})")
+    # absoluta rattar (OP-1:s KNOBS absolute): orange från botten till toppen går genom alla ljud, grå genom alla sidor
+    pg.evaluate("__midiIn([0xB0, 4, 64])"); pg.wait_for_timeout(200)
+    pg.evaluate("__midiIn([0xB0, 4, 127])"); pg.wait_for_timeout(300); pa = pg.evaluate("__bris.S.preset")
+    pg.evaluate("__midiIn([0xB0, 4, 0])"); pg.wait_for_timeout(300); pb = pg.evaluate("__bris.S.preset")
+    ordn = pg.evaluate("BRIS_DATA.order")
+    pg.evaluate("__midiIn([0xB0, 3, 64]); __midiIn([0xB0, 3, 127])"); pg.wait_for_timeout(300); ta = pg.evaluate("__bris.S.tab")
+    pg.evaluate("__midiIn([0xB0, 3, 0])"); pg.wait_for_timeout(300); tb = pg.evaluate("__bris.S.tab")
+    krav(pa == ordn[-1] and pb == ordn[0] and ta == "arp" and tb == "play", f"OP-1 absolut: orange når första och sista ljudet ({pb}, {pa}), grå första och sista sidan ({tb}, {ta})")
     # MIDI learn: menyn -> MIDI LEARN, tryck på en ratt, skicka CC 21 = kopplad; CC 21 styr den sedan; sparas
     pg.evaluate("__bris.tab('filter')"); pg.wait_for_timeout(300)
     pg.click("#menuBtn"); pg.wait_for_timeout(300); pg.click("#menu .midilarrad"); pg.wait_for_timeout(300)

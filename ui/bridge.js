@@ -91,7 +91,7 @@ const Bridge = (() => {
 
   // MIDI learn och OP-1 field: samma logik som core/midistyr.h i pluggen (håll dem lika). Kopplingarna sparas i
   // webbläsaren, gemensamma för alla ljud. CC som styr ratter sätts här (som om man vridit i gränssnittet); OP-1:s
-  // ockra och orange ratt, pressarna och en inlärd CC går till gränssnittet (on.midi).
+  // grå och orange ratt, pressarna och en inlärd CC går till gränssnittet (on.midi).
   const MIDISPAR = SPAR + "-midi";
   const styr = { lard: {}, op1: false, lar: false, abs: new Array(128).fill(false) };
   function lasKarta() { try { const v = JSON.parse(localStorage.getItem(MIDISPAR) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
@@ -124,8 +124,8 @@ const Bridge = (() => {
   function midiCC(nr, val) {   // true = togs om hand här
     const h = styrCC(nr, val); if (!h) return false;
     if (h.typ === "param") sattMidiParam(h.id, h);
-    else if (h.typ === "ratt" && (h.ratt === 0 || h.ratt === 2)) {   // blå och grå: motorns filter
-      const id = (D.op1[Math.round(st.params.motor ?? 0)] || [])[h.ratt === 0 ? 0 : 1];
+    else if (h.typ === "ratt" && h.ratt <= 1) {   // blå och ockra: motorns filter (cutoff, resonans)
+      const id = (D.op1[Math.round(st.params.motor ?? 0)] || [])[h.ratt];
       if (id) sattMidiParam(id, h);
     } else on.midi && on.midi(h);
     return true;

@@ -120,9 +120,9 @@ void BrisProcessor::hanteraMidi() {
     auto ta = [&](const H& h) {
         int pi = -1;
         if (h.typ == T::Param) pi = h.param;
-        else if (h.typ == T::Op1Ratt && (h.ratt == 0 || h.ratt == 2)) {   // blå och grå: motorns filter
+        else if (h.typ == T::Op1Ratt && h.ratt <= 1) {   // blå och ockra: motorns filter (cutoff, resonans)
             const int m = iMotorP >= 0 ? juce::jlimit(0, kNumMotorer, (int)std::lround(paramValue(iMotorP))) : 0;
-            pi = op1Idx[m][h.ratt == 0 ? 0 : 1];
+            pi = op1Idx[m][h.ratt];
             if (pi < 0) return;
         }
         if (pi >= 0) {

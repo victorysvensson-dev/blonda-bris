@@ -315,7 +315,7 @@
       const r = s / 2 - 2.5, a0 = PI * 0.75, a1 = PI * 2.25;
       g.lineCap = "round"; g.lineWidth = 1.4;
       g.strokeStyle = `rgba(${INK},0.16)`; g.beginPath(); g.arc(s / 2, s / 2, r, a0, a1); g.stroke();
-      const acc = k.classList.contains("op1-bla") ? OP1_FARG.bla : k.classList.contains("op1-gra") ? OP1_FARG.gra
+      const acc = k.classList.contains("op1-bla") ? OP1_FARG.bla : k.classList.contains("op1-ockra") ? OP1_FARG.ockra
         : getComputedStyle(document.documentElement).getPropertyValue("--a").trim();   // OP-1: ratten som styr den har dess färg
       g.strokeStyle = acc; g.lineWidth = 2;
       const mid = p.min < 0 ? a0 + (a1 - a0) / 2 : a0;
@@ -943,19 +943,19 @@
     if (hemOf(var_) && hemOf(var_).motor) setTimeout(buildPanels, 0);   // BRIS flikar tillbaka
   }
   function onPreset(i) { S.preset = i; applyTheme(); }
-  function step(d) {
+  // ljuden som pilarna (och OP-1:s orange ratt) bläddrar bland: antal, var man är, och hur ett väljs
+  function ljudLista() {
     const m = motorNu() && MOT.find((x) => x.id === motorNu());
-    if (m && m.id === "rytm") {   // KNAPPSATSEN: pilarna bläddrar bland de upplåsta trumseten
-      const lista = kpSet().filter((t) => S.kits.includes(t.kod)); if (!lista.length) return;
-      const k = Math.max(0, lista.findIndex((t) => t.ljud === S.preset));
-      kpValjSet(lista[(k + d + lista.length) % lista.length]); return;
+    if (m && m.id === "rytm") {   // KNAPPSATSEN: de upplåsta trumseten
+      const lista = kpSet().filter((t) => S.kits.includes(t.kod));
+      return { n: lista.length, k: Math.max(0, lista.findIndex((t) => t.ljud === S.preset)), valj: (i) => kpValjSet(lista[i]) };
     }
-    if (m) {   // i en hemlig patch med egen motor: pilarna bläddrar bland motorns ljud (utom init)
-      const n = m.ljud.length - 1, k = Math.max(0, S.preset - m.forsta - 1);
-      valjMotorLjud(m.forsta + 1 + ((k + d + n) % n)); return;
-    }
-    const o = D.order, k = o.indexOf(S.preset); selectPreset(o[(k + d + o.length) % o.length]);
+    if (m) return { n: m.ljud.length - 1, k: Math.max(0, S.preset - m.forsta - 1), valj: (i) => valjMotorLjud(m.forsta + 1 + i) };   // motorns ljud (utom init)
+    const o = D.order;
+    return { n: o.length, k: Math.max(0, o.indexOf(S.preset)), valj: (i) => selectPreset(o[i]) };
   }
+  function step(d) { const L = ljudLista(); if (L.n) L.valj((L.k + d + L.n) % L.n); }
+  function stegTill(f) { const L = ljudLista(); if (!L.n) return; const i = Math.round(Math.max(0, Math.min(1, f)) * (L.n - 1)); if (i !== L.k) L.valj(i); }   // 0..1 över hela listan
   // ett av motorns ljud utan att lämna den hemliga patchen (inställningarna ovanpå, som rummet och MOOD, ligger kvar)
   function valjMotorLjud(i) { S.eget = null; Bridge.send({ t: "preset", i }); onPreset(i); buildMenu(); saveUi(); }
 
@@ -1110,18 +1110,19 @@
   // ---------------------------------------------------------------- MIDI learn och OP-1 field
   // MIDI LEARN (menyn): tryck på en ratt (den pulserar) och vrid på en ratt på klaviaturen, så är de kopplade; tryck
   // på en vald ratt igen för att ta bort kopplingen. Kopplingarna sparas i appen (pluggen: en fil, webben: webbläsaren).
-  // OP-1 field (core/midistyr.h): blå och grå styr motorns filter (ljudet sköter det), ockra bläddrar ljud (pressen
-  // öppnar ljudmenyn) och orange byter sida. När den är inkopplad får menyknappen en ockra ring, flikarna blir orange
-  // och reglagen som blå och grå styr får sina färger.
-  const OP1_FARG = { bla: "#3d74d4", ockra: "#c99a2e", gra: "#8e9399", orange: "#ee6a2a" };
+  // OP-1 field (core/midistyr.h): blå och ockra styr motorns cutoff och resonans (ljudet sköter det), grå byter sida
+  // och orange bläddrar ljud (pressen öppnar ljudmenyn). När den är inkopplad markeras platsen varje ratt styr med
+  // dess färg: cutoff blå, resonansen ockra, flikarna grå, ljudväljaren och menyknappen orange. Med absoluta rattar
+  // (OP-1:s KNOBS absolute) täcker grå och orange hela listan från botten till toppen, relativa stegar en i taget.
+  const OP1_FARG = { bla: "#2f6fdc", ockra: "#d09a1e", gra: "#7f868e", orange: "#f0641f" };   // samma som --op1-* i style.css
   const op1Id = (r) => { const m = Math.round(S.v.motor || 0); return ((D.op1 || [])[m] || [])[r] || null; };
   function op1Farg() {
     document.documentElement.classList.toggle("op1", !!S.op1);
     const b = S.op1 ? op1Id(0) : null, g = S.op1 ? op1Id(1) : null;
     document.querySelectorAll("[data-pid]").forEach((e) => {
       const fb = e.dataset.pid === b, fg = e.dataset.pid === g;
-      if (e.classList.contains("op1-bla") !== fb || e.classList.contains("op1-gra") !== fg) {
-        e.classList.toggle("op1-bla", fb); e.classList.toggle("op1-gra", fg); e._draw && e._draw();
+      if (e.classList.contains("op1-bla") !== fb || e.classList.contains("op1-ockra") !== fg) {
+        e.classList.toggle("op1-bla", fb); e.classList.toggle("op1-ockra", fg); e._draw && e._draw();
       }
     });
   }
@@ -1162,12 +1163,6 @@
     }
     S.larId = id; Bridge.send({ t: "lar", on: true }); updLar();
   }, true);
-  let op1Abs = [null, null, null, null];   // OP-1 med absoluta rattar: senaste värdet (ett steg per fyra)
-  function op1Steg(h) {
-    if (h.rel) return Math.sign(h.v);
-    const f = op1Abs[h.ratt]; if (f === null || Math.abs(h.v - f) >= 4) { op1Abs[h.ratt] = h.v; return f === null ? 0 : Math.sign(h.v - f); }
-    return 0;
-  }
   function midiHandelse(h) {
     if (h.typ === "lar") {
       if (!S.larId) return;
@@ -1175,13 +1170,13 @@
       S.midiKarta[h.cc] = S.larId; S.larId = null;
       Bridge.send({ t: "lar", on: false }); sparaKarta(); return;
     }
-    if (h.typ === "tryck") { if (h.ratt === 1 && h.v) { if ($("#menu").classList.contains("open")) closeMenu(); else openMenu(); } return; }
+    if (h.typ === "tryck") { if (h.ratt === 3 && h.v) { if ($("#menu").classList.contains("open")) closeMenu(); else openMenu(); } return; }   // orange: ljudmenyn
     if (h.typ !== "ratt") return;
-    const d = op1Steg(h); if (!d) return;
-    if (h.ratt === 1) step(d);   // ockra: nästa / förra ljudet
-    else if (h.ratt === 3) {     // orange: nästa / förra sidan
+    if (h.ratt === 3) { if (h.rel) step(Math.sign(h.v)); else stegTill(h.v / 127); }   // orange: ljuden
+    else if (h.ratt === 2) {   // grå: sidorna
       const lista = sidor(), i = Math.max(0, lista.findIndex((p) => p.id === S.tab));
-      const ny = lista[Math.max(0, Math.min(lista.length - 1, i + d))];
+      const j = h.rel ? Math.max(0, Math.min(lista.length - 1, i + Math.sign(h.v))) : Math.round(h.v / 127 * (lista.length - 1));
+      const ny = lista[j];
       if (ny && ny.id !== S.tab) { S.tab = ny.id; buildPanels(); saveUi(); }
     }
   }

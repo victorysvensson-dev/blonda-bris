@@ -6,8 +6,8 @@
 //
 //  * MIDI learn: en CC (vilken kanal som helst) kan läras till en ratt. Under inlärning fångas nästa CC.
 //  * OP-1 field i CTRL-läget (shift + COM -> T2), när den är inkopplad: rattarna blå, ockra, grå och orange skickar
-//    CC 1-4 och deras pressar CC 66-69 (127 ner, 0 upp). Blå och grå styr den aktuella motorns filter (kOp1Ratt),
-//    ockra och orange styr gränssnittet (ljud och sidor).
+//    CC 1-4 och deras pressar CC 66-69 (127 ner, 0 upp). Blå och ockra styr den aktuella motorns filter (kOp1Ratt:
+//    cutoff och resonans), grå och orange styr gränssnittet (sidor och ljud).
 //  * Rattar skickar antingen absoluta värden (0-127) eller relativa steg (1 = ett steg upp, 127 = ett steg ner),
 //    efter OP-1:s inställning KNOBS. Har en CC någon gång skickat ett värde i mitten (16-111) är den absolut.
 #pragma once

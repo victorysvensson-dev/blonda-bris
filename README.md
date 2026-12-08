@@ -21,6 +21,15 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.31.1
+
+- OP-1 field: nya platser för rattarna: blå = cutoff, ockra = resonans, grå = byta sida, orange = bläddra ljud (tryck
+  på orange öppnar och stänger ljudmenyn). Färgen markerar nu platsen ratten styr, tydligare och större: en ram med en
+  ton i ratternas färg runt cutoff (blå), resonansen (ockra), flikarna (grå, sidan man är på fylld) och ljudväljaren
+  (orange, och en orange ring runt menyknappen).
+- Med absoluta rattar (OP-1:s KNOBS absolute) går orange från botten till toppen genom alla ljud och grå genom alla
+  sidor (förut stannade bläddringen). Relativa rattar stegar ett ljud i taget, utan slut.
+
 ## 1.31.0
 
 - OP-1 field: när den är inkopplad (i CTRL-läget, shift + COM -> T2) får menyknappen en ockra ring och flikarna blir

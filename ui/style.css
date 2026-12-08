@@ -400,14 +400,25 @@ html.still .logo.lyssnar span { animation: none; color: var(--a); }
   .matris .slot select { padding: 1px 0; }
 }
 
-/* OP-1 field inkopplad: menyknappen (ljuden, ockra ratten) får en ockra ring, flikarna (orange ratten) blir orange och
-   sidan man är på full orange; reglagen som blå och grå ratt styr får sina färger (ritas i knob(), reglaget här) */
-html.op1 #menuBtn { border-radius: 50%; box-shadow: 0 0 0 2px #c99a2e; }
-html.op1 #tabs button, html.op1 #tabs2 button { color: #ee6a2a; opacity: .5; }
-html.op1 #tabs button.on, html.op1 #tabs2 button.on { color: #ee6a2a; opacity: 1; }
-html.op1 #tabs button.on::after, html.op1 #tabs2 button.on::after { background: #ee6a2a; }
-.slider.op1-bla .fill { background: #3d74d4; } .slider.op1-bla .hd { border-color: #3d74d4; background: #3d74d4; }
-.slider.op1-gra .fill { background: #8e9399; } .slider.op1-gra .hd { border-color: #8e9399; background: #8e9399; }
+/* OP-1 field inkopplad: platsen varje ratt styr markeras med dess färg (en ram med en ton i färgen): cutoff blå,
+   resonansen ockra, flikarna grå (sidan man är på fylld), ljudväljaren och menyknappen orange */
+html.op1 { --op1-bla: #2f6fdc; --op1-ockra: #d09a1e; --op1-gra: #7f868e; --op1-orange: #f0641f; }
+html.op1 #menuBtn { border-radius: 50%; box-shadow: 0 0 0 3px var(--op1-orange), 0 0 14px rgba(240, 100, 31, .45); color: var(--op1-orange); }
+html.op1 .browser, html.op1 #tabs, html.op1 #tabs2, .op1-bla, .op1-ockra { position: relative; isolation: isolate; }
+html.op1 .browser::before, html.op1 #tabs::before, html.op1 #tabs2::before, .op1-bla::before, .op1-ockra::before {
+  content: ""; position: absolute; inset: -8px -10px; border-radius: 14px; pointer-events: none; z-index: -1; }
+html.op1 .browser::before { border: 2px solid var(--op1-orange); background: rgba(240, 100, 31, .09); }
+html.op1 .browser .cur, html.op1 .browser .arr { color: var(--op1-orange); }
+html.op1 #tabs::before, html.op1 #tabs2::before { inset: -2px -14px; border: 2px solid var(--op1-gra); background: rgba(127, 134, 142, .10); }
+html.op1 #tabs button, html.op1 #tabs2 button { opacity: .7; }
+html.op1 #tabs button.on, html.op1 #tabs2 button.on { color: #fff; opacity: 1; }
+html.op1 #tabs button.on::before, html.op1 #tabs2 button.on::before { content: ""; position: absolute; inset: 4px -10px 3px -10px; border-radius: 10px; background: var(--op1-gra); z-index: -1; }
+html.op1 #tabs button.on::after, html.op1 #tabs2 button.on::after { display: none; }
+.op1-bla::before { border: 2px solid var(--op1-bla); background: rgba(47, 111, 220, .10); }
+.op1-ockra::before { border: 2px solid var(--op1-ockra); background: rgba(208, 154, 30, .12); }
+.op1-bla .lab { color: var(--op1-bla); font-weight: 600; } .op1-ockra .lab { color: var(--op1-ockra); font-weight: 600; }
+.slider.op1-bla .fill { background: var(--op1-bla); height: 2.5px; margin-top: -1px; } .slider.op1-bla .hd { border-color: var(--op1-bla); background: var(--op1-bla); transform: scale(1.35); }
+.slider.op1-ockra .fill { background: var(--op1-ockra); height: 2.5px; margin-top: -1px; } .slider.op1-ockra .hd { border-color: var(--op1-ockra); background: var(--op1-ockra); transform: scale(1.35); }
 /* MIDI learn: reglagen går att välja (prickad ram), det valda pulserar, kopplade visar sitt CC-nummer */
 html.midilar [data-pid] { position: relative; outline: 1px dashed var(--a2); outline-offset: 3px; border-radius: 10px; cursor: pointer; }
 html.midilar [data-pid].larvald { outline: 1.5px solid var(--a); animation: larpuls 1.2s ease-in-out infinite; }

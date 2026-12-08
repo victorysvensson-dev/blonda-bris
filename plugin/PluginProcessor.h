@@ -77,7 +77,7 @@ public:
 
     // ---- MIDI learn och OP-1 field (core/midistyr.h). Kopplingarna sparas i en fil per produkt, gemensam för alla
     // projekt. CC som styr ratter tas om hand i ljudtråden och sätts på meddelandetråden (även med fönstret stängt);
-    // det som styr gränssnittet (OP-1:s ockra och orange ratt, pressarna, en inlärd CC) hämtas av fönstret.
+    // det som styr gränssnittet (OP-1:s grå och orange ratt, pressarna, en inlärd CC) hämtas av fönstret.
     static juce::File midiLearnFile();
     juce::var getMidiKarta() const;                 // { "cc": "parameter-id", ... }
     void setMidiKarta(const juce::var& karta);      // sätter och sparar
@@ -103,7 +103,7 @@ private:
     juce::AbstractFifo midiFifo { 256 };
     std::array<blonda::app::MidiStyr::Hand, 256> midiBuf {};
     std::vector<juce::var> uiHandelser;               // till gränssnittet
-    int op1Idx[blonda::app::kNumMotorer + 1][2] {};   // OP-1:s blå och grå ratt per motor (parameterindex)
+    int op1Idx[blonda::app::kNumMotorer + 1][2] {};   // OP-1:s blå och ockra ratt per motor (parameterindex)
     int iMotorP = -1, sokRakna = 0, op1Senast = -1;
 
     juce::AudioProcessorValueTreeState apvts;
