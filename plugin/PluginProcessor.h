@@ -61,10 +61,6 @@ public:
     void uiPad(const juce::var& notes, int vel, int pad = 4);   // ackordpad nr pad (0-3, 4 = den gamla enda): tonerna (tom = släpp)
     void uiPadSlide(int pad, float v);                       // padens glid (fingret upp/ner på paden)
     void uiFollow(bool on) { follow.store(on); }    // FOLLOW: tangenterna följer padens skala
-    // CHORDS: egna ackord (OWN), 24 tangenter med högst sex toner, och REC (zonen spelar vanliga toner under inspelning)
-    void setEgnaAckord(const juce::var& lista);   // [[toner], ...] (24)
-    juce::var getEgnaAckord() const;
-    void uiAckordRec(bool on) { ackRec.store(on); }
     void uiBand(int cmd, bool tyst = false);        // KASSETTEN: bandspelarens knappar (Bandspelare::Kommando)
     void uiSfx(int id, float styrka, float fart);   // apparatens ljud (lucka, band in), tajmade av gränssnittet
     bool getFollow() const { return follow.load(); }
@@ -104,10 +100,6 @@ private:
     void loadSfx();
 
     // rullen
-    juce::SpinLock ackLock;
-    int ackPending[24][6] {}, ackPendingN[24] {};
-    bool ackDirty = false;
-    std::atomic<bool> ackRec { false };
     juce::SpinLock patLock;
     blonda::app::Pattern patPending {};
     bool patDirty = false;

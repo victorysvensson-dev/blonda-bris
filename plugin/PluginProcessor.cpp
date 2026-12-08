@@ -210,21 +210,6 @@ void BrisProcessor::uiSlide(int note, float v) {
     if (w.blockSize1 > 0) noteBuf[(size_t)w.startIndex1] = { (uint8_t)2, (uint8_t)juce::jlimit(0, 127, note), (uint8_t)juce::roundToInt(juce::jlimit(0.0f, 1.0f, v) * 255.0f) };
 }
 
-void BrisProcessor::setEgnaAckord(const juce::var& lista) {
-    const juce::SpinLock::ScopedLockType sl(ackLock);
-    for (int k = 0; k < 24; ++k) {
-        const auto e = lista[k];
-        ackPendingN[k] = 0;
-        if (e.isArray()) for (int i = 0; i < juce::jmin(6, e.size()); ++i) ackPending[k][ackPendingN[k]++] = juce::jlimit(0, 127, (int)e[i]);
-    }
-    ackDirty = true;
-}
-juce::var BrisProcessor::getEgnaAckord() const {
-    juce::Array<juce::var> ut;
-    const juce::SpinLock::ScopedLockType sl(ackLock);
-    for (int k = 0; k < 24; ++k) { juce::Array<juce::var> t; for (int i = 0; i < ackPendingN[k]; ++i) t.add(ackPending[k][i]); ut.add(t); }
-    return ut;
-}
 
 void BrisProcessor::uiPad(const juce::var& notes, int vel, int pad) {
     // pad (0-3 skärmens pads, 4 = den gamla enda paden): 4 = släpp padens ackord, 3 = en ton i det nya ackordet
@@ -286,11 +271,6 @@ void BrisProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
     // rullen
     if (const juce::SpinLock::ScopedTryLockType tl(patLock); tl.isLocked() && patDirty) { core.setPattern(patPending); patDirty = false; }
     if (const int pr = playReq.exchange(-1); pr >= 0) core.setPlaying(pr == 1);
-    if (const juce::SpinLock::ScopedTryLockType tl(ackLock); tl.isLocked() && ackDirty) {   // CHORDS: egna ackord
-        for (int k = 0; k < 24; ++k) core.setEgetAckord(k, ackPending[k], ackPendingN[k]);
-        ackDirty = false;
-    }
-    core.setAckordRec(ackRec.load());
     seqPlaying.store(core.playing());
     if (panic.exchange(false)) core.allNotesOff();
     core.setFollow(follow.load());
@@ -359,7 +339,6 @@ void BrisProcessor::getStateInformation(juce::MemoryBlock& destData) {
     xml->setAttribute("ui", uiState);
     xml->setAttribute("follow", follow.load() ? 1 : 0);
     xml->setAttribute("pattern", juce::JSON::toString(patternVar, true));
-    xml->setAttribute("ackord", juce::JSON::toString(getEgnaAckord(), true));   // CHORDS: egna ackord
     copyXmlToBinary(*xml, destData);
 }
 
@@ -372,8 +351,7 @@ void BrisProcessor::setStateInformation(const void* data, int sizeInBytes) {
     follow.store(xml->getIntAttribute("follow", 0) != 0);   // BRIS MPE: parametern slm
     const auto pat = juce::JSON::parse(xml->getStringAttribute("pattern"));
     if (pat.isObject()) setPattern(pat);
-    const auto ack = juce::JSON::parse(xml->getStringAttribute("ackord"));
-    if (ack.isArray()) setEgnaAckord(ack);
+    // "ackord" (CHORDS egna ackord, före 1.30.0) läses inte längre: CHORDS är borttaget
     // ett projekt från BRIS före 1.29 sparade glidets läge utanför parametrarna: det blir parametern slm
     const bool harSlm = xml->getChildByAttribute("id", "slm") != nullptr;
     apvts.replaceState(juce::ValueTree::fromXml(*xml));

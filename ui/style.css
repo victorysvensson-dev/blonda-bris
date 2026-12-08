@@ -139,50 +139,6 @@ main { position: relative; }
 .pad.armed { border: 1.5px solid var(--a); animation: padrec 1.1s ease-in-out infinite; }
 @keyframes padrec { 50% { box-shadow: 0 0 0 7px var(--a3); } }
 #pads.recording .pad:not(.armed) { opacity: .78; }
-/* CHORDS (BLONDA CHORDS / CHR.1): som PADS, med 24 rutor (zonens tangenter) och en rad inställningar */
-#chords { position: absolute; inset: 0; z-index: 6; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-  container-type: size; padding: 0 2cqw; background: color-mix(in srgb, var(--bg) 42%, transparent);
-  backdrop-filter: blur(20px) saturate(1.1); -webkit-backdrop-filter: blur(20px) saturate(1.1); }
-#chords.open { display: flex; animation: padsin .28s ease-out; }
-#chords .pbar { flex: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 22px; max-width: 100%; }
-#chords .pbar .opt { font-size: 10.5px; letter-spacing: .24em; }
-#chords .pbar .stang { width: 30px; height: 30px; display: grid; place-items: center; opacity: .55; margin-left: 4px; }
-#chords .pbar .stang .ic { width: 15px; height: 15px; }
-#chords .csett { gap: 6px 20px; }
-#chords .cst { display: flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .2em; white-space: nowrap; }
-#chords .cst .lab { color: var(--mute); margin-right: 2px; }
-#chords .cst .val { min-width: 2.6em; text-align: center; }
-#chords .cst .pil { width: 22px; height: 26px; display: grid; place-items: center; opacity: .55; font-size: 14px; }
-#chords .cst .pil:hover { opacity: 1; }
-#chords .cgrid { touch-action: none; flex: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; width: min(96cqw, 1100px); }
-#chords.av .cgrid { opacity: .4; }
-#chords .cell { touch-action: none; min-width: 0; aspect-ratio: 1 / 1.15; border-radius: 14px; background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .75);
-  box-shadow: 0 8px 26px rgba(60, 40, 30, .06); display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 8px 4px; }
-#chords .cell.svart { background: rgba(255, 255, 255, .28); }
-#chords .cell .tn { font-size: 8px; letter-spacing: .14em; color: var(--mute); }
-#chords .cell .ak { font-size: clamp(9px, 1.5cqw, 14px); letter-spacing: .04em; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-#chords .cell.tom .ak { color: var(--mute); font-size: 8px; letter-spacing: .2em; }
-#chords .cell.on { background: var(--a); border-color: var(--a); color: #fff; }
-#chords .cell.on .tn { color: rgba(255, 255, 255, .75); }
-/* REC: rutan som spelar in andas lugnt i växtens färg, resten tonas ner så att bara den syns */
-#chords .cell.armed { background: var(--a3); border: 1px solid var(--a); animation: chrec 2.4s ease-in-out infinite; }
-@keyframes chrec { 50% { box-shadow: 0 0 0 6px var(--a3); } }
-#chords .cell.armed .ak { color: var(--a); }
-#chords .cell.vantar .ak { font-size: 8px; letter-spacing: .22em; white-space: normal; text-align: center; line-height: 1.6; font-weight: 500; }
-#chords .cell .nl { font-size: 7.5px; letter-spacing: .1em; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-#chords .cell .nl:empty { display: none; }
-#chords.recording .cell:not(.armed) { opacity: .32; }
-#chords.recording .cell.tom:not(.armed) .ak { visibility: hidden; }
-#chords.recording .csett > :not(.crec) { opacity: .3; }
-#chords .crec.on { opacity: 1; background: var(--a); color: #fff; border-radius: 13px; padding: 4px 12px 4px 13px; }
-#chords .crec.on i { display: none; }
-@container (max-aspect-ratio: 3/2) { #chords .cgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(96cqw, 560px); } #chords .cell { aspect-ratio: 1.25 / 1; } }
-html.hemlig #chords .cell { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .12); box-shadow: 0 8px 26px rgba(0, 0, 0, .35); }
-html.hemlig #chords .cell.svart { background: rgba(255, 255, 255, .02); }
-html.hemlig #chords .cell.on { background: var(--a); border-color: var(--a); }
-/* smalare skärmar: CHORDS nås från PADS (och tillbaka) i stället för en egen knapp i raden under tangenterna */
-@media (max-width: 1023px) { #kbar .chb { display: none; } }
-#pads .pbar .tillch, #chords .pbar .tillpads { opacity: .5; }
 #kbar .padsw { flex: none !important; margin-left: auto; }
 #kbar .padsw + .zoom { margin-left: 18px; }
 

@@ -122,8 +122,6 @@ const Bridge = (() => {
       case "padslide": post({ t: "padslide", p: m.p | 0, v: +m.v || 0 }); break;
       case "slide": post({ t: "slide", n: m.n | 0, v: +m.v || 0 }); break;   // fingrets glid på sin ton
       case "follow": st.follow = !!m.on; post({ t: "follow", on: !!m.on }); save(); break;
-      case "ackord": st.ackord = m.lista || []; post({ t: "ackord", lista: st.ackord }); save(); break;   // CHORDS: egna ackord
-      case "ackrec": post({ t: "ackrec", on: !!m.on }); break;
       case "band": post({ t: "band", k: m.k | 0, tyst: !!m.tyst }); break;
       case "sfx": post({ t: "sfx", i: m.i | 0, g: m.g == null ? 1 : m.g, r: m.r || 1 }); break;
       case "ui": st.ui = m.s; save(); break;
@@ -137,12 +135,12 @@ const Bridge = (() => {
     await load();
     const fresh = !st || !st.params;
     if (fresh) st = { params: {}, preset: 65, tempo: 120, pattern: null, ui: null };
+    delete st.ackord;   // CHORDS egna ackord (före 1.30.0): CHORDS är borttaget
     if (fresh) st.params = presetValues(st.preset);
     post({ t: "tempo", bpm: st.tempo || 120 });
     if (st.pattern) post({ t: "pattern", rate: st.pattern.rate, notes: st.pattern.notes });
     post({ t: "follow", on: !!st.follow });
-    if (st.ackord) post({ t: "ackord", lista: st.ackord });
-    on.state && on.state({ t: "state", params: vals(), preset: st.preset, pattern: st.pattern, tempo: st.tempo || 120, hostTempo: false, playing: false, ui: st.ui, standalone: false, web: true, user: egna(), follow: !!st.follow, ackord: st.ackord || [] });
+    on.state && on.state({ t: "state", params: vals(), preset: st.preset, pattern: st.pattern, tempo: st.tempo || 120, hostTempo: false, playing: false, ui: st.ui, standalone: false, web: true, user: egna(), follow: !!st.follow });
   }
 
   return { mode: "web", on, send, start, startAudio, needsGesture: true, get running() { return !!(ctx && ctx.state === "running"); } };

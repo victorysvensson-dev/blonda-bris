@@ -542,8 +542,13 @@ with sync_playwright() as p:
                 skylt: document.querySelector('#hemskylt').textContent, nm: document.querySelector('.browser .nm').textContent })""")
             set0 = D["hemliga"][[h["id"] for h in D["hemliga"]].index("knappsatsen")]["trumset"][0]
             krav(pg.evaluate("__bris.S.v.pumaskin") == 2, f"KNAPPSATSEN: Klassisk är LinnDrum (maskin {pg.evaluate('__bris.S.v.pumaskin')})")
-            krav(kr["s"] == "knappsatsen" and kr["p"] == set0["ljud"] and kr["m"] == 6 and kr["kits"] == ["1984"] and not kr["l"]["lampa"] and kr["l"]["blink"] and "SECRET 09" in kr["skylt"]
+            alla_kits = [t_["kod"] for t_ in D["hemliga"][[h["id"] for h in D["hemliga"]].index("knappsatsen")]["trumset"]]
+            krav(kr["s"] == "knappsatsen" and kr["p"] == set0["ljud"] and kr["m"] == 6 and kr["kits"][0] == "1984" and not kr["l"]["lampa"] and kr["l"]["blink"] and "SECRET 09" in kr["skylt"]
                  and "KLASSISK" in kr["nm"] and kr["tempo"] == set0["bpm"], f"KNAPPSATSEN: 1984 + ENTER låser upp trummaskinen ({kr})")
+            # 1984 låser upp allt hemligt: alla hemliga patchar och alla trumset, och LCD:n säger ALL SECRETS
+            au = pg.evaluate("({ hem: __bris.S.hemliga.slice().sort(), kits: __bris.S.kits.slice().sort(), lcd: __bris.scen('knappsatsen').lage().lcd })")
+            krav(au["hem"] == sorted(h["id"] for h in D["hemliga"]) and au["kits"] == sorted(alla_kits) and au["lcd"][1] == "ALL SECRETS",
+                 f"KNAPPSATSEN: 1984 låser upp alla hemligheter och alla trumset ({au})")
             nc0 = pg.evaluate("__bris.S.m.nc"); kp("enter"); pg.wait_for_timeout(1600)
             ks = pg.evaluate("({ nc: __bris.S.m.nc, st: __bris.S.m.step, pk: __bris.S.m.pk, l: __bris.scen('knappsatsen').lage() })")
             pg.screenshot(path=f"{UT}/knappsatsen.png")
@@ -566,10 +571,11 @@ with sync_playwright() as p:
             pg.wait_for_timeout(300)
             k2 = pg.evaluate("({ p: __bris.S.preset, kits: __bris.S.kits, tempo: __bris.S.tempo })")
             set2 = D["hemliga"][[h["id"] for h in D["hemliga"]].index("knappsatsen")]["trumset"][2]
-            krav(k2["p"] == set2["ljud"] and k2["kits"] == ["1984", "1993"] and k2["tempo"] == set2["bpm"], f"KNAPPSATSEN: koden 1993 låser upp Boom bap ({k2})")
+            krav(k2["p"] == set2["ljud"] and sorted(k2["kits"]) == sorted(alla_kits) and k2["tempo"] == set2["bpm"], f"KNAPPSATSEN: koden 1993 byter till Boom bap ({k2})")
             krav(pg.evaluate("__bris.S.v.pumaskin") == 5, "KNAPPSATSEN: Boom bap är SP-1200 (maskin 5)")
             pg.click(".browser .arr:last-child"); pg.wait_for_timeout(300)
-            krav(pg.evaluate("__bris.S.preset") == set0["ljud"], "KNAPPSATSEN: pilen bläddrar bara bland upplåsta trumset")
+            set3 = D["hemliga"][[h["id"] for h in D["hemliga"]].index("knappsatsen")]["trumset"][3]
+            krav(pg.evaluate("__bris.S.preset") == set3["ljud"], "KNAPPSATSEN: pilen bläddrar till nästa trumset (alla upplåsta av 1984)")
             # en riktig sifferknappsats: NumpadEnter spelar, och att lämna KNAPPSATSEN stoppar mönstret
             pg.keyboard.press("NumpadEnter"); pg.wait_for_timeout(700)
             krav(pg.evaluate("__bris.kp.KP.spelar"), "KNAPPSATSEN: NumpadEnter på tangentbordet spelar")
@@ -713,16 +719,15 @@ with sync_playwright() as p:
                 krav(not ut["bad"], f"{namn} {t}: allt syns ({ut['bad']})")
                 krav(ut["stage"] >= (180 if t == "play" else 60) or namn == "auv3_lag", f"{namn} {t}: blomman får plats ({ut['stage']} px)")
                 if t in ("play", "mod", "mood", "arp"): pg.screenshot(path=f"{UT}/{namn}_{t}.png")
-            # CHORDS: med egen knapp i raden (bred skärm), annars via PADS; alla 24 rutor syns
-            if pg.evaluate("getComputedStyle(document.querySelector('#kbar .chb')).display") != "none": pg.click("#kbar .chb")
-            else: pg.click("#kbar .padsb"); pg.wait_for_timeout(250); pg.click("#pads .tillch")
-            pg.wait_for_timeout(350)
-            cr = pg.evaluate("""(() => { const H = innerHeight, W = innerWidth, o = document.querySelector('#chords');
-                const c = [...o.querySelectorAll('.cell')].map((e) => e.getBoundingClientRect());
-                return { open: o.classList.contains('open'), n: c.length, ut: c.filter((r) => r.right > W + 1 || r.bottom > H + 1 || r.width < 30).length }; })()""")
-            pg.screenshot(path=f"{UT}/{namn}_chords.png")
-            krav(cr["open"] and cr["n"] == 24 and cr["ut"] == 0, f"{namn}: CHORDS öppnas och alla 24 rutor syns ({cr})")
-            pg.click("#chords .stang"); pg.wait_for_timeout(250)
+            # PADS: öppnas från raden under tangenterna, alla fyra pads och RANDOM syns (CHORDS finns inte längre)
+            pg.click("#kbar .padsb"); pg.wait_for_timeout(350)
+            pr = pg.evaluate("""(() => { const H = innerHeight, W = innerWidth, o = document.querySelector('#pads');
+                const c = [...o.querySelectorAll('.pad'), o.querySelector('.slump')].map((e) => e.getBoundingClientRect());
+                return { open: o.classList.contains('open'), n: c.length, ut: c.filter((r) => r.right > W + 1 || r.bottom > H + 1 || r.width < 30).length,
+                         chords: document.querySelectorAll('#chords, #kbar .chb').length }; })()""")
+            pg.screenshot(path=f"{UT}/{namn}_pads.png")
+            krav(pr["open"] and pr["n"] == 5 and pr["ut"] == 0 and pr["chords"] == 0, f"{namn}: PADS öppnas, fyra pads och RANDOM syns, ingen CHORDS ({pr})")
+            pg.click("#pads .stang"); pg.wait_for_timeout(250)
             # MOD Advanced: allt till vänster ovanför raden under tangenterna (på iPhone syns bara listan)
             pg.evaluate("__bris.tab('mod')"); pg.wait_for_timeout(250)
             if pg.locator(".advb").count():
@@ -839,69 +844,36 @@ with sync_playwright() as p:
     krav(int(np.abs(b1 - b2).max()) > 3, "blomman lever medan toner klingar")
     pg.evaluate("__bris.off(60); __bris.off(64)")
     pg.click("#menuBtn"); pg.wait_for_timeout(400)
-    # CHORDS: panelen, PALETTE (F3 = Cmaj9, fem röster), OWN (REC, en ruta, spela ett ackord, släpp) och zonen
+    # PADS RANDOM: fyra ackord ur en bank i PALETTE (samma tonart), pad 1 ett hemackord, namnen ur paletten; de spelas
     pg.click("#menuClose"); pg.wait_for_timeout(200)
-    if pg.evaluate("getComputedStyle(document.querySelector('#kbar .chb')).display") != "none": pg.click("#kbar .chb")
-    else: pg.click("#kbar .padsb"); pg.wait_for_timeout(250); pg.click("#pads .tillch")   # smalare fönster: via PADS
-    pg.wait_for_timeout(300)
-    pg.click("#chords .cmode .opt[data-m='2']"); pg.wait_for_timeout(200)
-    try: pg.wait_for_function("__bris.S.m.mask === 0", timeout=8000)   # tidigare toner klingar ut först (räknas annars med)
-    except Exception: pass
-    c0 = pg.locator("#chords .cell").nth(0).bounding_box()
-    pg.mouse.move(c0["x"] + c0["width"] / 2, c0["y"] + c0["height"] / 2); pg.mouse.down(); pg.wait_for_timeout(400)
-    ch1 = pg.evaluate("({ mask: __bris.S.m.mask, namn: document.querySelector('#chords .cell .ak').textContent, on: document.querySelector('#chords .cell').classList.contains('on') })")
-    pg.mouse.up(); pg.wait_for_timeout(300)
-    pg.screenshot(path=f"{UT}/chords.png")
-    krav(bin(ch1["mask"]).count("1") == 5 and ch1["namn"] == "Cmaj9" and ch1["on"], f"CHORDS: PALETTE, F3 spelar Cmaj9 med fem röster ({ch1})")
-    # ackordrutorna per finger: upp/ner glider bara den rutans ackord, åt sidan till en annan ruta spelar den i stället
-    pg.evaluate("""(() => { window.__skickat = []; if (!window.__skickO) { window.__skickO = Bridge.send; Bridge.send = (m) => { window.__skickat.push(m); window.__skickO(m); }; } })()""")
-    z = pg.evaluate("__bris.S.v.chzone | 0")
-    c1 = pg.locator("#chords .cell").nth(1).bounding_box()
-    cx, cy = c0["x"] + c0["width"] / 2, c0["y"] + c0["height"] * 0.8
-    ytop = c0["y"] + c0["height"] * 0.1
-    pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(150)
-    for f in range(1, 8): pg.mouse.move(cx, cy + (ytop - cy) * f / 7); pg.wait_for_timeout(30)
-    for f in range(1, 9): pg.mouse.move(cx + (c1["x"] + c1["width"] / 2 - cx) * f / 8, ytop); pg.wait_for_timeout(30)
-    pg.wait_for_timeout(150)
-    sk = pg.evaluate("window.__skickat.filter((m) => ['note', 'off', 'slide'].includes(m.t))")
-    tand = pg.evaluate("[...document.querySelectorAll('#chords .cell')].map((c) => c.classList.contains('on')).slice(0, 2)")
-    pg.mouse.up(); pg.wait_for_timeout(300)
-    gl = [m["v"] for m in sk if m["t"] == "slide" and m["n"] == z]
-    krav(gl and max(gl) > 0.9, f"CHORDS: rutans glid stiger när fingret dras upp ({gl[-3:] if gl else gl})")
-    krav(any(m["t"] == "off" and m["n"] == z for m in sk) and any(m["t"] == "note" and m["n"] == z + 1 for m in sk) and tand == [False, True],
-         f"CHORDS: fingret dras till nästa ruta: den första släpps och den andra spelar ({tand})")
-    gl1 = [m["v"] for m in sk if m["t"] == "slide" and m["n"] == z + 1]
-    krav(gl1 and gl1[0] > 0.85, f"CHORDS: till nästa ruta högt upp: den börjar högt, inte från noll ({gl1[:3]})")
-    krav(pg.evaluate(f"window.__skickat.some((m) => m.t === 'off' && m.n === {z + 1})"), "CHORDS: rutan släpps när fingret lyfts")
-    try: pg.wait_for_function("__bris.S.m.mask === 0", timeout=8000)
-    except Exception: pass
-    pg.click("#chords .cmode .opt[data-m='4']"); pg.wait_for_timeout(200)
-    pg.click("#chords .crec"); pg.wait_for_timeout(150)
-    ar = pg.evaluate("({ a: __bris.S.ch.armed, t: document.querySelectorAll('#chords .cell .ak')[0].textContent })")
-    krav(ar["a"] == 0 and ar["t"] == "PLAY A CHORD", f"CHORDS: REC väljer den första tomma rutan direkt ({ar})")
-    rl = pg.evaluate("""(() => { const c = [...document.querySelectorAll('#chords .cell')];
-        return { andra: getComputedStyle(c[5]).opacity, inspelad: getComputedStyle(c[0]).opacity, rec: getComputedStyle(document.querySelector('#chords .crec')).backgroundColor }; })()""")
-    krav(float(rl["andra"]) < 0.5 and float(rl["inspelad"]) == 1 and rl["rec"] not in ("rgba(0, 0, 0, 0)", "transparent"), f"CHORDS: under REC syns bara rutan som spelar in ({rl})")
-    pg.locator("#chords .cell").nth(2).click(); pg.wait_for_timeout(200)
-    for n in (60, 64, 67): pg.evaluate(f"__bris.note({n}, 100)"); pg.wait_for_timeout(120)
-    pg.wait_for_timeout(300)
-    for n in (60, 64, 67): pg.evaluate(f"__bris.off({n})")
-    pg.wait_for_timeout(600)
-    eg = pg.evaluate("({ egna: __bris.S.ch.egna[2], rec: __bris.S.ch.rec, namn: document.querySelectorAll('#chords .cell .ak')[2].textContent })")
-    try: pg.wait_for_function("__bris.S.m.mask === 0", timeout=8000)   # inspelningens toner klingar ut först
-    except Exception: pass
-    pg.evaluate("__bris.note(55, 100)"); pg.wait_for_timeout(400)
-    eg2 = pg.evaluate("__bris.S.m.mask"); pg.evaluate("__bris.off(55)"); pg.wait_for_timeout(300)
-    krav(eg["egna"] == [60, 64, 67] and not eg["rec"] and eg["namn"] == "C" and bin(eg2).count("1") == 3, f"CHORDS: OWN spelar in ett eget ackord och G3 spelar det ({eg}, mask {eg2})")
-    f0 = pg.evaluate("__bris.S.pads.follow"); pg.click("#chords .cfol"); pg.wait_for_timeout(150)
-    f1 = pg.evaluate("({ v: __bris.S.pads.follow, on: document.querySelector('#chords .cfol').classList.contains('on') })")
-    pg.click("#chords .cfol"); pg.wait_for_timeout(150)
-    krav(f1["v"] == (not f0) and f1["on"] == f1["v"] and pg.evaluate("__bris.S.pads.follow") == f0, f"CHORDS: FOLLOW slås på och av ({f0}, {f1})")
-    pg.locator("#chords .zon .pil").last.click(); pg.wait_for_timeout(200)
-    zz = pg.evaluate("({ z: __bris.S.v.chzone, t: document.querySelector('#chords .zon .val').textContent })")
-    pg.locator("#chords .zon .pil").first.click(); pg.click("#chords .cmode .opt[data-m='0']"); pg.wait_for_timeout(200)
-    krav(zz["z"] == 65 and zz["t"] == "F4–E6" and pg.evaluate("__bris.S.v.chmode") == 0, f"CHORDS: zonen flyttas en oktav, OFF stänger av ({zz})")
-    pg.click("#chords .stang"); pg.wait_for_timeout(200)
+    pg.click("#kbar .padsb"); pg.wait_for_timeout(300)
+    if pg.evaluate("__bris.S.pads.hold"): pg.click("#pads .pbar .hold")
+    if pg.evaluate("__bris.S.v.arp > 0.5"): pg.click("#pads .pbar .arpb")
+    olika = set()
+    for forsok in range(6):
+        pg.click("#pads .slump"); pg.wait_for_timeout(150)
+        rr = pg.evaluate("""(() => { const P = __bris.S.pads, B = window.BRIS_DATA.ackord;
+            const key = (a) => a.join(',');
+            const traff = B.map((b, bi) => P.list.map((l, k) => b.ackord.findIndex((a) => key(a.t.map((t) => 48 + t)) === key(l) && a.namn === P.namn[k])));
+            const bank = traff.findIndex((t) => t.every((i) => i >= 0));
+            return { list: P.list, namn: P.namn, bank, idx: bank >= 0 ? traff[bank] : null,
+                     visas: [...document.querySelectorAll('#pads .pad .ak')].map((e) => e.textContent) }; })()""")
+        steg = [(i % 8 if i % 8 != 7 else 0) for i in (rr["idx"] or []) if i < 16]
+        krav(rr["bank"] >= 0 and rr["idx"][0] in (0, 5, 8, 13) and len(set(steg)) == len(steg) and rr["visas"] == rr["namn"],
+             f"RANDOM {forsok + 1}: fyra ackord ur samma bank, hemackord först, olika steg, namnen syns ({rr['bank']}, {rr['idx']}, {rr['visas']})")
+        olika.add(str(rr["list"]))
+    krav(len(olika) >= 3, f"RANDOM ger olika ackord varje gång ({len(olika)} olika av 6)")
+    pg.locator("#pads .pad").nth(0).click(); pg.wait_for_timeout(100)
+    pad0 = pg.evaluate("__bris.S.pads.list[0].length")
+    pg.locator("#pads .pad").nth(0).dispatch_event("pointerdown"); pg.wait_for_timeout(400)
+    mask = pg.evaluate("__bris.S.m.mask"); pg.locator("#pads .pad").nth(0).dispatch_event("pointerup"); pg.wait_for_timeout(200)
+    krav(bin(mask).count("1") == pad0, f"RANDOM: pad 1 spelar sitt ackord ({bin(mask).count('1')} röster, {pad0} toner)")
+    # REC i en pad tar bort palettens namn (namnet räknas ur tonerna igen)
+    pg.click("#pads .pbar .rec"); pg.locator("#pads .pad").nth(3).click(); pg.wait_for_timeout(150)
+    krav(pg.evaluate("__bris.S.pads.namn[3]") is None, "REC i en pad tar bort palettens namn")
+    pg.locator("#pads .pad").nth(3).click(); pg.wait_for_timeout(150)
+    if pg.evaluate("__bris.S.pads.rec"): pg.click("#pads .pbar .rec")
+    pg.click("#pads .stang"); pg.wait_for_timeout(200)
     pg.click("#menuBtn"); pg.wait_for_timeout(300)
     # MOD Advanced (BRIS): blomman ersätts av kablarna; dra LFO 2 till CUTOFF, handtaget ändrar mängden, dubbeltryck tar
     # bort kabeln, listan ställer källa och mål, BACK tar tillbaka blomman

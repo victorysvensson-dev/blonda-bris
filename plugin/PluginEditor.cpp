@@ -111,7 +111,6 @@ void BrisEditor::sendState() {
     o->setProperty("mpe", (bool)BRIS_MPE);   // appen BRIS MPE (namnet); glidet är per finger i båda
     o->setProperty("user", proc.loadUserPresets());
     o->setProperty("pattern", proc.getPattern());
-    o->setProperty("ackord", proc.getEgnaAckord());
     const double ht = proc.getHostTempo();
     o->setProperty("tempo", ht > 0.0 ? ht : proc.getUiTempo());
     o->setProperty("hostTempo", ht > 0.0);
@@ -160,10 +159,6 @@ void BrisEditor::onMessage(const juce::var& m) {
         proc.uiPad(m.getProperty("n", {}), (int)m.getProperty("v", 100), (int)m.getProperty("p", 4));
     } else if (t == "padslide") {
         proc.uiPadSlide((int)m.getProperty("p", 0), (float)(double)m.getProperty("v", 0.0));
-    } else if (t == "ackord") {
-        proc.setEgnaAckord(m.getProperty("lista", {}));
-    } else if (t == "ackrec") {
-        proc.uiAckordRec((bool)m.getProperty("on", false));
     } else if (t == "follow") {
         proc.uiFollow((bool)m.getProperty("on", false));
     } else if (t == "band") {

@@ -21,6 +21,17 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.30.0
+
+- CHORDS är borttaget: PADS med sina fyra ackord tar över (egna ackord spelas in med REC som förut). Enklare och
+  renare för synthen.
+- PADS: ny knapp RANDOM. Fyller de fyra padsen med ackord ur en slumpad bank i PALETTE (samma tonart, så de passar
+  ihop): pad 1 ett hemackord, de andra på olika steg i skalan, ibland ett färgackord. Palettens namn syns på padsen.
+- ENTER CODE: koden 1984 låser nu upp allt hemligt på en gång, alla hemliga ljud (och TAPE under FX) och alla trumset,
+  och startar trummaskinen som förut.
+- Sparade projekt: CHORDS-inställningarna finns kvar som parametrar (så att projekt och automation laddas som förut)
+  men gör inget längre; ett projekt där CHORDS var på spelar vanliga toner. Sparade egna CHORDS-ackord läses inte.
+
 ## 1.29.3
 
 - KNAPPSATSEN: trumseten låter mjukare (RYTM i blonda-motor v0.16.2). Virveln var upp till 7 dB starkare än

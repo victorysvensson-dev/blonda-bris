@@ -217,7 +217,7 @@ int main() {
         KRAV(ny0, "en ny ton börjar inte utan slide");
     }
 
-    // ---------------------------------------------------------------- PADS OCH CHORDS PER FINGER (MPE-kanaler)
+    // ---------------------------------------------------------------- PADS PER FINGER (MPE-kanaler)
     {
         const CoreParams& cp = coreParams();
         auto kor = [&](Core& c, double sek) { for (int b = 0; b < (int)(sek * sr / B); ++b) c.process(L.data(), R.data(), B); };
@@ -244,27 +244,6 @@ int main() {
           c.padOff(0);
           KRAV(str(klingar(c)) == "62 65 ", "pad 1 av ska bara släppa sina toner (%s)", str(klingar(c)).c_str());
           c.padOff(1); KRAV(klingar(c).empty(), "pad 2 av släpper inte"); }
-        // ett ackord på skärmen: fingret flyttar hela ackordet, inte en fri tangent
-        { Core c; c.prepare(sr); c.setParam(cp.find("chmode"), 2);   // PALETTE
-          c.noteOn(53, 100); c.noteOn(40, 100); kor(c, 0.25);   // strum: tonerna kommer en i taget
-          c.uiSlide(53, 0.6);
-          const auto v = sl(c);
-          std::printf("ackord på skärmen glider, fri ton 40 inte: %s\n", txt(v).c_str());
-          bool ok = !v.empty();
-          for (auto& x : v) ok &= x.first == 40 ? x.second == 0.0 : std::fabs(x.second - 0.6) < 1e-9;
-          KRAV(ok && v.size() >= 4, "ackordets glid ska gå till ackordets toner (%s)", txt(v).c_str()); }
-        // ett ackord från en MPE-tangent (kanal 3) följer den tangentens slide; en annan MPE-ton (kanal 5) och en
-        // skärmton påverkas inte, och tangentens släpp släpper ackordet
-        { Core c; c.prepare(sr); c.setParam(cp.find("chmode"), 2);
-          c.midi(0x92, 53, 100); c.midi(0x94, 40, 100); c.noteOn(84, 100); kor(c, 0.25);
-          c.midi(0xB2, 74, 127);
-          const auto v = sl(c);
-          std::printf("ackord från MPE-kanal 3 glider: %s\n", txt(v).c_str());
-          bool ok = v.size() >= 5;
-          for (auto& x : v) ok &= (x.first == 40 || x.first == 84) ? x.second == 0.0 : x.second == 1.0;
-          KRAV(ok, "ackordet från en MPE-tangent ska följa tangentens slide (%s)", txt(v).c_str());
-          c.midi(0x82, 53, 0); kor(c, 0.02);
-          KRAV(str(klingar(c)) == "40 84 ", "MPE-tangentens släpp ska släppa ackordet (%s)", str(klingar(c)).c_str()); }
         // MPE via MIDI krockar aldrig med appens kanaler: slide på alla 16 MIDI-kanaler når inte skärmens ton
         { Core c; c.prepare(sr); c.noteOn(70, 100); c.midi(0x91, 50, 100);
           for (int ch = 0; ch < 16; ++ch) c.midi((uint8_t)(0xB0 | ch), 74, 127);
@@ -656,63 +635,19 @@ int main() {
         KRAV(d > 0.05 * e && tillMotorn && hold.first > 0.9f && hold.second > 0.9f && ret.first > 0.9f && ret.second < 0.05f,
              "modhjulet följer inte SLIDE UP rätt (%.3f, %d, %.2f %.2f, %.2f %.2f)", d / std::max(e, 1e-9), tillMotorn, hold.first, hold.second, ret.first, ret.second);
     }
-    // CHORDS (BLONDA CHORDS / CHR.1): zonens tangenter spelar ackord i zonens oktav, utanför zonen vanliga toner
+    // CHORDS är borttaget (1.30.0): ett gammalt projekt med CHORDS på (chmode m.fl. finns kvar som parametrar) spelar
+    // vanliga toner i den gamla zonen, från skärmen och från MIDI
     {
         const CoreParams& cp = coreParams();
-        auto bitar = [](int x) { int c = 0; while (x) { c += x & 1; x >>= 1; } return c; };
-        auto ny = [&](int mode, int zon = 53, int strum = 0) {
-            auto c = std::make_unique<Core>(); c->prepare(sr); c->loadPreset(1); c->setParam(cp.find("rvb"), 0);   // Poly Magic (poly)
-            c->setParam(cp.find("chmode"), mode); c->setParam(cp.find("chzone"), zon); c->setParam(cp.find("chstrum"), strum);
-            return c;
-        };
-        auto toner = [](Core& c, int n) { int nt[8]; const int k = c.ackordToner(n, nt); return std::vector<int>(nt, nt + k); };
+        std::vector<float> L(B), R(B);
         auto kor = [&](Core& c, double sek) { for (int b = 0; b < (int)(sek * sr / B); ++b) c.process(L.data(), R.data(), B); };
-        // PALETTE, bank FIRST PRINT: zonens första tangent (F3) = Cmaj9 i zonens oktav
-        auto c = ny(2); c->noteOn(53, 100); kor(*c, 0.05);
-        const auto t1 = toner(*c, 53); const int v1 = bitar(c->meters().voiceMask);
-        c->noteOff(53); kor(*c, 0.05);
-        const bool slappt = toner(*c, 53).empty();
-        // samma tangent från en klaviatur i Live (MPE-inställningar först): samma ackord
-        auto d = ny(2); d->midi(0xB1, 101, 0); d->midi(0xB1, 100, 0); d->midi(0xB1, 6, 48); d->midi(0x90, 53, 100); kor(*d, 0.05);
-        const auto t2 = toner(*d, 53);
-        d->midi(0x80, 53, 0);
-        // utanför zonen: vanliga toner, också två oktaver upp (inget ackord följer med till andra oktaver)
-        auto e = ny(2); e->noteOn(77, 100); kor(*e, 0.05);
-        const int v77 = bitar(e->meters().voiceMask); const bool inget77 = toner(*e, 77).empty();
-        // zonen en oktav ner: samma ackord en oktav lägre
-        auto f = ny(2, 41); f->noteOn(41, 100); kor(*f, 0.05); const auto t3 = toner(*f, 41);
-        // strum 100 ms: tonerna kommer en i taget
-        auto g = ny(2, 53, 100); g->noteOn(53, 100); kor(*g, 0.05); const int s1 = bitar(g->meters().voiceMask); kor(*g, 0.5); const int s2 = bitar(g->meters().voiceMask);
-        // SPLIT: moll nertill, dur upptill (samma grundton)
-        auto h = ny(3); h->noteOn(53, 100); const auto moll = toner(*h, 53); h->noteOn(65, 100); const auto dur = toner(*h, 65);
-        // OWN: eget ackord på tangent 3; en tom tangent spelar sin egen ton
-        auto o = ny(4); const int eget[3] = {60, 63, 67}; o->setEgetAckord(3, eget, 3); o->noteOn(56, 100); const auto eg = toner(*o, 56);
-        o->noteOn(57, 100); const auto tom = toner(*o, 57);
-        // REC: zonen spelar vanliga toner medan man spelar in
-        auto r = ny(2); r->setAckordRec(true); r->noteOn(53, 100); kor(*r, 0.05); const int vrec = bitar(r->meters().voiceMask); const bool recInget = toner(*r, 53).empty();
-        // ARP: arpen spelar ackordet
-        auto a = ny(2); a->setParam(cp.find("arp"), 1); a->setTempo(120); const uint32_t n0 = a->meters().noteCount; a->noteOn(53, 100); kor(*a, 1.0);
-        const int arpSlag = (int)(a->meters().noteCount - n0);
-        const std::vector<int> cmaj9 = {48, 52, 55, 59, 62}, cmaj9l = {36, 40, 43, 47, 50}, fm = {53, 56, 60}, fdur = {53, 57, 60}, egv = {60, 63, 67}, tomv = {57};
-        std::printf("CHORDS: F3 %zu toner (%d röster), Live %zu, utanför zonen %d röst, zon F2 %d, strum %d -> %d, REC %d, arp %d slag\n",
-                    t1.size(), v1, t2.size(), v77, t3.empty() ? -1 : t3[0], s1, s2, vrec, arpSlag);
-        KRAV(t1 == cmaj9 && v1 == 5 && slappt && t2 == cmaj9 && v77 == 1 && inget77 && t3 == cmaj9l, "CHORDS: PALETTE spelar fel (zon, oktav eller MIDI)");
-        KRAV(s1 == 1 && s2 == 5, "CHORDS: strum (%d -> %d)", s1, s2);
-        KRAV(moll == fm && dur == fdur && eg == egv && tom == tomv, "CHORDS: SPLIT eller OWN spelar fel");
-        KRAV(vrec == 1 && recInget && arpSlag >= 4, "CHORDS: REC eller ARP (%d %d %d)", vrec, recInget, arpSlag);
-        // FOLLOW: utanför zonen följer tangenterna skalan (NOTE, A-moll) eller ackordet som spelas (PALETTE, Cmaj9 = C-dur)
-        auto f1 = ny(1); f1->setParam(cp.find("chscale"), 10); f1->setFollow(true);
-        f1->noteOn(42, 100); f1->noteOn(37, 100); kor(*f1, 0.02);
-        const auto fn = klingar(*f1);
-        auto f0 = ny(1); f0->setParam(cp.find("chscale"), 10);   // FOLLOW av: tangenterna som de är
-        f0->noteOn(42, 100); kor(*f0, 0.02);
-        const auto fa = klingar(*f0);
-        auto f2 = ny(2); f2->setFollow(true); f2->noteOn(53, 100); kor(*f2, 0.02); f2->noteOn(49, 100); kor(*f2, 0.02);
-        const auto fp = klingar(*f2);
-        std::printf("CHORDS FOLLOW: NOTE Am 42,37 -> %s, av -> %s, PALETTE Cmaj9 + 49 -> %s\n", str(fn).c_str(), str(fa).c_str(), str(fp).c_str());
-        KRAV(str(fn) == "38 43 " && f1->meters().followRoot == 9, "CHORDS FOLLOW i NOTE följer inte skalan (%s)", str(fn).c_str());
-        KRAV(str(fa) == "42 ", "CHORDS utan FOLLOW ändrar tonen (%s)", str(fa).c_str());
-        KRAV(std::count(fp.begin(), fp.end(), 50) == 1 && std::count(fp.begin(), fp.end(), 49) == 0, "CHORDS FOLLOW följer inte ackordet (%s)", str(fp).c_str());
+        Core c; c.prepare(sr); c.loadPreset(1); c.setParam(cp.find("rvb"), 0);
+        c.setParam(cp.find("chmode"), 2); c.setParam(cp.find("chzone"), 53); c.setParam(cp.find("chstrum"), 0);
+        c.noteOn(53, 100); c.midi(0x90, 60, 100); kor(c, 0.1);
+        std::printf("gammalt projekt med CHORDS PALETTE: F3 och C4 spelar %s\n", str(klingar(c)).c_str());
+        KRAV(str(klingar(c)) == "53 60 ", "CHORDS ska vara borta: zonens tangenter spelar vanliga toner (%s)", str(klingar(c)).c_str());
+        c.noteOff(53); c.midi(0x80, 60, 0); kor(c, 0.02);
+        KRAV(klingar(c).empty(), "tonerna släpps (%s)", str(klingar(c)).c_str());
     }
     // MOD Advanced: modulationsmatrisen finns i kärnan (BRIS och BRIS MPE), en kabel LFO 2 -> CUTOFF hörs, mängd 0 = som förut
     {

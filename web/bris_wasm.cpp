@@ -45,11 +45,6 @@ EXPORT(bris_scope_len) int bris_scope_len() { return blonda::app::kScopeLen; }
 EXPORT(bris_note_on) void bris_note_on(int n, int v) { core->noteOn(n, v); }
 EXPORT(bris_note_off) void bris_note_off(int n) { core->noteOff(n); }
 EXPORT(bris_pad_note) void bris_pad_note(int n, int v) { core->padNote(n, v); }
-// CHORDS: eget ackord på tangent k (högst sex toner i bufferten), och REC
-int ackBuf[6];
-EXPORT(bris_ack_buf) int* bris_ack_buf() { return ackBuf; }
-EXPORT(bris_set_ackord) void bris_set_ackord(int k, int n) { core->setEgetAckord(k, ackBuf, n); }
-EXPORT(bris_ackord_rec) void bris_ackord_rec(int on) { core->setAckordRec(on != 0); }
 EXPORT(bris_pad_clear) void bris_pad_clear() { core->padClear(); }
 EXPORT(bris_pad_lagg) void bris_pad_lagg(int p, int n, int v) { core->padLagg(p, n, v); }   // pad p (0-3 skärmen, 4 = den gamla)
 EXPORT(bris_pad_off) void bris_pad_off(int p) { core->padOff(p); }
