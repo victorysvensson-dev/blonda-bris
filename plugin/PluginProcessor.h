@@ -7,11 +7,12 @@
 #include <atomic>
 
 #include "bris_core.h"
+#include "midistyr.h"
 
-class BrisProcessor : public juce::AudioProcessor {
+class BrisProcessor : public juce::AudioProcessor, private juce::Timer {
 public:
     BrisProcessor();
-    ~BrisProcessor() override = default;
+    ~BrisProcessor() override { stopTimer(); }
 
     // ---- AudioProcessor
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
@@ -74,11 +75,36 @@ public:
     double getHostTempo() const { return hostTempo.load(); }   // 0 = värden anger inget tempo
     juce::String uiState;
 
+    // ---- MIDI learn och OP-1 field (core/midistyr.h). Kopplingarna sparas i en fil per produkt, gemensam för alla
+    // projekt. CC som styr ratter tas om hand i ljudtråden och sätts på meddelandetråden (även med fönstret stängt);
+    // det som styr gränssnittet (OP-1:s ockra och orange ratt, pressarna, en inlärd CC) hämtas av fönstret.
+    static juce::File midiLearnFile();
+    juce::var getMidiKarta() const;                 // { "cc": "parameter-id", ... }
+    void setMidiKarta(const juce::var& karta);      // sätter och sparar
+    void setLar(bool on) { larA.store(on); }        // MIDI learn: nästa CC fångas och skickas till gränssnittet
+    bool op1Inkopplad() const { return op1A.load(); }
+    void setOp1(bool on) { op1A.store(on); }        // (testerna; annars följer den enhetslistan)
+    void hanteraMidi();                             // händelser från ljudtråden: ratter, och gränssnittets kö
+    std::vector<juce::var> taUiHandelser() { auto v = std::move(uiHandelser); uiHandelser.clear(); return v; }
+
     struct MeterSnap { blonda::app::Meters m; };
     bool readMeters(MeterSnap& out);   // false om inget nytt
 
 private:
     void applyProgramToHost(int factoryIndex);
+    void timerCallback() override;
+    void sokOp1();
+    void satt01(int i, double x);
+
+    // MIDI learn / OP-1: kopplingarna (meddelandetråden skriver, ljudtråden läser), händelser ljudtråd -> meddelandetråd
+    blonda::app::MidiStyr styr;                       // ljudtråden
+    std::array<std::atomic<int>, 128> lardA {};       // CC -> parameterindex (-1)
+    std::atomic<bool> op1A { false }, larA { false };
+    juce::AbstractFifo midiFifo { 256 };
+    std::array<blonda::app::MidiStyr::Hand, 256> midiBuf {};
+    std::vector<juce::var> uiHandelser;               // till gränssnittet
+    int op1Idx[blonda::app::kNumMotorer + 1][2] {};   // OP-1:s blå och grå ratt per motor (parameterindex)
+    int iMotorP = -1, sokRakna = 0, op1Senast = -1;
 
     juce::AudioProcessorValueTreeState apvts;
     std::vector<juce::RangedAudioParameter*> params;

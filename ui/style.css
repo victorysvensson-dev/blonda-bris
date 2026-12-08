@@ -399,3 +399,23 @@ html.still .logo.lyssnar span { animation: none; color: var(--a); }
   .matris .slots { gap: 2px; max-height: calc(100vh - 190px); }
   .matris .slot select { padding: 1px 0; }
 }
+
+/* OP-1 field inkopplad: menyknappen (ljuden, ockra ratten) får en ockra ring, flikarna (orange ratten) blir orange och
+   sidan man är på full orange; reglagen som blå och grå ratt styr får sina färger (ritas i knob(), reglaget här) */
+html.op1 #menuBtn { border-radius: 50%; box-shadow: 0 0 0 2px #c99a2e; }
+html.op1 #tabs button, html.op1 #tabs2 button { color: #ee6a2a; opacity: .5; }
+html.op1 #tabs button.on, html.op1 #tabs2 button.on { color: #ee6a2a; opacity: 1; }
+html.op1 #tabs button.on::after, html.op1 #tabs2 button.on::after { background: #ee6a2a; }
+.slider.op1-bla .fill { background: #3d74d4; } .slider.op1-bla .hd { border-color: #3d74d4; background: #3d74d4; }
+.slider.op1-gra .fill { background: #8e9399; } .slider.op1-gra .hd { border-color: #8e9399; background: #8e9399; }
+/* MIDI learn: reglagen går att välja (prickad ram), det valda pulserar, kopplade visar sitt CC-nummer */
+html.midilar [data-pid] { position: relative; outline: 1px dashed var(--a2); outline-offset: 3px; border-radius: 10px; cursor: pointer; }
+html.midilar [data-pid].larvald { outline: 1.5px solid var(--a); animation: larpuls 1.2s ease-in-out infinite; }
+@keyframes larpuls { 50% { outline-offset: 6px; } }
+html.midilar [data-pid]:not([data-cc=""])::after { content: attr(data-cc); position: absolute; top: -9px; right: -6px; font-size: 7.5px; letter-spacing: .14em;
+  background: var(--a); color: #fff; border-radius: 6px; padding: 2px 5px; white-space: nowrap; pointer-events: none; }
+#larbar { position: fixed; left: 50%; top: 68px; transform: translateX(-50%); z-index: 40; display: none; align-items: center; gap: 16px;
+  padding: 9px 12px 9px 18px; border-radius: 22px; background: var(--a); color: #fff; font-size: 10px; letter-spacing: .22em; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+#larbar.open { display: flex; }
+#larbar .h { opacity: .8; }
+#larbar .klar { color: #fff; background: rgba(255, 255, 255, .2); border-radius: 14px; padding: 5px 12px; letter-spacing: .22em; font-size: 10px; }

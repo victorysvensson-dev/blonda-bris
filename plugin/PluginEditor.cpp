@@ -108,6 +108,7 @@ void BrisEditor::sendState() {
     o->setProperty("preset", proc.currentPreset());
     o->setProperty("glid", proc.getGlidMode());
     o->setProperty("follow", proc.getFollow());
+    o->setProperty("midikarta", proc.getMidiKarta()); o->setProperty("op1", proc.op1Inkopplad());   // MIDI learn, OP-1
     o->setProperty("mpe", (bool)BRIS_MPE);   // appen BRIS MPE (namnet); glidet är per finger i båda
     o->setProperty("user", proc.loadUserPresets());
     o->setProperty("pattern", proc.getPattern());
@@ -159,6 +160,10 @@ void BrisEditor::onMessage(const juce::var& m) {
         proc.uiPad(m.getProperty("n", {}), (int)m.getProperty("v", 100), (int)m.getProperty("p", 4));
     } else if (t == "padslide") {
         proc.uiPadSlide((int)m.getProperty("p", 0), (float)(double)m.getProperty("v", 0.0));
+    } else if (t == "lar") {   // MIDI learn: nästa CC fångas
+        proc.setLar((bool)m.getProperty("on", false));
+    } else if (t == "midikarta") {   // MIDI learn: kopplingarna (sparas i appen)
+        proc.setMidiKarta(m.getProperty("karta", {}));
     } else if (t == "follow") {
         proc.uiFollow((bool)m.getProperty("on", false));
     } else if (t == "band") {
@@ -240,6 +245,17 @@ void BrisEditor::timerCallback() {
         if (auto* peer = getPeer()) webbvyJusterad = brisJusteraWebbvy(peer->getNativeHandle());
    #endif
     if (!ready) return;
+    // MIDI learn och OP-1 field: gränssnittets händelser, och OP-1 inkopplad eller inte
+    for (auto& h : proc.taUiHandelser()) send(h);
+    if (const bool op1 = proc.op1Inkopplad(); (int)op1 != sentOp1) {
+        sentOp1 = (int)op1;
+        auto* o = new juce::DynamicObject(); o->setProperty("t", "op1"); o->setProperty("on", op1); send(juce::var(o));
+        if (op1)   // den fristående appen: OP-1:s ingång slås på direkt
+            if (auto* h = juce::StandalonePluginHolder::getInstance())
+                for (const auto& d : juce::MidiInput::getAvailableDevices())
+                    if (d.name.containsIgnoreCase("OP-1") && !h->deviceManager.isMidiInputDeviceEnabled(d.identifier))
+                        h->deviceManager.setMidiInputDeviceEnabled(d.identifier, true);
+    }
     // parametrar som ändrats av värden (automation, program) eller av ett ljudbyte
     juce::DynamicObject::Ptr changed;
     for (int i = 0; i < proc.numParams(); ++i) {

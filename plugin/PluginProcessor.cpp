@@ -2,6 +2,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include <BinaryData.h>
+#include <juce_audio_devices/juce_audio_devices.h>
 
 using namespace blonda::app;
 
@@ -58,6 +59,85 @@ BrisProcessor::BrisProcessor()
     loadSfx();
     // startljud: "bris" (index 65, en PAD/iris) om inget sparat tillstånd läses in
     applyProgramToHost(preset.load());
+    // MIDI learn och OP-1
+    for (auto& a : lardA) a.store(-1);
+    iMotorP = findParam("motor");
+    for (int m = 0; m <= kNumMotorer; ++m)
+        for (int r = 0; r < 2; ++r) op1Idx[m][r] = kOp1Ratt[m][r] ? findParam(kOp1Ratt[m][r]) : -1;
+    if (const auto f = midiLearnFile(); f.existsAsFile()) setMidiKarta(juce::JSON::parse(f.loadFileAsString()));
+    sokOp1();
+    startTimerHz(30);
+}
+
+// ---------------------------------------------------------------- MIDI learn och OP-1 field
+juce::File BrisProcessor::midiLearnFile() {
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+        .getChildFile("BLONDA").getChildFile(JucePlugin_Name).getChildFile("midi-learn.json");
+}
+
+juce::var BrisProcessor::getMidiKarta() const {
+    auto* o = new juce::DynamicObject();
+    for (int c = 0; c < 128; ++c)
+        if (const int i = lardA[(size_t)c].load(); i >= 0 && i < numParams()) o->setProperty(juce::String(c), params[(size_t)i]->getParameterID());
+    return juce::var(o);
+}
+
+void BrisProcessor::setMidiKarta(const juce::var& karta) {
+    for (auto& a : lardA) a.store(-1);
+    if (auto* o = karta.getDynamicObject())
+        for (const auto& p : o->getProperties()) {
+            const int c = p.name.toString().getIntValue(), i = findParam(p.value.toString());
+            if (c >= 0 && c < 128 && i >= 0) lardA[(size_t)c].store(i);
+        }
+    const auto f = midiLearnFile();
+    f.getParentDirectory().createDirectory();
+    f.replaceWithText(juce::JSON::toString(getMidiKarta(), false));
+}
+
+// OP-1 field är inkopplad när en MIDI-ingång heter "OP-1" (USB-namnet). (Den fristående appen slår på ingången, se
+// BrisEditor::timerCallback.)
+void BrisProcessor::sokOp1() {
+    bool finns = false;
+    for (const auto& d : juce::MidiInput::getAvailableDevices()) if (d.name.containsIgnoreCase("OP-1")) finns = true;
+    if ((int)finns != op1Senast) { op1Senast = (int)finns; op1A.store(finns); }   // bara när listan ändras (testerna sätter op1 själva)
+}
+
+void BrisProcessor::timerCallback() {
+    if (++sokRakna >= 30) { sokRakna = 0; sokOp1(); }   // en gång i sekunden
+    hanteraMidi();
+}
+
+void BrisProcessor::satt01(int i, double x) {
+    if (i < 0 || i >= numParams()) return;
+    params[(size_t)i]->setValueNotifyingHost((float)juce::jlimit(0.0, 1.0, x));
+}
+
+void BrisProcessor::hanteraMidi() {
+    using H = MidiStyr::Hand; using T = MidiStyr::Typ;
+    const int n = midiFifo.getNumReady();
+    if (n <= 0) return;
+    const auto r = midiFifo.read(n);
+    auto ta = [&](const H& h) {
+        int pi = -1;
+        if (h.typ == T::Param) pi = h.param;
+        else if (h.typ == T::Op1Ratt && (h.ratt == 0 || h.ratt == 2)) {   // blå och grå: motorns filter
+            const int m = iMotorP >= 0 ? juce::jlimit(0, kNumMotorer, (int)std::lround(paramValue(iMotorP))) : 0;
+            pi = op1Idx[m][h.ratt == 0 ? 0 : 1];
+            if (pi < 0) return;
+        }
+        if (pi >= 0) {
+            const auto& nr = params[(size_t)pi]->getNormalisableRange();
+            const int steg = nr.interval >= 1.0f ? juce::roundToInt((nr.end - nr.start) / nr.interval) : 0;
+            satt01(pi, MidiStyr::nyttVarde(h, params[(size_t)pi]->getValue(), steg));
+            return;
+        }
+        auto* o = new juce::DynamicObject(); o->setProperty("t", "midi");   // till gränssnittet
+        if (h.typ == T::Lar) { o->setProperty("typ", "lar"); o->setProperty("cc", h.cc); }
+        else { o->setProperty("typ", h.typ == T::Op1Tryck ? "tryck" : "ratt"); o->setProperty("ratt", h.ratt); o->setProperty("rel", h.rel); o->setProperty("v", h.v); }
+        if (uiHandelser.size() < 256) uiHandelser.push_back(juce::var(o));
+    };
+    for (int k = 0; k < r.blockSize1; ++k) ta(midiBuf[(size_t)(r.startIndex1 + k)]);
+    for (int k = 0; k < r.blockSize2; ++k) ta(midiBuf[(size_t)(r.startIndex2 + k)]);
 }
 
 bool BrisProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
@@ -306,13 +386,24 @@ void BrisProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
             pos += len;
         }
     };
+    for (int c = 0; c < 128; ++c) styr.lard[c] = lardA[(size_t)c].load(std::memory_order_relaxed);
+    styr.op1 = op1A.load(std::memory_order_relaxed); styr.lar = larA.load(std::memory_order_relaxed);
     for (const auto meta : midi) {
         const int at = juce::jlimit(0, n, meta.samplePosition);
         render(at);
         const auto msg = meta.getMessage();
         const auto* raw = msg.getRawData();
-        if (msg.getRawDataSize() >= 2 && raw[0] < 0xF0)
+        if (msg.getRawDataSize() >= 2 && raw[0] < 0xF0) {
+            if ((raw[0] & 0xF0) == 0xB0 && msg.getRawDataSize() > 2) {   // MIDI learn och OP-1 först (core/midistyr.h)
+                const auto h = styr.cc(raw[1], raw[2]);
+                if (h.typ != MidiStyr::Typ::Ingen) {
+                    const auto w = midiFifo.write(1);
+                    if (w.blockSize1 > 0) midiBuf[(size_t)w.startIndex1] = h;
+                    continue;
+                }
+            }
             core.midi(raw[0], raw[1], msg.getRawDataSize() > 2 ? raw[2] : 0);
+        }
     }
     render(n);
     for (int ch = 2; ch < buffer.getNumChannels(); ++ch) buffer.clear(ch, 0, n);

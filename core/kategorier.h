@@ -314,4 +314,16 @@ inline constexpr GlidInfo kGlid[kNumGlid] = {
     {"wah", "WAH", "lfocut", 0.6, false},
 };
 
+// OP-1 field: parametern som den blå och den grå ratten styr i varje motor (0 = BRIS); nullptr = ingen
+inline constexpr const char* kOp1Ratt[kNumMotorer + 1][2] = {
+    {"cut", "res"},
+    {"ogton", "ogswell"},
+    {"sjton", "sjform"},
+    {"svton", "svbark"},
+    {"oncut", "onres"},
+    {"krvok", "krglans"},
+    {nullptr, nullptr},
+    {"spcut", "spres"},
+};
+
 }  // namespace blonda::app

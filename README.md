@@ -21,6 +21,16 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.31.0
+
+- OP-1 field: när den är inkopplad (i CTRL-läget, shift + COM -> T2) får menyknappen en ockra ring och flikarna blir
+  orange. Blå ratt = cutoff (dess reglage blir blått), grå = resonans (grått), ockra = bläddra ljud (tryck öppnar och
+  stänger ljudmenyn), orange = byta sida. I de hemliga motorerna styr blå och grå motorns ton/filter. Fungerar på Mac,
+  iPad, i Logic/Ableton och på webben (Chrome). Med en OP-1 inkopplad är CC 1 dess blå ratt i stället för modhjulet.
+- MIDI LEARN (i menyn): tryck på en ratt i BRIS och vrid på en ratt på klaviaturen, så är de kopplade; tryck två
+  gånger på en kopplad ratt för att ta bort kopplingen. Kopplingarna sparas i appen och gäller i alla projekt (i
+  pluggen även med fönstret stängt).
+
 ## 1.30.0
 
 - CHORDS är borttaget: PADS med sina fyra ackord tar över (egna ackord spelas in med REC som förut). Enklare och

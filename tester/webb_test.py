@@ -952,6 +952,71 @@ with sync_playwright() as p:
     pg.click("#mfoot button:has-text('MOTION OFF')")
     pg.close(); bl.close()
 
+    # ---------------------------------------------------------------- OP-1 field och MIDI learn (en låtsad MIDI-enhet)
+    # Webbläsaren får en MIDI-ingång som heter "OP-1"; window.__midiIn([status, d1, d2]) skickar från den.
+    bl = p.chromium.launch()
+    ctx = bl.new_context(viewport={"width": 1280, "height": 820})
+    ctx.add_init_script("""(() => {
+        const inp = { name: 'OP-1', onmidimessage: null };
+        window.__midiIn = (d) => inp.onmidimessage && inp.onmidimessage({ data: new Uint8Array(d) });
+        const acc = { inputs: new Map([['op1', inp]]), outputs: new Map(), onstatechange: null };
+        navigator.requestMIDIAccess = () => Promise.resolve(acc);
+    })()""")
+    pg = ctx.new_page(); pg.on("pageerror", lambda e: krav(False, f"OP-1: fel på sidan ({e})"))
+    pg.goto(URL); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(900); pg.click("#start"); pg.wait_for_timeout(700)
+    pg.evaluate("__bris.selectPreset(1)"); pg.wait_for_timeout(300)
+    pg.evaluate("__bris.tab('filter')"); pg.wait_for_timeout(300)
+    o1 = pg.evaluate("""(() => { const cs = (q) => getComputedStyle(document.querySelector(q));
+        return { op1: document.documentElement.classList.contains('op1'), ring: cs('#menuBtn').boxShadow, flik: cs('#tabs button:not(.on)').color, pa: cs('#tabs button.on').color,
+                 bla: !!document.querySelector('[data-pid="cut"].op1-bla'), gra: !!document.querySelector('[data-pid="res"].op1-gra') }; })()""")
+    pg.screenshot(path=f"{UT}/op1.png")
+    krav(o1["op1"] and "201, 154, 46" in o1["ring"] and "238, 106, 42" in o1["flik"] and "238, 106, 42" in o1["pa"] and o1["bla"] and o1["gra"],
+         f"OP-1: inkopplad ger ockra ring runt menyn, orange flikar, blå cutoff och grå resonans ({o1})")
+    # blå ratt relativt: cutoff upp; grå: resonans upp; och CC 1 är inte modhjulet (glidet rörs inte)
+    c0 = pg.evaluate("__bris.S.v.cut"); r0 = pg.evaluate("__bris.S.v.res")
+    for _ in range(10): pg.evaluate("__midiIn([0xB0, 1, 1])")
+    for _ in range(6): pg.evaluate("__midiIn([0xB0, 3, 1])")
+    pg.wait_for_timeout(200)
+    c1 = pg.evaluate("__bris.S.v.cut"); r1 = pg.evaluate("__bris.S.v.res")
+    krav(c1 > c0 + 0.05 and r1 > r0 + 0.03, f"OP-1: blå ratt styr cutoff och grå resonansen ({c0:.3f} -> {c1:.3f}, {r0:.3f} -> {r1:.3f})")
+    # ockra: nästa ljud; orange: nästa sida; pressen på ockra öppnar och stänger ljudmenyn
+    p0 = pg.evaluate("__bris.S.preset"); pg.evaluate("__midiIn([0xB0, 2, 1])"); pg.wait_for_timeout(300)
+    p1 = pg.evaluate("__bris.S.preset")
+    t0 = pg.evaluate("__bris.S.tab"); pg.evaluate("__midiIn([0xB0, 4, 1])"); pg.wait_for_timeout(300)
+    t1 = pg.evaluate("__bris.S.tab"); pg.evaluate("__midiIn([0xB0, 4, 127])"); pg.wait_for_timeout(300)
+    t2 = pg.evaluate("__bris.S.tab")
+    krav(p1 != p0 and t1 != t0 and t2 == t0, f"OP-1: ockra byter ljud ({p0} -> {p1}), orange byter sida fram och tillbaka ({t0} -> {t1} -> {t2})")
+    pg.evaluate("__midiIn([0xB0, 67, 127]); __midiIn([0xB0, 67, 0])"); pg.wait_for_timeout(300)
+    m1 = pg.evaluate("document.querySelector('#menu').classList.contains('open')")
+    pg.evaluate("__midiIn([0xB0, 67, 127]); __midiIn([0xB0, 67, 0])"); pg.wait_for_timeout(300)
+    m2 = pg.evaluate("document.querySelector('#menu').classList.contains('open')")
+    krav(m1 and not m2, f"OP-1: pressen på ockra öppnar och stänger ljudmenyn ({m1}, {m2})")
+    # MIDI learn: menyn -> MIDI LEARN, tryck på en ratt, skicka CC 21 = kopplad; CC 21 styr den sedan; sparas
+    pg.evaluate("__bris.tab('filter')"); pg.wait_for_timeout(300)
+    pg.click("#menuBtn"); pg.wait_for_timeout(300); pg.click("#menu .midilarrad"); pg.wait_for_timeout(300)
+    l0 = pg.evaluate("({ lar: document.documentElement.classList.contains('midilar'), bar: getComputedStyle(document.querySelector('#larbar')).display })")
+    mal = pg.evaluate("[...document.querySelectorAll('#left [data-pid], #right [data-pid]')].map((e) => e.dataset.pid).find((id) => id !== 'cut' && id !== 'res')")
+    pg.locator(f'[data-pid="{mal}"]').first.click(); pg.wait_for_timeout(200)
+    vald = pg.evaluate(f"document.querySelector('[data-pid=\"{mal}\"]').classList.contains('larvald')")
+    pg.evaluate("__midiIn([0xB0, 21, 50])"); pg.wait_for_timeout(300)
+    l1 = pg.evaluate(f"({{ karta: __bris.S.midiKarta, cc: document.querySelector('[data-pid=\"{mal}\"]').dataset.cc, spar: JSON.parse(localStorage.getItem('blonda-bris-v1-midi') || '{{}}') }})")
+    pg.screenshot(path=f"{UT}/midilearn.png")
+    krav(l0["lar"] and l0["bar"] == "flex" and vald and l1["karta"].get("21") == mal and l1["cc"] == "CC 21" and l1["spar"].get("21") == mal,
+         f"MIDI learn: tryck på {mal} och vrid CC 21 kopplar dem, sparas ({l0}, {vald}, {l1})")
+    pg.click("#larbar .klar"); pg.wait_for_timeout(200)
+    pinfo = pg.evaluate(f"BRIS_DATA.params.find((p) => p.id === '{mal}')")
+    pg.evaluate("__midiIn([0xB0, 21, 127])"); pg.wait_for_timeout(300)
+    krav(abs(pg.evaluate(f"__bris.S.v['{mal}']") - pinfo["max"]) < 1e-6 and not pg.evaluate("document.documentElement.classList.contains('midilar')"),
+         f"MIDI learn: CC 21 styr {mal} (127 = max {pinfo['max']}: {pg.evaluate(f'__bris.S.v[{chr(39)}{mal}{chr(39)}]')})")
+    # ta bort: MIDI LEARN, tryck två gånger på ratten
+    pg.click("#menuBtn"); pg.wait_for_timeout(300); pg.click("#menu .midilarrad"); pg.wait_for_timeout(200)
+    pg.locator(f'[data-pid="{mal}"]').first.click(); pg.wait_for_timeout(150); pg.locator(f'[data-pid="{mal}"]').first.click(); pg.wait_for_timeout(200)
+    krav(pg.evaluate("Object.keys(__bris.S.midiKarta).length === 0 && Object.keys(JSON.parse(localStorage.getItem('blonda-bris-v1-midi'))).length === 0"),
+         "MIDI learn: två tryck på en kopplad ratt tar bort kopplingen")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    krav(not pg.evaluate("document.documentElement.classList.contains('midilar')"), "MIDI learn: Escape lämnar inlärningen")
+    pg.close(); ctx.close(); bl.close()
+
     def blomma(bl, foto, med):
         pg = bl.new_page(viewport={"width": 900, "height": 700})
         pg.goto(URL); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(900)   # typsnittet ändrar scenens storlek

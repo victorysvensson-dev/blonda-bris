@@ -12,7 +12,8 @@
 
   // ---------------------------------------------------------------- tillstånd
   const S = {
-    kits: [], trum: {}, tempo: 120, hostTempo: false,   // KNAPPSATSEN: upplåsta trumset (koder), egna mönster per trumset, tempot
+    kits: [], trum: {}, tempo: 120, hostTempo: false,
+    midiKarta: {}, op1: false, lar: false, larId: null,   // MIDI learn (CC -> ratt), OP-1 field inkopplad, inlärningsläget och ratten som väntar   // KNAPPSATSEN: upplåsta trumset (koder), egna mönster per trumset, tempot
     v: {}, preset: 65, tab: "play", oct: 0, standalone: false, web: Bridge.mode === "web", midi: [],
     m: { env: 0, lfo: 0, pk: 0, mask: 0, nc: 0, glid: 0, wp: 0, scope: null, fr: -1, fm: 0, an: -1, step: -1, stepT: 0 }, mod: {},
     kz: 1, kh: null,
@@ -51,6 +52,8 @@
   const KP_TON = { 1: 36, 2: 38, 3: 39, 4: 42, 5: 46, 6: 37, 7: 41, 8: 43, 9: 45, 0: 44, punkt: 47 };   // KICK SNARE CLAP C.HAT O.HAT RIM pukorna BELL
   const KP_SFX = { KLICK: 6, FEL: 14, RATT: 16 };   // core/ljudeffekter.h
   const KP_IKON = '<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.6 7h.8M11.6 7h.8M14.6 7h.8M8.6 10.5h.8M11.6 10.5h.8M14.6 10.5h.8M8.6 14h.8M11.6 14h.8M14.6 14h.8M8.6 17.5h3.8"/></svg>';
+  // MIDI LEARN: ett MIDI-uttag (fem stift) i samma linjestil
+  const MIDI_IKON = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 20.4v-2.4h4v2.4"/><circle cx="7.4" cy="11.6" r=".5"/><circle cx="16.6" cy="11.6" r=".5"/><circle cx="8.8" cy="8" r=".5"/><circle cx="15.2" cy="8" r=".5"/><circle cx="12" cy="6.6" r=".5"/></svg>';
   const kpSet = () => (hemOf("knappsatsen") || {}).trumset || [];
   // ljuspass-scenernas ljus per ton (linjär färg): KRISTALL lila/bärnsten, ORGELN levande ljus (djupare nertill)
   const ljusFarg = (n) => {
@@ -301,7 +304,7 @@
   }
 
   function knob(id, label) {
-    const k = el("div", "knob");
+    const k = el("div", "knob"); k.dataset.pid = id;
     const c = el("canvas"); const lab = el("div", "lab", label); lab.dataset.t = label;
     k.append(c, lab);
     const draw = (v) => {
@@ -312,7 +315,8 @@
       const r = s / 2 - 2.5, a0 = PI * 0.75, a1 = PI * 2.25;
       g.lineCap = "round"; g.lineWidth = 1.4;
       g.strokeStyle = `rgba(${INK},0.16)`; g.beginPath(); g.arc(s / 2, s / 2, r, a0, a1); g.stroke();
-      const acc = getComputedStyle(document.documentElement).getPropertyValue("--a").trim();
+      const acc = k.classList.contains("op1-bla") ? OP1_FARG.bla : k.classList.contains("op1-gra") ? OP1_FARG.gra
+        : getComputedStyle(document.documentElement).getPropertyValue("--a").trim();   // OP-1: ratten som styr den har dess färg
       g.strokeStyle = acc; g.lineWidth = 2;
       const mid = p.min < 0 ? a0 + (a1 - a0) / 2 : a0;
       const av = a0 + (a1 - a0) * x;
@@ -332,7 +336,7 @@
   }
 
   function slider(id, label) {
-    const s = el("div", "slider");
+    const s = el("div", "slider"); s.dataset.pid = id;
     const lab = el("div", "lab", label); lab.dataset.t = label;
     const tr = el("div", "tr"); const fill = el("div", "fill"); const hd = el("div", "hd");
     const mf = el("div", "mfill"), md = el("div", "mdot");   // glidet: ljusare linje och prick till det modulerade värdet
@@ -485,6 +489,7 @@
   let knobEls = [], browserEl = null;
   let flikSig = "";
   function buildPanels() {
+    queueMicrotask(() => { op1Farg(); updLar(); });   // OP-1:s färger och MIDI learn på de nya reglagen
     const lista = sidor();
     const pg = lista.find((p) => p.id === S.tab) || lista[0];
     const sig = lista.map((p) => p.name).join();
@@ -980,6 +985,9 @@
       const b = el("button", "it kodrad", `${KP_IKON}<span>ENTER CODE</span>`); b.setAttribute("aria-label", "Enter code");
       b.onclick = () => { closeMenu(); kpOppna(); };
       list.append(b);
+      const ml = el("button", "it kodrad midilarrad", `${MIDI_IKON}<span>MIDI LEARN</span>`); ml.setAttribute("aria-label", "MIDI learn");
+      ml.onclick = () => { closeMenu(); larLage(true); };
+      list.append(ml);
     }
     const uppl = HEM.filter((h) => S.hemliga.includes(h.id));
     if (uppl.length) {
@@ -1097,7 +1105,86 @@
       val(sekt("BUFFER"), bufs, m.buf, (v) => String(v), (v) => Bridge.send({ t: "setdev", what: "buf", v }));
     }
   };
-  window.addEventListener("keydown", (e) => { if (e.key === "Escape") stangDev(); });
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape") { stangDev(); larLage(false); } });
+
+  // ---------------------------------------------------------------- MIDI learn och OP-1 field
+  // MIDI LEARN (menyn): tryck på en ratt (den pulserar) och vrid på en ratt på klaviaturen, så är de kopplade; tryck
+  // på en vald ratt igen för att ta bort kopplingen. Kopplingarna sparas i appen (pluggen: en fil, webben: webbläsaren).
+  // OP-1 field (core/midistyr.h): blå och grå styr motorns filter (ljudet sköter det), ockra bläddrar ljud (pressen
+  // öppnar ljudmenyn) och orange byter sida. När den är inkopplad får menyknappen en ockra ring, flikarna blir orange
+  // och reglagen som blå och grå styr får sina färger.
+  const OP1_FARG = { bla: "#3d74d4", ockra: "#c99a2e", gra: "#8e9399", orange: "#ee6a2a" };
+  const op1Id = (r) => { const m = Math.round(S.v.motor || 0); return ((D.op1 || [])[m] || [])[r] || null; };
+  function op1Farg() {
+    document.documentElement.classList.toggle("op1", !!S.op1);
+    const b = S.op1 ? op1Id(0) : null, g = S.op1 ? op1Id(1) : null;
+    document.querySelectorAll("[data-pid]").forEach((e) => {
+      const fb = e.dataset.pid === b, fg = e.dataset.pid === g;
+      if (e.classList.contains("op1-bla") !== fb || e.classList.contains("op1-gra") !== fg) {
+        e.classList.toggle("op1-bla", fb); e.classList.toggle("op1-gra", fg); e._draw && e._draw();
+      }
+    });
+  }
+  function larLage(on) {
+    if (!on && !S.lar) return;
+    S.lar = !!on; S.larId = null;
+    Bridge.send({ t: "lar", on: false });
+    document.documentElement.classList.toggle("midilar", S.lar);
+    let bar = $("#larbar");
+    if (S.lar && !bar) {
+      bar = el("div", ""); bar.id = "larbar";
+      bar.append(el("span", "t", "MIDI LEARN"), el("span", "h", "TAP A KNOB, THEN MOVE A CONTROL"));
+      const k = el("button", "klar", "DONE"); k.onclick = () => larLage(false); bar.append(k);
+      document.body.append(bar);
+    }
+    if (bar) bar.classList.toggle("open", S.lar);
+    updLar();
+  }
+  function updLar() {
+    const cc = {}; for (const c in S.midiKarta) cc[S.midiKarta[c]] = c;
+    document.querySelectorAll("[data-pid]").forEach((e) => {
+      e.dataset.cc = cc[e.dataset.pid] !== undefined ? "CC " + cc[e.dataset.pid] : "";
+      e.classList.toggle("larvald", S.lar && S.larId === e.dataset.pid);
+    });
+    const h = $("#larbar .h");
+    if (h) h.textContent = S.larId ? "MOVE A CONTROL ON YOUR KEYBOARD" : "TAP A KNOB, THEN MOVE A CONTROL";
+  }
+  function sparaKarta() { Bridge.send({ t: "midikarta", karta: S.midiKarta }); updLar(); }
+  // i inlärningsläget fångas trycket på ett reglage innan det hinner vridas
+  document.addEventListener("pointerdown", (e) => {
+    if (!S.lar) return;
+    const r = e.target.closest && e.target.closest("[data-pid]"); if (!r) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = r.dataset.pid;
+    if (S.larId === id) {   // samma ratt igen: ta bort kopplingen
+      for (const c in S.midiKarta) if (S.midiKarta[c] === id) delete S.midiKarta[c];
+      S.larId = null; Bridge.send({ t: "lar", on: false }); sparaKarta(); return;
+    }
+    S.larId = id; Bridge.send({ t: "lar", on: true }); updLar();
+  }, true);
+  let op1Abs = [null, null, null, null];   // OP-1 med absoluta rattar: senaste värdet (ett steg per fyra)
+  function op1Steg(h) {
+    if (h.rel) return Math.sign(h.v);
+    const f = op1Abs[h.ratt]; if (f === null || Math.abs(h.v - f) >= 4) { op1Abs[h.ratt] = h.v; return f === null ? 0 : Math.sign(h.v - f); }
+    return 0;
+  }
+  function midiHandelse(h) {
+    if (h.typ === "lar") {
+      if (!S.larId) return;
+      for (const c in S.midiKarta) if (S.midiKarta[c] === S.larId || +c === h.cc) delete S.midiKarta[c];
+      S.midiKarta[h.cc] = S.larId; S.larId = null;
+      Bridge.send({ t: "lar", on: false }); sparaKarta(); return;
+    }
+    if (h.typ === "tryck") { if (h.ratt === 1 && h.v) { if ($("#menu").classList.contains("open")) closeMenu(); else openMenu(); } return; }
+    if (h.typ !== "ratt") return;
+    const d = op1Steg(h); if (!d) return;
+    if (h.ratt === 1) step(d);   // ockra: nästa / förra ljudet
+    else if (h.ratt === 3) {     // orange: nästa / förra sidan
+      const lista = sidor(), i = Math.max(0, lista.findIndex((p) => p.id === S.tab));
+      const ny = lista[Math.max(0, Math.min(lista.length - 1, i + d))];
+      if (ny && ny.id !== S.tab) { S.tab = ny.id; buildPanels(); saveUi(); }
+    }
+  }
 
   function openMenu() { $("#menu").classList.add("open"); const on = $("#list .it.on"); if (on) on.scrollIntoView({ block: "center" }); }
   function closeMenu() { $("#menu").classList.remove("open"); }
@@ -1831,6 +1918,7 @@
       if (u.pads) { S.pads.hold = !!u.pads.hold; S.pads.follow = !!u.pads.follow; S.pads.open = !!u.pads.open; }
       S.adv = !!u.adv; if (u.advKalla) S.advKalla = u.advKalla; } catch (e) { /* */ } }
     if (typeof st.follow === "boolean") S.pads.follow = st.follow;   // pluggens sparade FOLLOW gäller
+    S.midiKarta = st.midikarta && typeof st.midikarta === "object" ? { ...st.midikarta } : {}; S.op1 = !!st.op1;
     S.pads.active = -1; S.pads.armed = -1; S.pads.rec = false;
     if (st.glid >= 0 && st.glid < GLID.length) S.glid.m = st.glid;   // pluggens sparade läge gäller
     S.preset = st.preset ?? S.preset;
@@ -1857,6 +1945,8 @@
   Bridge.on.params = (v) => { for (const id in v) setParam(id, v[id], false); if ("arp" in v) updPads(); };
   Bridge.on.preset = (i) => { if (i !== S.preset) { if (S.secret && !hemLjud(S.secret, i)) { lamnaHemlig(); buildMenu(); buildPanels(); } onPreset(i); } };
   Bridge.on.info = (m) => { if (m.midi) { S.midi = m.midi; buildFoot(); } };
+  Bridge.on.midi = (h) => midiHandelse(h);
+  Bridge.on.op1 = (on) => { S.op1 = on; op1Farg(); };
   Bridge.on.meters = (m) => {
     S.m.env = m.env; S.m.lfo = m.lfo; S.m.pk = m.pk; S.m.pl = m.pl ?? m.pk; S.m.pr = m.pr ?? m.pk; S.m.mask = m.mask; S.m.nc = m.nc; S.m.glid = m.glid || 0; S.m.wp = m.wp || 0;
     if (m.scope) S.m.scope = m.scope;

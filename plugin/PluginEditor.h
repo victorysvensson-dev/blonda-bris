@@ -21,7 +21,7 @@ private:
     BrisProcessor& proc;
     juce::WebBrowserComponent web;
     std::vector<double> sentValues;
-    int sentPreset = -1;
+    int sentPreset = -1, sentOp1 = -1;
     bool ready = false;
     uint32_t lastNc = 0;
     double sentHostTempo = -1.0;

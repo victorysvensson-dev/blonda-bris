@@ -132,6 +132,54 @@ int main() {
              "egna ljud sparas och läses tillbaka (%s)", f.getFullPathName().toRawUTF8());
         if (fanns) f.replaceWithText(gammal); else f.deleteFile();
     }
+    // MIDI learn och OP-1 field (core/midistyr.h): kopplingarna sparas i en fil (återställs efteråt)
+    {
+        const auto f = BrisProcessor::midiLearnFile();
+        const bool fanns = f.existsAsFile(); const auto gammal = fanns ? f.loadFileAsString() : juce::String();
+        std::unique_ptr<juce::AudioProcessor> b5(createPluginFilter());
+        auto& m5 = *dynamic_cast<BrisProcessor*>(b5.get());
+        m5.prepareToPlay(48000, 512); m5.setOp1(false);
+        const int iC = m5.findParam("cut"), iR = m5.findParam("res"), iM = m5.findParam("motor");
+        auto cc = [&](int nr, int v) { juce::MidiBuffer mb; mb.addEvent(juce::MidiMessage::controllerEvent(1, nr, v), 0);
+            juce::AudioBuffer<float> buf(2, 512); m5.processBlock(buf, mb); m5.hanteraMidi(); };
+        // inlärning: nästa CC går till gränssnittet och inte till ljudet
+        m5.setLar(true); cc(21, 40);
+        auto h = m5.taUiHandelser();
+        KRAV(h.size() == 1 && h[0]["typ"].toString() == "lar" && (int)h[0]["cc"] == 21, "MIDI learn: CC 21 fångas (%d händelser)", (int)h.size());
+        m5.setLar(false);
+        juce::DynamicObject::Ptr k = new juce::DynamicObject(); k->setProperty("21", "res"); m5.setMidiKarta(juce::var(k.get()));
+        cc(21, 100);
+        KRAV(std::abs(m5.paramValue(iR) - 100.0 / 127.0) < 0.01, "MIDI learn: CC 21 styr resonansen (%.3f)", m5.paramValue(iR));
+        std::unique_ptr<juce::AudioProcessor> b6(createPluginFilter());   // sparat i appen: en ny instans har kopplingen
+        auto& m6 = *dynamic_cast<BrisProcessor*>(b6.get());
+        KRAV(m6.getMidiKarta()["21"].toString() == "res", "MIDI learn sparas för alla projekt (%s)", juce::JSON::toString(m6.getMidiKarta(), true).toRawUTF8());
+        // OP-1: blå ratt (CC 1) relativt = cutoff upp och ner, inte modhjulet; grå (CC 3) = resonans (CC 21 är lärd
+        // till resonansen men CC 3 är OP-1:s); ockra och orange och pressarna går till gränssnittet
+        m5.setOp1(true);
+        m5.setParamFromUi(iC, 0.5); const double c0 = m5.paramValue(iC);
+        for (int i = 0; i < 10; ++i) cc(1, 1);
+        const double c1 = m5.paramValue(iC);
+        for (int i = 0; i < 4; ++i) cc(1, 127);
+        const double c2 = m5.paramValue(iC);
+        KRAV(c1 > c0 + 0.05 && c2 < c1 && c2 > c0, "OP-1: blå ratt styr cutoff (%.3f -> %.3f -> %.3f)", c0, c1, c2);
+        m5.setParamFromUi(iR, 0.2); for (int i = 0; i < 5; ++i) cc(3, 1);
+        KRAV(m5.paramValue(iR) > 0.22, "OP-1: grå ratt styr resonansen (%.3f)", m5.paramValue(iR));
+        cc(2, 1); cc(4, 127); cc(67, 127); cc(67, 0);
+        h = m5.taUiHandelser();
+        KRAV(h.size() == 4 && (int)h[0]["ratt"] == 1 && (int)h[0]["v"] == 1 && (bool)h[0]["rel"] && (int)h[1]["ratt"] == 3 && (int)h[1]["v"] == -1
+             && h[2]["typ"].toString() == "tryck" && (int)h[2]["ratt"] == 1 && (int)h[2]["v"] == 1 && (int)h[3]["v"] == 0,
+             "OP-1: ockra, orange och pressen går till gränssnittet (%d)", (int)h.size());
+        // absoluta värden (OP-1 med KNOBS absolute): ett värde i mitten gör ratten absolut
+        cc(1, 64); KRAV(std::abs(m5.paramValue(iC) - 64.0 / 127.0) < 0.01, "OP-1: absolut blå ratt (%.3f)", m5.paramValue(iC));
+        // i ONE styr blå ONE:s cutoff
+        m5.setParamFromUi(iM, 4); const int iOC = m5.findParam("oncut"); m5.setParamFromUi(iOC, 0.5);
+        cc(1, 100); KRAV(std::abs(m5.paramValue(iOC) - 100.0 / 127.0) < 0.01, "OP-1: blå ratt styr motorns filter (ONE, %.3f)", m5.paramValue(iOC));
+        m5.setParamFromUi(iM, 0);
+        // utan OP-1 är CC 1 modhjulet igen (går till ljudet, ingen händelse)
+        m5.setOp1(false); const double c3 = m5.paramValue(iC); cc(1, 90);
+        KRAV(m5.taUiHandelser().empty() && std::abs(m5.paramValue(iC) - c3) < 1e-9, "utan OP-1 är CC 1 modhjulet");
+        if (fanns) f.replaceWithText(gammal); else f.deleteFile();
+    }
     p.uiGlid(1, 0.0f);
     KRAV(q.getPattern().getProperty("notes", {}).size() == 4, "tillstånd: rullen (%d toner)", q.getPattern().getProperty("notes", {}).size());
 

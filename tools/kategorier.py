@@ -102,6 +102,19 @@ GLID = [
 ]
 GLID_TAKT = 0.6   # lrate minst så här medan man glider (0.1 * 1000^0.6 = ca 6 Hz)
 
+# OP-1 field: vad den blå och den grå ratten styr i varje motor (motor 0 = BRIS, sedan MOTORER i ordning). Filtret
+# där motorn har ett, annars dess ton och klang. None = ratten gör inget i den motorn (RYTM).
+OP1_RATTAR = [
+    ("cut", "res"),          # BRIS
+    ("ogton", "ogswell"),    # ORGEL: ton, svällare
+    ("sjton", "sjform"),     # SLÖJA: ton, formant
+    ("svton", "svbark"),     # STAV: ton, bett
+    ("oncut", "onres"),      # ONE
+    ("krvok", "krglans"),    # KÖR: vokal, klang
+    (None, None),            # RYTM
+    ("spcut", "spres"),      # SPEKTRUM
+]
+
 # De hemliga patcharna. Var och en har ett eget ljud som bara finns här (inte bland fabriksljuden): ljud = namnet
 # och alla inställningar, ovanpå init-ljudet. Inställningarna utanför BRIS-motorn (MOOD, bandet, rummet ...) sätts
 # tillbaka när man lämnar patchen. melodi = tonklasserna (0 = C) som låser upp den, i vilken oktav som helst, medan
@@ -314,6 +327,11 @@ def main():
           "inline constexpr GlidInfo kGlid[kNumGlid] = {"]
     for g in GLID:
         h.append(f'    {{"{g[0]}", "{g[1]}", "{g[3]}", {g[4]}, {"true" if g[5] else "false"}}},')
+    assert len(OP1_RATTAR) == len(MOTORER) + 1
+    h += ["};", "", "// OP-1 field: parametern som den blå och den grå ratten styr i varje motor (0 = BRIS); nullptr = ingen",
+          "inline constexpr const char* kOp1Ratt[kNumMotorer + 1][2] = {"]
+    for b_, g_ in OP1_RATTAR:
+        h.append("    {" + ", ".join(f'"{x}"' if x else "nullptr" for x in (b_, g_)) + "},")
     h += ["};", "", "}  // namespace blonda::app", ""]
     open(os.path.join(ROT, "core/kategorier.h"), "w", encoding="utf-8").write("\n".join(h))
 
@@ -392,6 +410,9 @@ def main():
         okand = [k for k in b_[3] if k not in giltiga]
         if okand: sys.exit(f"bandet {b_[0]}: okända parametrar {okand}")
         data["band"].append(dict(namn=b_[0], etikett=b_[1], farg=b_[2], satt=b_[3]))
+    for b_, g_ in OP1_RATTAR:
+        assert all(x is None or x in giltiga for x in (b_, g_)), (b_, g_)
+    data["op1"] = [list(x) for x in OP1_RATTAR]   # OP-1 field: blå och grå ratt per motor
     js = ("// GENERERAD av tools/kategorier.py – ändra inte för hand.\n"
           "window.BRIS_DATA = " + json.dumps(data, ensure_ascii=True, separators=(",", ":")) + ";\n")
     open(os.path.join(ROT, "ui/data.js"), "w", encoding="utf-8").write(js)
