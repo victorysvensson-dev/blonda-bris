@@ -235,11 +235,11 @@ jobs:
   # automatiskt), som SEQ.3. Kräver App Store Connect-nyckeln i repots secrets ASC_KEY_ID, ASC_ISSUER_ID och ASC_KEY_P8
   # (samma nyckel som SEQ.3, rollen Admin). Signeringen görs per körning: ett nytt distributionscertifikat och två
   # App Store-profiler (appen och AUv3-tillägget), som tas bort igen på slutet (tools/asc.py). Byggnumret är datum och
-  # tid (ÅÅÅÅMMDDTTMM), så varje körning blir ett nytt bygge. Utan nyckeln görs bara ett osignerat arkiv med iOS 26-SDK.
+  # tid (ÅÅÅÅMMDDTTMM), så varje körning blir ett nytt bygge. Utan nyckeln görs bara ett osignerat arkiv med iOS 27.1-SDK.
   testflight:
-    needs: [linux, mac]   # gör själv ett fullständigt iOS-arkiv (macOS 26); ios-jobbet (simulatorn) körs bredvid och stoppar inte
+    needs: [linux, mac]   # gör själv ett fullständigt iOS-arkiv (Xcode 27); ios-jobbet (simulatorn) körs bredvid och stoppar inte
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-26   # App Store Connect tar bara emot appar byggda med iOS 26-SDK eller senare
+    runs-on: xcode-27   # iOS 27.1-SDK eller senare: annars kör iPhone Duo appen i ett litet fönster med svarta kanter
     timeout-minutes: 60
     env: { K: "${{ secrets.ASC_KEY_ID }}", I: "${{ secrets.ASC_ISSUER_ID }}", P: "${{ secrets.ASC_KEY_P8 }}" }
     steps:
@@ -248,6 +248,9 @@ jobs:
         run: |
           X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1); echo "Xcode: $X"; sudo xcode-select -s "$X/Contents/Developer"
           xcodebuild -version; xcodebuild -showsdks | grep -i iphoneos
+          # iPhone Duo använder hela skärmen bara för appar byggda med iOS 27.1-SDK eller senare: stoppa hellre än att skicka ett äldre bygge
+          V=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sed 's/iphoneos//' | sort -V | tail -1); echo "iOS-SDK: $V"
+          [ "$(printf '%s\n27.1\n' "$V" | sort -V | head -1)" = "27.1" ] || { echo "::error::iOS-SDK $V är äldre än 27.1 (iPhone Duo)"; exit 1; }
       - name: Nyckeln
         id: nyckel
         run: |

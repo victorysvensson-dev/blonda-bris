@@ -21,6 +21,12 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.31.3
+
+- iPhone Duo: appen byggs nu med Xcode 27 och iOS 27.1-SDK (förut Xcode 26.6 och iOS 26.5). Appar byggda med en äldre
+  SDK visas på Duon i ett litet fönster med svarta kanter; nu fyller BRIS hela den uppfällda skärmen och använder
+  layouten från 1.31.2. TestFlight-bygget stoppar om SDK:n är äldre än 27.1.
+
 ## 1.31.2
 
 - iPhone Duo uppfälld: liggande (890 x 626) får flikarna plats mellan BLONDA och versionen (förut krockade ARP med
