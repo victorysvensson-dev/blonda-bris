@@ -254,8 +254,16 @@ main { position: relative; }
 }
 /* mellanbrett liggande (iPhone Duo uppfälld liggande, 890 x 626, små fönster): flikarna tätare så att de får plats
    mellan BLONDA och versionen */
+/* iPhone Duo liggande: större tangenter som växer nedåt, in i tomrummet under dem (hemlinjens marginal), så att
+   raden ovanför och blomman står kvar som förut. Minst 20 punkter (14 utan marginal) lämnas fria nedtill för hemgesten.
+   --kx = hur mycket tangenterna växer: det som går att ta under dem, högst skillnaden mot den större storleken. */
 @media (orientation: landscape) and (min-width: 700px) and (max-width: 1050px) and (min-height: 561px) {
-  #keys { height: clamp(150px, 31vh, 260px); }   /* iPhone Duo liggande: större tangenter, blomman har plats över */
+  #app {
+    --kx: min(calc(env(safe-area-inset-bottom, 0px) + 14px - max(14px, min(env(safe-area-inset-bottom, 0px), 20px))),
+              calc(clamp(150px, 31vh, 260px) - clamp(140px, 25vh, 230px)));
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px - var(--kx));
+  }
+  #keys { height: calc(clamp(140px, 25vh, 230px) + var(--kx)); }
 }
 @media (orientation: landscape) and (min-width: 700px) and (max-width: 1050px) {
   #tabs { gap: clamp(12px, 2.2vw, 30px); }

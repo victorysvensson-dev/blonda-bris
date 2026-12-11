@@ -21,6 +21,12 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.31.5
+
+- iPhone Duo liggande: tangenterna växer nedåt i stället för uppåt. Raden ovanför pianot och blomman står kvar där de
+  stod i 1.31.3, och pianot tar tomrummet under sig (hemlinjens marginal), med minst 20 punkter fritt nedtill för
+  hemgesten. Utan marginal (webben, datorn) är pianot som i 1.31.3.
+
 ## 1.31.4
 
 - Större piano på iPhone Duo liggande (och andra liggande skärmar 700–1050 punkter breda): 31 % av höjden i stället för
