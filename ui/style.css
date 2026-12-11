@@ -78,6 +78,14 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(210p
 .choice .opt i { width: 6px; height: 6px; border-radius: 50%; border: 1.1px solid var(--line); flex: none; }
 .choice .opt.on { opacity: 1; }
 .choice .opt.on i { background: var(--a); border-color: var(--a); }
+/* sidornas val: jämna kolumner, så att andra raden hamnar under den första (antalet sätts i app.js, passaVal) */
+.choice.rutn { display: grid; grid-template-columns: repeat(var(--k, 3), max-content); justify-content: start; }
+.choice.rutn.tett { column-gap: 14px; }
+.choice.rutn.tett .opt { letter-spacing: .18em; gap: 7px; }
+.cgrp { display: flex; flex-direction: column; gap: 8px; }
+.clab { font-size: 9.5px; letter-spacing: .3em; color: var(--mute); font-weight: 500; }
+/* ARP av: inställningarna tonas ner (går fortfarande att ställa) */
+.pa-av .kbox .pre, .pa-av .rbox .sliders { opacity: .4; transition: opacity .2s; }
 
 /* rader ovanför rattarna (MOOD, ARP) och knappen för de dolda rattarna */
 .kbox .pre { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
@@ -246,6 +254,9 @@ main { position: relative; }
 }
 /* mellanbrett liggande (iPhone Duo uppfälld liggande, 890 x 626, små fönster): flikarna tätare så att de får plats
    mellan BLONDA och versionen */
+@media (orientation: landscape) and (min-width: 700px) and (max-width: 1050px) and (min-height: 561px) {
+  #keys { height: clamp(150px, 31vh, 260px); }   /* iPhone Duo liggande: större tangenter, blomman har plats över */
+}
 @media (orientation: landscape) and (min-width: 700px) and (max-width: 1050px) {
   #tabs { gap: clamp(12px, 2.2vw, 30px); }
   #tabs button { letter-spacing: .26em; }
@@ -295,6 +306,12 @@ main { position: relative; }
 }
 @media (max-height: 330px) { #keys { display: none; } }
 /* MOOD på små telefoner: tätare så att blomman och fotknapparna får plats */
+/* telefon på höjden: valens rubrik till vänster om valen (sparar höjd åt blomman) */
+@media (orientation: portrait) and (max-width: 699px) {
+  .cgrp { flex-direction: row; align-items: flex-start; gap: 10px; }
+  .cgrp .clab { flex: none; width: 66px; padding-top: 7px; }
+  .cgrp .choice { flex: 1; min-width: 0; }
+}
 @media (orientation: portrait) and (max-height: 760px) and (max-width: 699px) {
   .tab-mood .ttl { margin-bottom: 8px; }
   .tab-mood .kbox .pre { margin-bottom: 10px; }

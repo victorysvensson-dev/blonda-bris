@@ -78,7 +78,7 @@
   const PAGES = [
     { id: "play", name: "PLAY", rt: "TONE", right: [["s", "cut", "CUTOFF"], ["s", "chorus", "CHORUS"], ["s", "rvb", "REVERB"]] },
     { id: "osc", name: "OSC", wave: "osc", kt: "OSC", knobs: [["pw", "PW"], ["sub", "SUB"], ["detune", "DETUNE"], ["porta", "GLIDE"]],
-      rt: "VOICE", right: [["c", "vform", ["SAW", "PULSE", "BOTH"]], ["c", "lage", ["STEREO", "POLY", "MONO", "UNISON"]], ["s", "uniint", "INTERVAL"], ["s", "bendr", "BEND"]] },
+      rt: "VOICE", right: [["c", "vform", ["SAW", "PULSE", "BOTH"], { lab: "WAVE" }], ["c", "lage", ["STEREO", "POLY", "MONO", "UNISON"], { lab: "MODE" }], ["s", "uniint", "INTERVAL"], ["s", "bendr", "BEND"]] },
     { id: "filter", name: "FILTER", wave: "filter", kt: "ENVELOPE", knobs: [["fa", "A"], ["fd", "D"], ["fs", "S"], ["fr", "R"]],
       rt: "FILTER", right: [["s", "cut", "CUTOFF"], ["s", "res", "RESONANCE"], ["s", "eg1", "ENVELOPE"], ["s", "kbd", "KEY TRACK"]] },
     { id: "amp", name: "AMP", wave: "env", kt: "ENVELOPE", knobs: [["aa", "A"], ["ad", "D"], ["asus", "S"], ["ar", "R"]],
@@ -94,8 +94,9 @@
       rt: "MICRO-LOOP", right: [["c", "molmode", ["ENV", "TAPE", "STRETCH"]], ["s", "molen", "LENGTH"], ["s", "molmod", "MODIFY"], ["s", "moblend", "MIX"]],
       hid: { kt: "HIDDEN", knobs: [["mofade", "FADE"], ["mowidth", "WIDTH"], ["mobal", "BALANCE"], ["modir", "DIRECT"]],
         rt: "ROUTING", right: [["c", "morout", ["IN", "IN + LOOP", "LOOP"]], ["t", [["mosprd", "SPREAD"], ["mohalf", "HALF"], ["mosmth", "SMOOTH"]]]] } },
-    { id: "arp", name: "ARP", kt: "ARPEGGIO", pre: [["t", [["arp", "ARP"]]], ["c", "arpm", ["UP", "DOWN", "UP-DOWN", "RANDOM"]]],
-      rt: "RATE", right: [["c", "arpr", ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"]], ["c", "arpo", ["1 OCT", "2 OCT", "3 OCT", "4 OCT"]], ["s", "arpg", "GATE"]] },
+    // ARP: av/på som en ON/OFF-knapp vid rubriken (pa), och resten tonas ner när den är av
+    { id: "arp", name: "ARP", kt: "ARPEGGIO", pa: "arp", pre: [["c", "arpm", ["UP", "DOWN", "UP-DOWN", "RANDOM"], { lab: "MODE" }]],
+      rt: "RATE", right: [["c", "arpr", ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"], { k: 3 }], ["c", "arpo", ["1", "2", "3", "4"], { lab: "OCTAVES", k: 4 }], ["s", "arpg", "GATE"]] },
   ];
 
   // De hemliga patcharnas motorer har egna sidor på OSC- och FILTER-platserna (med egna namn), egna reglage till höger
@@ -169,7 +170,7 @@
   // flikarna just nu: BRIS sidor, eller motorns
   // PLAY: rösterna (VOICES) och modhjulet (HOLD: stannar, RETURN: tillbaka till noll när tangenterna släpps), för BRIS
   // och de hemliga synthmotorerna (inte trummaskinen)
-  const spelaVal = (m) => m === "rytm" ? [] : [["c", "voices", [(m === "orgel" ? 8 : 6) + " VOICES", "8", "12"]], ["c", "whold", ["WHEEL HOLD", "RETURN"]]];
+  const spelaVal = (m) => m === "rytm" ? [] : [["c", "voices", [m === "orgel" ? "STD" : "6", "8", "12"], { lab: "VOICES" }], ["c", "whold", ["HOLD", "RETURN"], { lab: "WHEEL" }]];
   function sidor() {
     const m = motorNu();
     if (!m) return PAGES.map((p) => p.id === "play" ? { ...p, right: [...p.right, ...spelaVal(null)] } : p);
@@ -358,11 +359,29 @@
     return s;
   }
 
-  function choice(id, opts) {
+  // meta (sidornas val): valen står i jämna kolumner (k st, annars efter antalet) så att raderna hamnar under varandra,
+  // och lab ger valet en egen liten rubrik
+  function choice(id, opts, meta) {
     const c = el("div", "choice"), lo = P[id].min;
     const bs = opts.map((o, i) => { const b = el("button", "opt", `<i></i>${o}`); b.onclick = () => { gesture(id, true); setParam(id, lo + i, true); gesture(id, false); }; c.append(b); return b; });
     bind(id, (v) => bs.forEach((b, i) => b.classList.toggle("on", lo + i === Math.round(v))));
-    return c;
+    if (!meta) return c;
+    const n = opts.length;
+    c.classList.add("rutn"); c.dataset.k = meta.k || (n <= 5 ? n : 3); c.style.setProperty("--k", c.dataset.k);   // alla på en rad om de får plats
+    if (!meta.lab) return c;
+    const g = el("div", "cgrp"); g.append(el("div", "clab", meta.lab), c);
+    return g;
+  }
+  // färre kolumner där valen inte får plats på bredden (smala skärmar), annars så många som valet vill ha
+  function passaVal() {
+    document.querySelectorAll(".choice.rutn").forEach((c) => {
+      const ryms = () => c.scrollWidth <= c.clientWidth + 1;
+      // för varje antal kolumner: först som vanligt, sedan tätare; fem blir 3 + 2, fyra blir 2 + 2
+      for (let k = +c.dataset.k; ; k = k === 5 ? 3 : k === 4 ? 2 : k - 1) {
+        c.style.setProperty("--k", k); c.classList.remove("tett"); if (ryms() || k === 1) break;
+        c.classList.add("tett"); if (ryms()) break;
+      }
+    });
   }
   // knappar som slås av och på var för sig (av/på-parametrar)
   function toggles(list, cls) {
@@ -384,7 +403,7 @@
     upd(); bandEls.push(upd);
     return c;
   }
-  const item = (c) => c[0] === "s" ? slider(c[1], c[2]) : c[0] === "t" ? toggles(c[1]) : c[0] === "b" ? bandVal() : choice(c[1], c[2]);
+  const item = (c, sida) => c[0] === "s" ? slider(c[1], c[2]) : c[0] === "t" ? toggles(c[1]) : c[0] === "b" ? bandVal() : choice(c[1], c[2], sida ? c[3] || {} : null);
 
 
   // ---------------------------------------------------------------- vågen (vänster panel)
@@ -534,8 +553,10 @@
     if (pg.id === "play" && S.secret === "kassett")                                 // KASSETTEN: bandet till höger
       vy = { ...pg, rt: "TAPE", right: [["b"], ["s", "taage", "WEAR"], ["s", "tawow", "WOW"], ["s", "tabrus", "NOISE"]] };
     if (vy.knobs || vy.pre) {
-      const kb = el("div", "kbox"); kb.append(el("div", "ttl", vy.kt));
-      if (vy.pre && vy.pre.length) { const pr = el("div", "pre"); vy.pre.forEach((c) => pr.append(item(c))); kb.append(pr); }
+      const kb = el("div", "kbox"), kt = el("div", "ttl" + (vy.pa ? " fxttl" : ""), vy.pa ? `<span>${vy.kt}</span>` : vy.kt);
+      if (vy.pa) kt.append(fxBrytare({ namn: vy.kt, av: vy.pa }));   // ARP: ON/OFF vid rubriken
+      kb.append(kt);
+      if (vy.pre && vy.pre.length) { const pr = el("div", "pre"); vy.pre.forEach((c) => pr.append(item(c, true))); kb.append(pr); }
       if (vy.knobs) {
         const kn = el("div", "knobs");
         vy.knobs.forEach(([id, lab]) => { const k = knob(id, lab); kn.append(k); knobEls.push(k); });
@@ -556,9 +577,11 @@
     }
     box.append(rt);
     const sl = el("div", "sliders");
-    vy.right.forEach((c) => sl.append(item(c)));
+    vy.right.forEach((c) => sl.append(item(c, true)));
     box.append(sl); Rt.append(box);
+    if (vy.pa) bind(vy.pa, (v) => document.getElementById("app").classList.toggle("pa-av", v <= 0.5));   // av: inställningarna tonas ner
     buildFsw(pg);
+    requestAnimationFrame(passaVal);
     document.querySelectorAll("#tabs button, #tabs2 button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
   }
 
@@ -1968,7 +1991,8 @@
     updateMods();
   }
   requestAnimationFrame(loop);
-  window.addEventListener("resize", () => { applyKeysHeight(); knobEls.forEach((k) => k._draw()); });
+  window.addEventListener("resize", () => { applyKeysHeight(); knobEls.forEach((k) => k._draw()); passaVal(); });
+  document.fonts && document.fonts.ready.then(passaVal);
   document.fonts && document.fonts.ready.then(() => knobEls.forEach((k) => k._draw()));
   Bridge.start();
   window.__bris = { S, setParam, selectPreset, note: (n, v) => uiNot(n, v), off: (n) => uiOff(n), tab: (t) => { S.tab = t; buildPanels(); }, keys, glidMode: setGlidMode, setZoom, applyKeysHeight, flower,

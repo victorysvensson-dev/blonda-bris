@@ -21,6 +21,17 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.31.4
+
+- Större piano på iPhone Duo liggande (och andra liggande skärmar 700–1050 punkter breda): 31 % av höjden i stället för
+  25 %. Blomman har plats över.
+- Tydligare sidor: valen står i jämna kolumner så att raderna hamnar under varandra, och val som saknade rubrik har
+  fått en egen liten rubrik. Valen står på en rad om de får plats; annars blir de först tätare och sedan färre
+  kolumner (fem blir 3 + 2, fyra blir 2 + 2). På telefon på höjden står rubriken till vänster om valen (sparar höjd).
+- ARP: av/på är en ON/OFF-knapp vid ARPEGGIO (förut såg den ut som ett av lägena). MODE har egen rubrik. RATE står i
+  tre kolumner (raka och trioler), och OCTAVES har egen rubrik med 1 2 3 4. När ARP är av tonas inställningarna ner.
+- PLAY: VOICES (6 8 12) och WHEEL (HOLD RETURN) har egna rubriker. OSC: WAVE och MODE har egna rubriker.
+
 ## 1.31.3
 
 - iPhone Duo: appen byggs nu med Xcode 27 och iOS 27.1-SDK (förut Xcode 26.6 och iOS 26.5). Appar byggda med en äldre

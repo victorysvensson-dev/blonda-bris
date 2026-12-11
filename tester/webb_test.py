@@ -77,9 +77,9 @@ with sync_playwright() as p:
             krav(pg.evaluate("__bris.S.v.mowet + __bris.S.v.moloop") == 0, "MOOD: av igen")
             # ARP-sidan
             pg.click("#tabs button[data-tab=arp]"); pg.wait_for_timeout(200)
-            pg.click("#left .tog .opt[data-id=arp]"); pg.click("#right .choice .opt:has-text('1/8T')")
+            pg.click("#left .kbox .fxpa"); pg.click("#right .choice .opt:has-text('1/8T')")
             krav(pg.evaluate("__bris.S.v.arp") == 1 and pg.evaluate("__bris.S.v.arpr") == 2, "ARP slås på och takten väljs")
-            pg.click("#right .choice .opt:has-text('3 OCT')"); krav(pg.evaluate("__bris.S.v.arpo") == 3, "ARP: oktaver (värdet börjar på 1)")
+            pg.click("#right .cgrp .choice .opt:has-text('3')"); krav(pg.evaluate("__bris.S.v.arpo") == 3, "ARP: oktaver (värdet börjar på 1)")
             # ackordpads: öppna, spela, HOLD, FOLLOW, spela in ett ackord från tangenterna
             pg.click("#kbar .padsb"); pg.wait_for_timeout(400)
             krav(pg.evaluate("getComputedStyle(document.querySelector('#pads')).display") == "flex", "PADS öppnas över skärmen")
