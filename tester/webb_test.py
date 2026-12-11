@@ -295,6 +295,10 @@ with sync_playwright() as p:
             krav(sj["syns"] and "SJÖN" in sj["skylt"] and "SECRET 02" in sj["skylt"], f"skylten visar SECRET 02 · SJÖN ({sj['skylt']})")
             krav("SJÖN · MÅNVATTEN" in pg.evaluate("document.querySelector('.browser .nm').textContent") and not pg.evaluate("__bris.lyssnar()"), "SJÖN spelar sitt eget ljud (MÅNVATTEN), och lyssnandet slutar")
             pg.wait_for_timeout(2600)
+            # mät utgångsläget när sjön är stilla: ingen bakgrundsdroppe ringar och inget stjärnfall speglas (båda kommer
+            # slumpvis och ändrar ljuset i vattnet medan testet mäter)
+            try: pg.wait_for_function("(() => { const s = __bris.scen('sjon'); return s.matt().senast > 2.5 && !s.lage().sf; })()", timeout=12000, polling=100)
+            except Exception: pass
             m0 = pg.evaluate("__bris.scen('sjon').matt()")
             for n in (52, 64, 76): pg.evaluate(f"__bris.note({n}, 100)"); pg.wait_for_timeout(150)
             pg.wait_for_timeout(450)

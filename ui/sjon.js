@@ -364,7 +364,8 @@ const Sjon = (() => {
           const i = (y * w + x) * 4, sy = 1 - y / h;
           if (sy < L.hy - 0.08) { himmel += (px[i] + px[i + 1] + px[i + 2]) / 3; nh++; }
         }
-        return { vatten: vatten / Math.max(1, nv), himmel: himmel / Math.max(1, nh), droppar: n };
+        let senast = 99; for (let i = 0; i < n; i++) senast = Math.min(senast, nu() - D[i * 4 + 2]);   // sekunder sedan senaste droppen
+        return { vatten: vatten / Math.max(1, nv), himmel: himmel / Math.max(1, nh), droppar: n, senast };
       },
       klar() { return !!(gl && prog); },
       webgl: !!(gl && prog),

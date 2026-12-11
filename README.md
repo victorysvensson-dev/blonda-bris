@@ -30,6 +30,7 @@ På iPad och iPhone får allt plats utan att man skrollar, stående som liggande
   webbtestets skärmar.
 - KNAPPSATSEN: ENTER (play/stop) och REC visar mönstret direkt, även om ett meddelande som ALL SECRETS fortfarande
   stod kvar i fönstret.
+- Webbtestet: SJÖN mäter dropparnas ljus först när sjön är stilla (ingen bakgrundsdroppe eller stjärnfall just då).
 
 ## 1.31.1
 
