@@ -21,6 +21,16 @@ böj på tonkanalerna följer den senast spelade tonen. Motorn har ett filter oc
 slås ihop i stället för att vara helt per ton.
 På iPad och iPhone får allt plats utan att man skrollar, stående som liggande.
 
+## 1.31.2
+
+- iPhone Duo uppfälld: liggande (890 x 626) får flikarna plats mellan BLONDA och versionen (förut krockade ARP med
+  versionen); stående (626 x 890) får inställningarna i två kolumner under blomman som på iPad, och raden ovanför
+  pianot korta namn så att PADS och KEYS -/+ syns. MOD Advanced får plats liggande (ljudväljaren göms där, den finns
+  i menyn), och kablarnas namn (AFTERTOUCH m.fl.) ryms även när mitten är smal. Båda storlekarna finns med i
+  webbtestets skärmar.
+- KNAPPSATSEN: ENTER (play/stop) och REC visar mönstret direkt, även om ett meddelande som ALL SECRETS fortfarande
+  stod kvar i fönstret.
+
 ## 1.31.1
 
 - OP-1 field: nya platser för rattarna: blå = cutoff, ockra = resonans, grå = byta sida, orange = bläddra ljud (tryck

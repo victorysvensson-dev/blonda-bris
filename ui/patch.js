@@ -24,7 +24,10 @@ const Patch = (() => {
     // nodernas lägen (i bildpunkter på duken)
     function noder() {
       const top = h * 0.1, bot = h * 0.9, n = KALLOR.length;
-      const xs = w * 0.16, xm = w * 0.84;
+      // källorna till vänster och målen till höger, så att deras namn alltid får plats på duken (smala fönster)
+      c.font = `${Math.round(9.5 * dpr)}px "BLONDA Mono", monospace`;
+      const bredast = (l) => Math.max(0, ...l.map((t) => c.measureText(t).width));
+      const xs = Math.min(w * 0.4, Math.max(w * 0.16, bredast(KALLOR) + 22 * dpr)), xm = Math.max(w * 0.6, Math.min(w * 0.84, w - bredast(MAL) - 24 * dpr));
       const src = KALLOR.map((namn, i) => ({ namn, i: i + 1, x: xs, y: top + ((bot - top) * (i + 0.5)) / n }));
       const m = MAL.length, mt = top + (bot - top) * 0.06, mb = bot - (bot - top) * 0.06;   // målen jämnt över höjden
       const dst = MAL.map((namn, i) => ({ namn, i: i + 1, x: xm, y: m > 1 ? mt + ((mb - mt) * i) / (m - 1) : h / 2 }));

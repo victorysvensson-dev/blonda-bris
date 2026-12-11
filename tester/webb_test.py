@@ -27,7 +27,7 @@ def krav(c, msg):
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
-    VYER = [("dator", (1670, 940), False), ("ipad_staende", (820, 1180), True), ("ipad13_staende", (1032, 1376), True), ("ipad_liggande", (1180, 820), True), ("iphone", (393, 852), True), ("iphone_se", (375, 667), True), ("iphone_liggande", (852, 393), True), ("auv3_lag", (1024, 360), False)]
+    VYER = [("dator", (1670, 940), False), ("duo_liggande", (890, 626), True), ("duo_staende", (626, 890), True), ("ipad_staende", (820, 1180), True), ("ipad13_staende", (1032, 1376), True), ("ipad_liggande", (1180, 820), True), ("iphone", (393, 852), True), ("iphone_se", (375, 667), True), ("iphone_liggande", (852, 393), True), ("auv3_lag", (1024, 360), False)]
     if os.environ.get("BRIS_VY"):   # felsökning: bara några storlekar, t.ex. BRIS_VY=dator
         VYER = [v for v in VYER if v[0] in os.environ["BRIS_VY"].split(",")]
     for namn, vp, mobil in VYER:

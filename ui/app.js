@@ -1720,8 +1720,8 @@
     return fram;
   }
   function kpFunktion(namn) {
-    if (namn === "enter") { KP.spelar = !KP.spelar; if (!KP.spelar) KP.rec = false; Bridge.send({ t: "play", on: KP.spelar }); }
-    else if (namn === "plus") { KP.rec = !KP.rec; if (KP.rec && !KP.spelar) { KP.spelar = true; Bridge.send({ t: "play", on: true }); } }
+    if (namn === "enter") { KP.spelar = !KP.spelar; if (!KP.spelar) KP.rec = false; KP.meddelande = null; Bridge.send({ t: "play", on: KP.spelar }); }   // play/stop visar mönstret direkt, inte ett gammalt meddelande
+    else if (namn === "plus") { KP.rec = !KP.rec; KP.meddelande = null; if (KP.rec && !KP.spelar) { KP.spelar = true; Bridge.send({ t: "play", on: true }); } }
     else if (namn === "minus") {
       const nu = performance.now();
       if (nu < KP.fragaRensa) { KP.fragaRensa = 0; kpSattMonster([]); kpMeddelande("CLEARED", "", 900); }
